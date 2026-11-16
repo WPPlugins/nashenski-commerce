@@ -1,0 +1,828 @@
+/* Nashenski Commerce admin styles (readable source, no build step). */
+
+/* Small brand line above the section links in WooCommerce > Settings > Nashenski. */
+.nashenski-brand {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 12px 0 4px;
+	color: #50575e;
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.nashenski-brand img {
+	display: block;
+	width: 24px;
+	height: 24px;
+}
+
+.nashenski-brand__version {
+	color: #8c8f94;
+	font-weight: 400;
+}
+
+.nashenski-section-actions {
+	margin: 12px 0;
+}
+
+/* Each settings group is a WordPress card; on wide screens the cards flow in two columns. */
+.nashenski-boxes .nashenski-box {
+	max-width: none;
+	margin: 0 0 20px;
+	padding: 0 20px 6px;
+	break-inside: avoid;
+}
+
+@media (min-width: 1280px) {
+	.nashenski-boxes {
+		columns: 2;
+		column-gap: 20px;
+	}
+
+	/* Narrower labels leave room for the fields in half-width boxes. */
+	.nashenski-box .form-table > tbody > tr > th {
+		width: 30%;
+	}
+
+	/* Wide tables get the full width. */
+	.nashenski-boxes .nashenski-box:has(.nashenski-layout, .nashenski-price-list, .nashenski-rows) {
+		column-span: all;
+	}
+
+	.nashenski-boxes .nashenski-box:has(.nashenski-layout, .nashenski-price-list, .nashenski-rows) .form-table > tbody > tr > th {
+		width: 200px;
+	}
+
+	/* Checkout: one column, read top to bottom. */
+	.nashenski-boxes--stack {
+		columns: auto;
+	}
+
+	.nashenski-boxes--stack .nashenski-box .form-table > tbody > tr > th {
+		width: 200px;
+	}
+}
+
+/* Courier account and "Where you send from" side by side; stacked under 900px. */
+.nashenski-cols {
+	column-span: all;
+	margin-bottom: 20px;
+}
+
+@media (min-width: 900px) {
+	.nashenski-cols {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 20px;
+		align-items: start;
+	}
+
+	.nashenski-cols .nashenski-box {
+		margin-bottom: 0;
+	}
+
+	.nashenski-cols .form-table > tbody > tr > th {
+		width: 30%;
+	}
+}
+
+.nashenski-box h2 {
+	margin: 16px 0 8px;
+}
+
+.nashenski-box .form-table {
+	margin-top: 0;
+}
+
+/* WooCommerce keeps room on the right of labels for the help tip. */
+.nashenski-box .form-table th {
+	padding-top: 12px;
+	padding-bottom: 12px;
+}
+
+.nashenski-box .form-table td {
+	padding: 8px 10px;
+}
+
+.woocommerce .nashenski-box .forminp > :is(input[type="text"], input[type="email"], input[type="password"], input[type="url"], select, textarea, .select2-container) {
+	width: 100%;
+	max-width: 25em;
+}
+
+/* WooCommerce gives select boxes 400px, wider than half a screen. */
+.woocommerce .nashenski-box table.form-table .select2-container {
+	min-width: 0 !important;
+}
+
+.nashenski-box .form-table td p.description {
+	margin-top: 2px;
+}
+
+/* Rows that wait for the courier login. */
+.nashenski-box tr:has(.forminp :disabled) > th {
+	color: #a7aaad;
+}
+
+/* Price table rows. Fixed layout so the number boxes shrink with the screen instead of overflowing. */
+.nashenski-rows,
+.nashenski-price-list__table {
+	table-layout: fixed;
+}
+
+.nashenski-rows {
+	max-width: 640px;
+}
+
+/* WordPress gives every .form-table th 200px, also the headers of these inner tables. */
+.form-table :is(.nashenski-rows, .nashenski-price-list__table, .nashenski-layout) th {
+	width: auto;
+}
+
+.form-table :is(.nashenski-rows, .nashenski-price-list__table) .nashenski-rows__remove {
+	width: 28px;
+}
+
+.nashenski-rows th,
+.nashenski-rows td {
+	padding: 6px 8px;
+	vertical-align: middle;
+}
+
+.nashenski-rows input[type="number"] {
+	width: 100%;
+	min-width: 70px;
+}
+
+.nashenski-rows__remove {
+	width: 28px;
+	text-align: center;
+}
+
+.nashenski-rows__delete {
+	color: #b32d2e;
+	font-size: 18px;
+	line-height: 1;
+	text-decoration: none;
+}
+
+/* Checkout field order. */
+.nashenski-layout {
+	max-width: 960px;
+}
+
+.nashenski-layout th,
+.nashenski-layout td {
+	padding: 6px 8px;
+	vertical-align: middle;
+}
+
+.nashenski-layout__move {
+	width: 44px;
+	white-space: nowrap;
+}
+
+.nashenski-layout__move .button-link {
+	font-size: 16px;
+	line-height: 1;
+	padding: 2px 3px;
+	text-decoration: none;
+}
+
+.nashenski-layout tbody tr:first-child .nashenski-layout__up,
+.nashenski-layout tbody tr:last-child .nashenski-layout__down {
+	visibility: hidden;
+}
+
+.nashenski-layout input[type="text"] {
+	width: 12em;
+}
+
+/* WooCommerce makes every settings select 400px wide; here the column decides. */
+.woocommerce table.form-table .nashenski-layout select {
+	width: 100%;
+}
+
+.nashenski-layout__options {
+	display: none;
+	width: 100%;
+	margin-top: 6px;
+}
+
+.nashenski-layout__row.is-select .nashenski-layout__options {
+	display: block;
+}
+
+/* Export forms. */
+.nashenski-export .spinner {
+	float: none;
+	margin-top: 0;
+}
+
+.nashenski-export__result .notice {
+	margin: 8px 0 0;
+}
+
+/* Image field. */
+.nashenski-image-field__preview img {
+	display: block;
+	max-width: 240px;
+	max-height: 90px;
+	width: auto;
+	height: auto;
+	padding: 6px;
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+}
+
+/* Courier links in the Couriers section. */
+/* WooCommerce gives every nav in the settings form a negative margin; this keeps the bar in the content column. */
+body.woocommerce_page_wc-settings #mainform .nashenski-courier-nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 12px 0 4px;
+	width: auto;
+}
+
+.nashenski-courier-nav__item {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 12px;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	background: #fff;
+	color: #1d2327;
+	text-decoration: none;
+}
+
+/* Same height for every logo; the width follows each logo's own shape. */
+.nashenski-courier-nav__item img {
+	height: 26px;
+	width: auto;
+	max-width: 100px;
+	object-fit: contain;
+}
+
+.nashenski-courier-nav__item:hover,
+.nashenski-courier-nav__item:focus {
+	border-color: #2271b1;
+	color: #2271b1;
+}
+
+.nashenski-courier-nav__item.is-current {
+	border-color: #2271b1;
+	box-shadow: inset 0 0 0 1px #2271b1;
+	font-weight: 600;
+}
+
+/* Help page. */
+.nashenski-help {
+	max-width: 860px;
+}
+
+.nashenski-help h3 {
+	margin: 1.4em 0 0.4em;
+}
+
+.nashenski-help__steps li {
+	margin-bottom: 8px;
+	line-height: 1.6;
+}
+
+.nashenski-help__topic {
+	border-bottom: 1px solid #dcdcde;
+	padding: 8px 0;
+}
+
+.nashenski-help__topic summary {
+	cursor: pointer;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.nashenski-help__topic ul {
+	list-style: disc;
+	margin: 8px 0 4px 20px;
+}
+
+.nashenski-help__topic li {
+	line-height: 1.6;
+}
+
+.nashenski-import {
+	max-width: 640px;
+}
+
+.nashenski-import td:last-child {
+	text-align: right;
+}
+
+.nashenski-recommended .check-column {
+	width: 2.2em;
+	padding-left: 8px;
+	vertical-align: middle;
+}
+
+.nashenski-recommended .dashicons-yes {
+	color: #00a32a;
+}
+
+/* Public price lists. */
+.nashenski-price-list__table {
+	max-width: 760px;
+}
+
+.nashenski-price-list__table th,
+.nashenski-price-list__table td {
+	padding: 6px 8px;
+	vertical-align: middle;
+}
+
+.nashenski-price-list__table input[type="number"] {
+	width: 100%;
+	min-width: 70px;
+}
+
+.nashenski-price-list__table tfoot th {
+	font-weight: 400;
+	font-size: 12px;
+}
+
+.nashenski-price-list__extras {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 20px;
+	align-items: center;
+	margin: 8px 0;
+}
+
+.nashenski-price-list__extras input[type="number"] {
+	width: 6em;
+}
+
+.nashenski-price-list__actions .spinner {
+	float: none;
+	margin-top: 0;
+}
+
+.nashenski-price-changes table {
+	max-width: 560px;
+	margin: 6px 0;
+}
+
+/* Exports: ready-made files as cards. */
+.nashenski-ready {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+	gap: 16px;
+	margin: 0 0 24px;
+}
+
+.nashenski-ready__card {
+	padding: 4px 16px 8px;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	background: #fff;
+}
+
+.nashenski-ready__card h3 {
+	margin: 12px 0 4px;
+}
+
+.nashenski-ready__card .form-table th {
+	width: 110px;
+	padding: 12px 10px 12px 0;
+}
+
+.nashenski-ready__card .form-table td {
+	padding: 8px 0;
+}
+
+/* Exports: custom export builder. */
+.nashenski-builder {
+	max-width: 1180px;
+	margin-top: 8px;
+	padding-top: 8px;
+	border-top: 1px solid #c3c4c7;
+}
+
+.nashenski-builder__intro {
+	max-width: 760px;
+}
+
+.nashenski-builder__bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	margin: 16px 0;
+}
+
+.nashenski-builder__bar label {
+	font-weight: 600;
+}
+
+.nashenski-builder__template {
+	min-width: 280px;
+}
+
+.nashenski-builder__steps {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+	gap: 16px;
+}
+
+.nashenski-builder__step {
+	min-width: 0;
+	margin: 0;
+	padding: 4px 16px 16px;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	background: #fff;
+}
+
+.nashenski-builder__step--wide {
+	grid-column: 1 / -1;
+}
+
+.nashenski-builder__step legend {
+	padding: 0 6px;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.nashenski-builder__step legend span {
+	display: inline-grid;
+	width: 22px;
+	height: 22px;
+	margin-right: 4px;
+	place-items: center;
+	border-radius: 50%;
+	background: var(--wp-admin-theme-color, #2271b1);
+	color: #fff;
+	font-size: 12px;
+}
+
+.nashenski-builder__sources {
+	display: grid;
+	gap: 8px;
+}
+
+.nashenski-builder__sources label {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 0 8px;
+	padding: 10px 12px;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	cursor: pointer;
+}
+
+.nashenski-builder__sources label:has(input:checked) {
+	border-color: var(--wp-admin-theme-color, #2271b1);
+	box-shadow: inset 0 0 0 1px var(--wp-admin-theme-color, #2271b1);
+}
+
+.nashenski-builder__sources input {
+	grid-row: 1 / span 2;
+	margin-top: 2px;
+}
+
+.nashenski-builder__sources span {
+	color: #646970;
+}
+
+.nashenski-builder__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 12px;
+	margin: 12px 0 4px;
+}
+
+.nashenski-builder__row label {
+	display: grid;
+	gap: 4px;
+	font-weight: 600;
+}
+
+.nashenski-builder__row select,
+.nashenski-builder__row input {
+	font-weight: 400;
+}
+
+.nashenski-builder__grow {
+	flex: 1 1 260px;
+}
+
+.nashenski-builder__grow input {
+	width: 100%;
+}
+
+.nashenski-builder__quick {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 8px 0 12px;
+}
+
+.nashenski-builder__filter {
+	margin: 0 0 6px;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+}
+
+.nashenski-builder__filter summary {
+	padding: 8px 12px;
+	cursor: pointer;
+	font-weight: 600;
+}
+
+.nashenski-builder__filter summary em {
+	color: var(--wp-admin-theme-color, #2271b1);
+	font-style: normal;
+}
+
+.nashenski-builder__checks {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+	gap: 4px 12px;
+	padding: 0 12px 10px;
+}
+
+.nashenski-builder__line {
+	display: block;
+	margin: 10px 0 4px;
+}
+
+.nashenski-builder__columns {
+	display: grid;
+	grid-template-columns: minmax(240px, 1fr) minmax(320px, 2fr);
+	gap: 16px;
+}
+
+@media (max-width: 900px) {
+	.nashenski-builder__columns {
+		grid-template-columns: 1fr;
+	}
+}
+
+.nashenski-builder__search {
+	width: 100%;
+	margin-bottom: 8px;
+}
+
+.nashenski-builder__fields {
+	max-height: 420px;
+	overflow-y: auto;
+	padding: 4px 8px;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	background: #f6f7f7;
+}
+
+.nashenski-builder__group h4 {
+	margin: 10px 0 4px;
+	color: #646970;
+	font-size: 11px;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.nashenski-builder__field {
+	display: block;
+	width: 100%;
+	margin: 0 0 2px;
+	padding: 5px 8px;
+	border: 1px solid transparent;
+	border-radius: 3px;
+	background: none;
+	color: #1d2327;
+	text-align: left;
+	cursor: pointer;
+}
+
+.nashenski-builder__field span {
+	color: var(--wp-admin-theme-color, #2271b1);
+	font-weight: 600;
+}
+
+.nashenski-builder__field:hover,
+.nashenski-builder__field:focus {
+	border-color: #c3c4c7;
+	background: #fff;
+}
+
+.nashenski-builder__hint {
+	margin: 0 0 8px;
+	color: #646970;
+}
+
+.nashenski-builder__list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	counter-reset: column;
+}
+
+.nashenski-builder__column {
+	display: grid;
+	grid-template-columns: auto minmax(120px, 1fr) minmax(0, 1fr) auto auto auto;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 6px;
+	padding: 6px 8px;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	background: #fff;
+	counter-increment: column;
+}
+
+.nashenski-builder__column.is-dragging {
+	opacity: 0.5;
+}
+
+.nashenski-builder__handle {
+	color: #8c8f94;
+	cursor: grab;
+	letter-spacing: -3px;
+}
+
+.nashenski-builder__handle::after {
+	margin-left: 8px;
+	color: #646970;
+	content: counter(column);
+	letter-spacing: 0;
+}
+
+.nashenski-builder__label {
+	width: 100%;
+}
+
+.nashenski-builder__source-field {
+	overflow: hidden;
+	color: #646970;
+	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.nashenski-builder__column .button-link {
+	padding: 2px 6px;
+	font-size: 16px;
+	line-height: 1;
+	text-decoration: none;
+}
+
+.nashenski-builder__empty {
+	padding: 16px;
+	border: 1px dashed #c3c4c7;
+	border-radius: 4px;
+	color: #646970;
+	text-align: center;
+}
+
+.nashenski-builder__formats {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 20px;
+	margin: 8px 0;
+}
+
+.nashenski-builder__actions {
+	position: sticky;
+	bottom: 0;
+	z-index: 5;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 16px 0 0;
+	padding: 12px 16px;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	background: #fff;
+	box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.04);
+}
+
+.nashenski-builder__actions input {
+	min-width: 280px;
+}
+
+.nashenski-builder__spacer {
+	flex: 1;
+}
+
+.nashenski-builder__actions .spinner {
+	float: none;
+	margin: 0;
+}
+
+.nashenski-builder__message:empty {
+	display: none;
+}
+
+.nashenski-builder__message {
+	margin: 12px 0 0;
+	padding: 8px 12px;
+}
+
+.nashenski-builder__count {
+	margin: 16px 0 8px;
+	color: #646970;
+}
+
+.nashenski-builder__table {
+	overflow-x: auto;
+}
+
+.nashenski-builder__table table {
+	white-space: nowrap;
+}
+
+.nashenski-builder__note {
+	max-width: 760px;
+	color: #646970;
+}
+
+/* "More options" on the courier screens: closed until opened. */
+.nashenski-more {
+	margin: 12px 0;
+}
+
+.nashenski-more > summary {
+	cursor: pointer;
+	font-weight: 600;
+}
+
+/* Colour and size fields on the Checkout screen: fit a narrow screen. */
+.woocommerce .nashenski-style-input {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	max-width: 25em;
+}
+
+/* Checkout field conditions. */
+.nashenski-when {
+	min-width: 150px;
+}
+
+.nashenski-when__summary {
+	display: block;
+	margin-top: 4px;
+	color: #50575e;
+	font-size: 12px;
+}
+
+.nashenski-when__panel {
+	min-width: 280px;
+	margin-top: 8px;
+	padding: 10px;
+	border: 1px solid #c3c4c7;
+	background: #fff;
+}
+
+.nashenski-when__panel[hidden] {
+	display: none;
+}
+
+.nashenski-when__cond {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 8px;
+}
+
+.woocommerce table.form-table .nashenski-when__cond select,
+.woocommerce table.form-table .nashenski-when__panel select {
+	width: auto;
+	max-width: 100%;
+}
+
+.nashenski-when__value input[type="text"] {
+	width: 10em;
+}
+
+.nashenski-when__note {
+	flex-basis: 100%;
+}
+
+.nashenski-when__group {
+	margin-bottom: 8px;
+	padding-left: 8px;
+	border-left: 3px solid #c3c4c7;
+}
+
+.nashenski-when__or {
+	margin: 0 0 8px -8px;
+	text-transform: uppercase;
+}
+
+.nashenski-when__or[hidden] {
+	display: none;
+}

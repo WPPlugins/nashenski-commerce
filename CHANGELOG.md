@@ -1,0 +1,906 @@
+# Nashenski Commerce changelog
+
+Manual: https://nashenski.com/manual/
+
+## 0.21.11 (2026-11-13)
+
+### Fixes
+- WooCommerce Subscriptions: a renewal or a new subscription no longer copies the document files, numbers and dates of the earlier order. A renewal used to delete the earlier order's English order document and invoice files when it made its own, and could repeat its invoice number.
+- Delivery prices: an Econt, Speedy or Pigeon Express reply without a price is an error, so the public price list applies or the option is not shown. Before, such a reply could show the delivery as free.
+- Abandoned cart reminders: links and web addresses typed into the name field are removed, and the email no longer turns shopper text into links. The quick order form uses the same rule.
+- Abandoned carts: a visitor with an empty cart no longer writes to the database on every page view.
+- Abandoned carts: an address that unsubscribed stays unsubscribed after its cart is deleted. The store keeps a code made from the email, not the email itself.
+- EU VAT: the checkout no longer asks an outside service (ipinfo.io) for the shopper's country. It uses only what WooCommerce knows on the site.
+- EU VAT: the VAT box shows on the order screen of stores with WooCommerce's order tables (HPOS), and the VAT number is in the WooCommerce REST API order data. When VIES is down for a country, the check waits 5 minutes before it asks again; a busy service or a wrong number is tried again at once.
+- Exports: the export builder and the import read orders in batches, so large stores no longer run out of time or memory.
+- Exports: the invoice archive and the NRA file show their error on the screen when the file cannot be made.
+- Order documents: an error of any kind while documents are made no longer stops the checkout or the status change.
+- Plain text emails show the tracking number as text with its link, not as HTML.
+- The company name on invoices is no longer transliterated.
+- Econt town search runs only when Econt is used at checkout, accepts only two letter country codes and waits 5 minutes after a failed call.
+- BOX NOW: a refused login is not tried again on every request for 5 minutes; saving the settings tries at once.
+- The REST API media list hides only the private documents, not every PDF, XML or TXT file, and robots.txt no longer blocks the plugin's CSS and JS.
+- Smaller fixes: the Connectix box after a failed label, the Reports box markup on the order screen, the EU VAT box markup, the nekorekten.com delete confirmation without inline script, the impossible price check script loaded only where it is used, the comment on the time of the monthly NRA email.
+
+## 0.21.10 (2026-11-13)
+
+### Changes
+- Security Audit: every function that reads a form, a link or an AJAX request checks its nonce first, on its own, and only then reads the fields; actions that change data also check the user's rights. This covers the checkout update, the checkout field rules, the Pigeon Express label payment, the order withdrawal form, the quick order, the abandoned carts screen and the export, report and price screens.
+- Security Audit: notices after an action (carts reminded or deleted, documents regenerated, import or setup done) show only when the link carries its nonce. The filter, page and edit links of the abandoned carts screen and the courier links in the settings carry one too; an old bookmark opens the default view.
+- Security Audit: CSS and scripts are escaped where they are printed. The quick order, withdrawal form and email settings scripts are now files in assets/js. The quick order button asks for a fresh security token on each click, so it also works on cached product pages.
+- Security Audit: the plugin no longer defines WordPress's FS_CHMOD_DIR and FS_CHMOD_FILE. Its own files get the permissions of their folder, as uploads do.
+- Security Audit: document and export download links carry a nonce besides their signature. A link on a page left open for more than a day needs a reload.
+- Security Audit: only standard file types in the plugin. Library licence files end in .txt, the NRA audit schema is dex-audit-schema.xml, and unused PDF library files (encoding maps, the PDF/A colour profile) are left out. The WordPress.org zip has no .pot file.
+- Security Audit: XML uploads are no longer allowed on the whole site. The plugin allows the type only while it saves its own NRA audit file.
+- Security Audit: deactivating or deleting the plugin clears every scheduled job, the daily export file cleanup and the 0.21.8 background step too. The jobs come back when the plugin is turned on again.
+- Security Audit: the courier choice cookie, the export settings and the delivery choice on the order screen are sanitized before and after they are decoded. The checkout form of "update order review" is taken from WooCommerce, not read from the request.
+- Security Audit: every file the plugin sends (an export, a stored document, a courier label) goes through one place, with its content type and "nosniff".
+- Security Audit: the settings, export builder and quick order scripts put texts on the page as text and build their rows and tables as elements, not as HTML strings. The Econt label preview opens only addresses on Econt's own hosts.
+- PDF documents: the logo is read from its file in the media library. A custom template that asks for Helvetica, Times, Courier or a generic font family now prints in the DejaVu font, which has Cyrillic letters; the unused built-in font metric files are left out of the plugin.
+- The libraries and fonts that come with the plugin, and the DejaVu font licence, are listed in assets/licenses/third-party-licenses.txt.
+- Abandoned carts: the cart table is read through the object cache, and every change clears it.
+- Security Audit: every request of the order screen label tools and of the checkout pickers checks its nonce itself, and the label tools also check the right to manage the store. A label request with a missing order or value answers with an error, with no PHP warning.
+- Security Audit: the quick order form is read from a public, read-only address of the REST API (nashenski/v1/quick-order/form) with a fresh security token in it. The request that only handed out a token is gone.
+- Security Audit: a courier login, key or secret is saved as typed, with any printable character. Only control characters and broken text are taken out.
+- Security Audit: list choices and rule values of the checkout fields are saved without HTML tags.
+- Security Audit: a label PDF from BOX NOW or Pigeon Express is sent only when the courier answers with a file. Courier requests that get no answer are handled as errors.
+- Security Audit: the label preview shows addresses on Econt's own hosts only.
+- The monthly exports (NRA file, Delta, invoice archive) send the chosen month as "period".
+- Deleting the plugin also deletes the options that only remember the state of a screen or notice. Settings, documents, numbering and import flags stay, as listed at the top of uninstall.php.
+- The suggested privacy policy text names every outside service: Econt, Speedy, BOX NOW, Pigeon Express, the office maps (Google Maps for Speedy), nekorekten.com, Connectix, NepoStop and VIES.
+- The hourly shipment check reads at most 500 open orders a run. The filter value -1 now means 500, not every order at once.
+- After the settings of a tab are saved, one action runs for every tab: nashenski_admin_settings_after_save_fields, with the tab class as its argument. The older names with the class in them still run.
+- New orders save the VAT number check under _nashenski_vat_number_is_validated and _nashenski_vat_number_is_valid. Older orders are read from the earlier names.
+- The quick order form and the block checkout price texts are styled from CSS files; scripts no longer add style elements to the page.
+- The withdrawal link in emails now carries the order number as nashenski_order. Links in emails sent before this version still open the form, without the order number filled in.
+- Old settings links (admin.php?page=nashenski&tab=...) open the Nashenski Commerce settings at the start.
+- Invoice settings: Documents > Invoices and documents has one checkbox, "Enable invoices", and one choice, "How to issue invoices". They replace "When to generate invoices?", "Invoice numbering" and the "Company invoice fields" checkbox.
+- Invoice settings: with "Enable invoices" on, the checkout shows "I want an invoice for a company" with the company fields, and the website makes the invoice of every order where it is ticked. Invoices are for companies only; "Always" is gone.
+- Invoice settings: "How to issue invoices" is "On request, not in the NRA audit file" (the default: orders with an invoice are left out of the file and the monthly audit email) or "On request, in the NRA audit file", which needs "Enable N-18" on.
+- Invoice settings: the website makes and numbers every invoice. The "Own invoicing program" choice is gone. "Make invoice" on the order screen still takes a number you type, and the next number continues after it.
+- Invoice settings: your old choices are carried over once. "Disable invoice generation" becomes off. Any other choice becomes on: in the NRA audit file with "Website invoices", out of it with "Own invoicing program". Documents and numbers already made do not change, and orders kept out of the NRA audit file stay out. A store that never saved "When to generate invoices?" keeps the company box it had: on while documents are on, unless "Company invoice fields" was off.
+- Invoice settings: check after the update. If invoices were disabled and only "Company invoice fields" was on, the company fields are off now; turn on "Enable invoices" to get them back. Stores on "Add only fields on checkout" now get an invoice for each order where the box is ticked.
+- Invoice settings: the imports from Bulgarisation for WooCommerce and from the mreja.net N-18 plugin set the two new settings from those plugins' invoice settings. The company fields keep their names and order data.
+- Invoice settings: the setup wizard asks "Only for companies" or "No invoices".
+
+## 0.21.9 (2026-11-12)
+
+### Changes
+- Changelog wording only. No code changes from 0.21.8.
+
+## 0.21.8 (2026-11-11)
+
+0.21.7 was not released; its changes are part of 0.21.8.
+
+### New
+- Who pays the courier: Econt, Speedy and Pigeon Express methods in a shipping zone have "Customer pays the courier", the payment methods for which the customer pays the delivery to the courier on delivery. Then the price is shown for information only ("6,50 €, paid to the courier on delivery, not included in the total") in the checkout, the cart, the emails, My Account and the order screen; the delivery is not in the order total, on the documents or in the NRA audit file; and the waybill is paid by the receiver. With any other payment method the shop collects the delivery: it is in the total and on the documents, the sender pays the courier, and cash on delivery collects the whole order total. The total follows the payment method the customer picks, in the classic, block and page builder checkouts. Free shipping, deliveries abroad, and Speedy or Pigeon Express with a fixed price are always collected or paid by the shop. BOX NOW cannot charge the customer, so it has no list. The courier box on the order screen can still change the payer of one waybill.
+- Each order keeps who paid the courier as decided at checkout, so later setting changes do not change its documents. Credit notes follow their order.
+- Quick orders and orders made on the order screen follow the same rule: it is decided once the order has a shipping method and a payment method, and again when the payment method changes on the order screen, until the order has documents (at the latest when its first document is made). Checkout orders keep their checkout decision; when their payment method is changed on the order screen, a notice asks to check the delivery line and the waybill by hand. A waybill made on the order screen for an order whose customer pays the courier keeps its price as information, not in the total. In the label box, a waybill paid by the sender leaves such an order as it is (the shop pays the courier). A fixed price the shop collects in the cash on delivery amount makes it an order the shop collected once the courier accepts the waybill, while it has no documents, and a later waybill paid by the receiver puts it back; once it has documents, such a waybill is refused. Choosing the receiver as payer on an order the shop collected shows a warning. Documents decide before they read the order, also when the first one is made before the number.
+- Update: every Econt and Speedy method marked as a courier (the "Is ... courier?" setting, on by default) and every Pigeon Express method get cash on delivery in their list, whatever "Remove delivery from documents" was, so their cash on delivery orders keep the same money flow (Pigeon Express documents now leave that delivery out to match its waybills). Econt or Speedy methods marked as not a courier get an empty list: their cash on delivery waybills are now paid by the sender, with the delivery in the cash on delivery amount and on the documents. Abroad the shop always collects: Econt cash on delivery orders abroad, before paid by the receiver, are now paid by the sender. "Remove delivery from documents" is gone: when it was on, "Is ... courier?" is turned on for every shipping method in a zone or on an order, so orders made before the update keep their documents and NRA lines as they were.
+- New Econt, Speedy and Pigeon Express methods (also those added by the setup, the import from other plugins and the move from Bulgarisation) start with cash on delivery in "Customer pays the courier". A cart whose goods cost nothing (a free sample, a 100% coupon) is always collected by the shop, so it can be ordered.
+- Shipping methods of other plugins keep the old rule: "Is ... courier?" in Documents > Shipping on documents (now shown only for them) leaves their delivery out of documents and the NRA audit file for cash on delivery orders.
+- Econt packing list: a delivery the shop collects (in the cash on delivery amount) is a row of the list. The Speedy box leaves a delivery the customer pays the courier out of its default cash on delivery amount.
+
+### Changes
+- Shipping option cards (Cards and Side by side looks): the courier logo in a box of the same size for every courier, the delivery type as the main line and one short price line ("Price after address", "Free", or "3,52 € to the courier"); the courier name stays for screen readers. The longer text of the chosen option is shown once under the options, and screen readers read it when it changes. A fee paid to the courier shows in the store currency, also when the shopper switched currency. Side by side cards are at least 150px wide. The chosen card has an accent border, a light tint and a check mark instead of a solid fill, and the office or address panel is light grey. Focus rings and button texts use a darker accent for contrast. The plain look keeps its one-line labels.
+- Security Audit: the PDF library keeps its font cache, and the fonts a custom template installs, in uploads/nashenski-cache/fonts instead of the plugin folder. readme.txt lists the privacy and terms pages of every outside service (Google Maps for the Speedy map too). Requests are read only by the field names the plugin needs, each sanitized where it is read. The abandoned carts have a personal data export and erase (Tools > Export or Erase Personal Data; the erase also deletes their unused reminder coupons, and keeps used ones for the accounts), and the plugin suggests text for your privacy policy. The quick order form reads only its own fields. WooCommerce tested up to 11.3.
+- Security Audit: the cache of courier offices, cities and streets moves from wp-content/cache/nashenski to the uploads folder (uploads/nashenski-cache, each site of a network has its own). The old folder is removed on update, and both are removed when the plugin is deleted.
+- The import from another plugin no longer deactivates that plugin (a plugin must not change other plugins). Until you deactivate it, a notice on the Dashboard, the Plugins screen and the Nashenski settings asks you to, with a link to the Plugins screen (the network one for a network-activated plugin). The Help button is now "Import".
+- Nashenski Commerce also pauses while Bulgarisation for WooCommerce 5.x is active, as it did for 4.x: both would number the same documents.
+- The mreja.net Ordinance N-18 plugin is imported only while it is off (both would give out the same document numbers); while it is active, the Help page, the import notice and the import itself say to deactivate it first. Until its documents are imported, Nashenski Commerce makes no invoices or other documents and takes no numbers while a new number could clash with one of them (the plugin is active, or a counter has not passed its numbers); a store without its documents, or whose counters are already past them, is not paused and is offered the import. The import also works from its documents table alone. If it is turned on again after the import, it can reuse numbers Nashenski Commerce already gave out: documents and numbers pause, also after it is off again, until its import is run again from the Help page (noticed on admin pages, also when it was turned on and off from the command line). That run takes over its new numbers, continues the counters after its highest number (order documents and cancellations; invoices, credit and debit notes), and notes and lists each order whose number clashes, to correct. Shipping and everything else keep working. An error notice on the Dashboard, the Plugins screen, the orders list, the order screen and the Nashenski settings says so, with a link to Plugins while it is active (shop managers who cannot manage plugins are asked to get an administrator) and to the import while it is off; the setup, the PDF Files box and the document actions of an order give the reason; orders whose documents were skipped get a note; the orders list reports a bulk "Regenerate PDF's" that could not run; a dismissed import notice comes back when a new import is due.
+- The notices shown when the plugin cannot start (Bulgarisation active, old PHP or WordPress, no WooCommerce) appear only on the Dashboard, the Plugins screen and the WooCommerce screens, to users who manage plugins.
+- The notice after "Regenerate PDF's" on the orders list shows only on that screen, can be dismissed and reads "Documents of N orders were regenerated."
+- Cache and temporary files are written with WordPress's direct file access, so hosts set to FTP updates no longer break the update step or the courier cache.
+- Deleting the plugin removes the abandoned carts table and transients on every site of a network, before the cache folders.
+- The demos, docs and development files of the bundled libraries (FPDF tutorial, doc and makefont, the html5 entities script, PHPUnit and PHPStan files) are no longer shipped.
+- The original and the copy of a document are joined with FPDI directly. The PDF merger library (clegginabox/pdf-merger, which had no stable release) is no longer bundled.
+- The "Mathematically impossible prices" page explains the problem itself instead of linking to an outside article.
+- readme.txt: the description is in English only and shorter, and the changelog keeps the current version (all versions stay in this file).
+
+### Fixes
+- Pigeon Express: when a label with a fixed price is refused or fails, the order keeps its delivery price and totals as they were, and the label box shows a plain error.
+- Documents and the NRA audit file: a cash on delivery courier order left the delivery out while the order total still had it, also with BOX NOW, whose cash on delivery collects the whole total. Now the total, the documents and the waybill agree: the delivery is left out only when the customer paid it to the courier.
+- Documents and the NRA audit file: a courier delivery with no tax, on an order with no tax at all (for example goods at 0%), prints at 0% with its full price. Before, 20% was taken out of it (5.25 printed as 4.38 at 20%) and the lines added up to less than the order. Orders with other tax keep the old rule, and so do orders whose taxed goods a 100% coupon made free. Credit notes follow the order they refund.
+- Documents and the NRA audit file: when the shop's tax rate does not apply to shipping, Nashenski adds 20% VAT to courier deliveries, but documents and the NRA audit file printed that delivery at 0%. Now they print it at 20%.
+- Block checkout, Cards and Side by side looks: the price line of each shipping option ("Price after address", "3,59 € to the courier") was invisible. It now shows as in the classic checkout.
+
+## 0.21.6 (2026-11-11)
+
+### Changes
+- Security Audit: the quick order button style, the abandoned carts "select all" script and the changelog page style now load through WordPress (no inline style or script tags). The quick order form, the order delivery box, the export builder and the courier cookie sanitize every value they read.
+- Libraries updated: php-qrcode 6.0.1, vatin 3.1.0, Dompdf 3.1.6, Pimple 3.6.2. Development files of the libraries are no longer shipped.
+- Documents: the page count in the footer is placed without a float, which Dompdf 3.1 needs to keep the document on one page. A custom document template (filter nashenski_invoice_pdf_default_template) needs the same change: `.page-count { position: absolute; right: 0px; top: 0px; }`.
+- Documents print in Bulgarian even before a Bulgarian translation of the plugin is installed (the WordPress.org zip has none until WordPress.org ships the language pack).
+- Each release has a third zip, nashenski-commerce-wporg-X.Y.Z.zip, for WordPress.org: the same plugin without the bundled Bulgarian translation, which WordPress.org delivers as a language pack. The WooCommerce withdrawal texts in Bulgarian moved from languages/ to app/Front_End/.
+
+## 0.21.5 (2026-11-10)
+
+### New
+- Setup: a short first-run setup (notice, and Help > "Run the setup again") asks for the company details, VAT, invoices, couriers, delivery types, a free shipping total and the checkout look. Registered for VAT: WooCommerce taxes on, prices shown with VAT, a 20% rate for Bulgaria (shipping taxed); with some goods at 9%, the tax class "Reduced rate" gets a 9% rate. Not registered: taxes off, rates kept. It creates the zone "Bulgaria" when there is none and adds one method per courier and delivery type. Running it again never adds a rate or method twice. In Bulgarian and English.
+- Checkout: shipping options can show side by side, as buttons in a row, with the fields of the chosen one under the row (classic, block and page-builder checkouts; two columns on phones).
+- Checkout: "Free shipping hint" shows "Free shipping over" and the total under each option that is not free yet, and "Free shipping progress bar" shows how much more the customer needs to buy. Both are off until turned on.
+
+### Changes
+- Import from the mreja.net plugins: the free shipping totals come along. Econt, Speedy and Pigeon Express give each new shipping method its "Free shipping over" (per delivery type, or the one old sum; a price row where the customer pays nothing counts too, unless it is limited to another country, a weight, a shipping class or a top total; a row free from 0 stays free for every order). BOX NOW fills "Free shipping over" in Couriers > BOX NOW when it is empty.
+- Econt Express 1.9 with shipping zones on: the Nashenski Econt methods go into the zones that had the Econt method, and that method is turned off. Before, they went into the zone of Bulgaria only.
+- The import turns the courier on in Nashenski before it adds its shipping methods. Before, a courier that was off got no methods, while the old plugin's methods were still turned off.
+- The import finds "MrejaNet Checkout", the new name of Change Speedy and Econt Shipping Methods v2 from 0.1.7, and switches it off.
+
+## 0.21.4 (2026-11-09)
+
+### Fixes
+- Pigeon Express: "Review before payment" can now be chosen. "Review or test before payment" on the Pigeon Express shipping method (WooCommerce > Settings > Shipping, the zone, the method) and the label on the order screen offer review, or review and test (Pigeon takes one of the two, and neither for a locker). The label sends the one chosen. Before, only test was ever sent.
+
+## 0.21.3 (2026-11-07)
+
+### Changes
+- The plugin link in the plugin header points to the manual, so it differs from the author link (WordPress.org requires that).
+
+## 0.21.2 (2026-11-07)
+
+### Fixes
+- Issuing an invoice for an order with no items and a zero total no longer ends in a server error.
+
+### Changes
+- The plugin needs PHP 8.2 or newer.
+
+## 0.21.1 (2026-11-07)
+
+### Fixes
+- Nine texts that had no Bulgarian translation are translated now.
+
+## 0.21.0 (2026-11-06)
+
+### Changes
+- Developer hooks use underscores: `nashenski/econt/rate` is now `nashenski_econt_rate`. The old slash names still work but are deprecated.
+- Four hook names with a hyphen also use underscores now (`nashenski_init_classes`, `nashenski_before_init_classes`, `nashenski_invoice_pdf_default_template`, `nashenski_admin_export_microinvest_order`). The old names keep working.
+- Every admin action checks its security token in the code that reads the request, and every printed page piece is passed through WordPress escaping.
+- The code follows the WordPress coding standard, so class files are named `class-*.php`. Add-ons that load Nashenski class files by path need the new names.
+
+## 0.20.4 (2026-11-06)
+
+### Fixes
+- Bulgarian text in order PDFs no longer prints as question marks.
+- BOX NOW gives no rate until the price type is saved, and the BOX NOW tab says so.
+
+### Changes
+- The 'Remove delivery from documents' description is clearer.
+
+## 0.20.3 (2026-11-06)
+
+### Fixes
+- Checkout no longer fails when it makes an invoice automatically (HTTP 500).
+- Card orders keep delivery on the invoice. Only cash-on-delivery invoices leave it out.
+- Econt adds declared value only to cash-on-delivery labels.
+- The command line hides secret values in 'setting get' and refuses the same bad amounts as the settings screen.
+
+## 0.20.2 (2026-11-06)
+
+### Changes
+- Invoice numbering sits under "When to generate invoices?" in Invoices and documents. It stays visible when invoices are off, because "Make invoice" uses it.
+- Settings defaults match what the code uses: Pigeon, Econt and BOX NOW start in demo mode, the PDF logo starts medium, and BOX NOW starts with weight bands. Saved values are kept.
+
+## 0.20.1 (2026-11-06)
+
+### Fixes
+- The Bulgarian description in the update window was cut into broken pieces wherever a word had the letter "х". It now shows in full (Beta Updates 1.0.3).
+- The update window shows the plugin icon and banner. Beta Updates 1.0.3 is offered to sites with 1.0.2, so they get the code that sends them; the window shows them after this update.
+
+## 0.20.0 (2026-11-06)
+
+### Shipping abroad
+- New "Ship abroad" setting on the Econt and Speedy methods, off by default. Econt delivers to Romania and Greece. Speedy delivers to Romania, Greece, Cyprus, Hungary, the Czech Republic, Croatia, Poland, Slovakia and Slovenia, the countries on Speedy's published price list. Other countries are not offered.
+- Prices abroad come only from the courier's live calculation. The public price list stays Bulgarian only. A foreign order with no courier data gets no price.
+- New "Free shipping over, abroad" setting: free shipping over a total for each country, written like RO=150, GR=200. Countries not listed get no free shipping. Bulgaria keeps its own "Free shipping over" field.
+- A customer with no delivery point or address sees "Please fill in your delivery address."
+- Pigeon Express gives no rate for a parcel above its 30 kg band.
+- Known limit: a "Free shipping over, abroad" value saved through the REST API is not checked for bad pairs. Saving on the settings screen is checked.
+
+### Fixes
+- Speedy: the fixed price now applies whenever the delivery point is in Bulgaria, like Econt, also when the address country of the order is another one.
+- Pigeon Express: a store that saved the older price list with bands up to 40 kg no longer gets a rate above 30 kg.
+
+## 0.19.9 (2026-11-05)
+
+### Updates
+- The update window shows the plugin icon and banner.
+- The description and the help manual are updated for 0.19.x.
+
+### Fixes
+- BOX NOW: a band row saved with an empty or invalid price used to give a free rate. Now the row is refused on save with a notice, and a saved row with no price gives no BOX NOW rate.
+- A weight band with no price for the parcel type now gives no rate, not a negative one.
+
+## 0.19.8 (2026-11-05)
+
+### Security
+- BOX NOW: an order with more than 200 units is no longer packed into boxes automatically, so a large order cannot make a page load or label request run for minutes. Add the boxes by hand.
+- BOX NOW: the sender addresses cache moved to the private uploads folder, next to the other private files, and is cleared with the other courier caches.
+
+## 0.19.7 (2026-11-05)
+
+### Documents
+- Credit notes under the Article 113(9) setting show no VAT column, as invoices and pro formas do.
+- Plugin Check fixes: escaped Pigeon Express error texts, safer document numbering queries, and the Pigeon label nonce is checked.
+
+## 0.19.6 (2026-11-05)
+
+### Orders
+- Each order shows the courier and the delivery type.
+
+## 0.19.5 (2026-11-04)
+
+Security release. Please update.
+
+### Security
+- The import from other plugins and the "Import and switch off" link need the rights to manage plugins, not only to manage the shop. Users without them no longer see the link.
+- BOX NOW, Speedy, Econt and Pigeon Express refuse a cart that is too large to price instead of running out of memory. The courier is hidden for that cart and no partial price is shown.
+- Invoice, credit note and pro forma numbers are reserved safely, so two orders at the same moment cannot get the same number. This works for both the old and the high-performance order storage.
+- Invoice numbers brought in by the import can no longer collide with new ones. An old number that clashes is skipped and counted in the import summary ("N document numbers skipped (conflict)").
+- Courier PDF links (labels and waybills) are checked before they are shown.
+- Econt service rules are enforced on the server, not only in the order screen.
+- Pigeon Express: a payment amount sent by a guest is ignored, and a change made by shop staff is validated.
+
+### Fixes
+- A document that cannot be made no longer breaks a refund, a subscription renewal or the checkout. The order gets the note "Some documents were not generated" with the reason.
+- A subscription renewal no longer reuses the document number of an earlier order.
+
+## 0.19.4 (2026-10-29)
+
+### Changed
+- Checkout: the VAT number of a company is required only when "VAT number required on checkout?" is ticked (the Documents tab). Before, a store that never saved this setting asked for it although the box showed as off. If you want the VAT number required, tick the box and save.
+
+### Fixes
+- Checkout: when the EU VAT check (VIES) cannot be reached, the customer sees "please try again" instead of a site error. Without the PHP SOAP extension only the number format is checked.
+- Checkout: a VAT number checked by format only, while VIES was off, is checked again with VIES once you turn VIES on.
+- Order emails: emails that are not about an order keep the files other plugins attach to them. The pro forma is attached once, not twice, to the "on hold" email.
+- Article 113(9) stores: the pro forma and the separate invoice copy no longer show a VAT column, like the invoice. The copy also has the Article 113(9) text.
+- Invoice PDF: on documents longer than one page the product table header repeats on each page, a row is not split across pages, and the footer with the page number shows on every page (it showed only on the last page, with the page number twice).
+- Econt: creating a label for an order whose product was deleted no longer fails. The invoice reference for cash on delivery uses the store's date, not UTC, and the order number. A declared value must be a positive number; a decimal comma is accepted.
+- Speedy: a login without a client contract no longer saves an empty profile or shows as working.
+- NepoStop: a reply without statistics no longer causes PHP warnings.
+- Small guards against errors: invoices for a refund whose order is gone, and the first document number when no order has one yet.
+
+## 0.19.3 (2026-10-29)
+
+### Fixes
+- Import from Bulgarisation for WooCommerce: its order documents and invoices (in the public `uploads/bulgarisation` or `uploads/woo-bg` folder) could not be opened from the order (page not found). They now move into the private documents folder after the import and open as before. Sites that imported earlier get the move once after the update.
+- Documents left in the old public folder from before 0.11.1 are moved into the private folder again. A change in 0.19.0 had stopped this.
+- Checkout fields import: when the field table cannot be saved, the standard field rules go back to what they were, and the notice says nothing was changed.
+- Checkout fields: a condition that reads a field no longer in the table now drops the whole rule on save, as the import does. Before, only that condition was dropped, which showed or hid the field in more cases than the rule allowed.
+- Checkout fields import: an extra field whose title is only HTML is kept, with its key as the label, instead of being left out without a count.
+
+## 0.19.2 (2026-10-29)
+
+### Fixes
+- A product line discounted to zero (a 100% coupon) keeps its VAT rate (for example 20%) on the invoice and in the NRA export. Before, it showed 0%, and the NRA file's order total came out higher than the payment.
+- NRA export: product names with "&" or quotes are written once, not as "&amp;amp;".
+
+## 0.19.1 (2026-10-29)
+
+### Fixes
+- Invoices: each product line shows its price before discount, so the lines add up to the subtotal; the discount and the total stay in the totals block. Fees show their own amount.
+- NRA export: a product line with a 100% discount is no longer left out of the file.
+- Export builder: the "Documents" source picks documents by their own date (invoice date, credit note date), not the order date.
+- Customer checks: at most 20 paid phone checks an hour from one visitor address, so the checkout cannot be used to test other people's numbers. Over the limit the check is skipped and the checkout goes on.
+- Order documents and export files no longer show in the Media Library. Export files (NRA XML, Delta) are deleted 7 days after they are made.
+
+## 0.19.0 (2026-10-28)
+
+### Checkout
+- Field conditions: every row of the Checkout fields table has a Condition dropdown ("Always shown", "Show when...", "Hide when...") next to Required and Width. Pick a rule and add conditions on the value of other fields; pick "Always shown" to remove it. When you choose a field in a condition, a list or checkbox field offers its choices.
+- Conditions in one group must all be true (and); "Add alternative (or)" adds another group, and one true group is enough (or). Imported rules with alternatives are edited in full.
+- The classic checkout follows every condition. The block checkout follows conditions on your own fields that read your own fields (not "greater" or "less").
+
+### Fixes and hardening
+- Invoice date uses the shop's time zone, not UTC. Two invoices made at the same moment can no longer get the same number.
+- The NRA export keeps every shipping line of an order, and refunds fall in the right month.
+- The accountant export shows the credit note number, and the Delta export cleans separators out of the customer text.
+- Running the import from another plugin twice no longer overwrites your invoice numbers.
+- Courier connections: a slow or wrong login no longer slows the checkout on every page (failed logins and empty answers are remembered for 5 minutes); BOX NOW keeps its login token; the courier town and street lists are no longer saved half-finished; a typed street or town search is cut to 64 characters; a failed NepoStop or Connectix check shows as failed.
+- The quick order confirmation email leaves links out of the name, and shops behind a proxy can pass the real visitor address with the `nashenski/quick_order/client_ip` filter.
+
+## 0.18.0 (2026-10-28)
+
+### Checkout
+- "Import fields from Checkout Field Editor" on the Checkout fields table copies the fields of WooCommerce Checkout Field Editor (free or Pro): show, required and hidden for the address fields and email, widths, order and extra fields. It replaces the table. Company invoice fields are left out, and the Pro conditions are not copied.
+
+## 0.17.3 (2026-10-28)
+
+### Orders
+- The shipment status check for Econt shows an error instead of breaking the order screen when Econt returns an error.
+
+### Couriers
+- Econt courier calls report an error instead of an empty answer when Econt cannot be reached.
+
+### Import
+- Importing settings from Bulgarisation for WooCommerce 5.x works, as well as from 4.x.
+
+### Translation
+- Bulgarian translations show again: a stale translation cache file was removed.
+
+### Settings
+- A settings link with the wrong tab name now goes to the Nashenski Commerce tab without a PHP warning.
+
+## 0.17.2 (2026-10-28)
+
+### Orders
+- The orders list no longer shows a PHP warning for an order on the removed CVC courier.
+
+### Translation
+- Bulgarian translations for the texts added in 0.17.0 and 0.17.1: the courier pages, the checkout sections and invoice numbering.
+
+## 0.17.1 (2026-10-28)
+
+### Upgrade
+- Upgrading removes the stored settings of the removed CVC courier, its scheduled job and its cached offices.
+
+### Checkout
+- The colour and size fields on the Checkout screen fit a phone-width screen.
+
+## 0.17.0 (2026-10-28)
+
+### Couriers
+- CVC is removed. Its settings, labels, shipping method and cron jobs are gone. Stored CVC settings stay in the database until you delete them.
+- Each courier page is shorter. Less used options are under "More options", closed by default.
+- The courier account and "Where you send from" sit side by side on wide screens.
+- "Public prices" shows only when "Use public prices" is ticked.
+
+### Checkout
+- The Checkout settings are regrouped into six sections, in the order a shop owner reads them.
+- The "Alternative shipping options layout" option is removed. It did not work in the block checkout.
+
+### Invoices and the NRA audit file
+- New "Invoice numbering" for company invoices. "Own invoicing program" lets you type an invoice number from your own program. Those orders are left out of the NRA audit file and the monthly audit email.
+
+### Fixes
+- An Econt order with no region no longer shows a PHP warning on the order screen.
+
+## 0.16.9 (2026-10-21)
+
+### EU withdrawal function
+- The "Withdraw from contract here" link no longer shows inside page-builder editors and their canvas (Bricks, Oxygen, Breakdance, Elementor, Etch, Beaver Builder, Divi, WPBakery, Brizy, Thrive and the Customizer preview). It still shows on the live site. A shortcode you place yourself still shows in the builder, so you can see where it sits.
+
+## 0.16.8 (2026-10-20)
+
+### Command line
+- New WP-CLI commands for every setting on the settings screens: `wp nashenski setting list`, `get`, `set` and `reset`. A value is checked the same way the screen checks it. A password can be read from standard input so it stays out of the shell history.
+- `wp nashenski courier reload` downloads a courier's offices and cities again, and `wp nashenski courier check` checks its login. They do what the buttons on the courier tab do.
+- `wp nashenski setting set` runs the plugin's own checks for custom fields directly, as the settings screen does on save.
+
+## 0.16.7 (2026-10-20)
+
+### Pigeon Express
+- A receiver whose region is stored by name (for example "София (столица)") gets the right city on the label. Before, Pigeon Express refused the label for a missing city.
+- A new pack on a label starts with its length, width and height fields. Before, a label without a pack was refused.
+- The receiver's city and region come from the order's address. When the shipping address has no region, the billing address is used.
+
+### Moving from another plugin
+- Speedy shipping method and Pigeon Express (mreja.net) can be imported: the logins, the Speedy sender name and phone, the sender office and the shipping zone methods.
+
+### Customer checks
+- NepoStop and nekorekten.com: "Hide these payment methods" hides the ticked payment methods at checkout when the service flags the phone at its level of warning.
+
+### Couriers
+- The courier logos on the Couriers tab have the same height, and each keeps its own width.
+
+## 0.16.6 (2026-10-20)
+
+### Speedy
+- The city and region on a waybill come from the order's address, not from the checkout. Before, a waybill could go to the city chosen at checkout after the address was changed.
+- Speedy's city list matches the region of the order, also when the order keeps the region by name. Before, "Invalid site" came up for these orders and the street lists stayed empty.
+- Street and quarter search works when typing in Bulgarian letters. Before, Speedy found nothing for them.
+
+## 0.16.5 (2026-10-16)
+
+### BOX NOW
+- When BOX NOW refuses a label, the label box shows BOX NOW's code and the reason in plain words (for example P402: the destination locker is not valid), from BOX NOW's API manual. Before, the server stopped with an error.
+- The label box sends parcel weight and box size as numbers, as BOX NOW requires (it refused "weight must be number").
+
+### Security Audit
+- Plugin Check shows no errors and no warnings.
+
+## 0.16.4 (2026-10-16)
+
+### Admin scripts
+- No compiled code is left: the old `dist/` folder is gone, and every script and style in the plugin is readable. The admin styles moved to `assets/css/`.
+- Speedy: the label box shows again on orders (it could stay empty).
+- Making a label with no office or locker chosen shows the courier's answer instead of a server error (Speedy, CVC, Econt, Pigeon).
+
+### Help
+- Quick order: for Econt, the label button in the orders list also makes the label once the delivery is saved.
+
+### Updates
+- "Tested up to" is 7.1 again, as WordPress.org asks. The Beta Updates plugin (1.0.2) reads it as your own 7.1.x, like WordPress.org does, so the update details do not warn.
+
+## 0.16.3 (2026-10-16)
+
+### Admin scripts
+- The CVC, BOX NOW, Pigeon, Speedy and Econt label boxes now run on readable scripts instead of the old compiled files.
+- Econt: the order list label button builds a label from the order when there is no checkout draft, and shows the courier message when no label was made.
+- Courier settings no longer lock or show fields twice after saving.
+
+## 0.16.2 (2026-10-16)
+
+### Help
+- The Help screen covers every part of the plugin, old and new, with short how-to steps: couriers and prices, checkout, waybills and statuses, quick order, abandoned carts, invoices and documents, the NRA file and exports, the EU VAT check, the withdrawal function, customer checks, impossible prices, moving from another plugin and updates.
+
+### Admin scripts
+- The order list "Generate label" button, the BOX NOW and Pigeon notices and the impossible VAT price check now run on a new readable script instead of the old compiled one. The notices check a security token when dismissed. The price check texts are translated.
+- Unused compiled files were removed (about 350 KB smaller).
+
+### Updates
+- "Tested up to" is WordPress 7.1.3, so the update details no longer warn on 7.1.x sites.
+- Beta Updates 1.0.1: "View version details" shows the description, installation, FAQ and changelog of the release, with the required and tested versions.
+
+## 0.16.1 (2026-10-16)
+
+### Security
+- The courier choice saved in a cookie is checked value by value.
+- Only shop managers can hide the BOX NOW and Pigeon notices.
+- The quick order limit counts the visitor's real address, not one a visitor can make up.
+- Parcel numbers are checked before they go to BOX NOW or Speedy, and export errors are shown as plain text.
+- The import from older plugins no longer turns stored data into PHP objects.
+
+### Speed
+- The courier cache jobs and the weekly price check are checked from the admin, not on every page of the store.
+- When the BOX NOW or Pigeon office list cannot be fetched, the checkout waits 5 minutes before trying again instead of trying on every search.
+- The withdrawal link style loads only where the link shows.
+- Order, label and price notice scripts load only on the order and product screens.
+
+### Removing the plugin
+- Deactivating stops the plugin's scheduled jobs. Deleting it also removes the abandoned carts table and its temporary data. Settings, orders and documents stay.
+
+## 0.16.0 (2026-10-16)
+
+### Updates
+- Stable versions now come from WordPress.org, through Dashboard > Updates like any other plugin. The plugin no longer checks GitHub itself.
+- Beta versions are opt in: install "Nashenski Commerce Beta Updates" (`nashenski-beta-updates-<version>.zip` in each GitHub release). It offers every GitHub release, betas included, and updates itself. Deactivate it to go back to the stable versions. A private repository still needs `NASHENSKI_GITHUB_TOKEN` in wp-config.php.
+- Sites on 0.15.x update to 0.16.0 from GitHub as before. After that, install the beta plugin to keep getting GitHub versions until the plugin is on WordPress.org.
+
+## 0.15.4 (2026-10-16)
+
+### Customer checks
+- A report sent to nekorekten.com carries the first name, last name, phone and email of the order, as the service asks for. The box lists what goes with the report. An order with neither a phone nor an email cannot be reported.
+- A report sent from an order shows in the box: change its text and press "Save report", or press "Delete report" (with a confirmation) to remove it from nekorekten.com. Each change leaves a note on the order.
+
+## 0.15.3 (2026-10-16)
+
+### Quick order
+- Fixed: the Delivery box did not show on the order screen in 0.15.2.
+- Fixed: the Econt label box stayed empty on a quick order, because only orders from the checkout had its starting data. It now starts from the order: receiver, office, weight, one parcel and the cash on delivery amount.
+- Fixed: a quick order paid on delivery now gets the "Cash on delivery" payment method when the delivery is saved, so the label collects the amount and the shipping price comes onto the order.
+- After a label is made, the order totals on the screen update without reloading the page (all couriers).
+- The customer gets the WooCommerce "Order details" email with the delivery price and the new total once a label sets the price, and again only if the price changes. A note on the order says so.
+- The Delivery box has its own "Save delivery" button, and the town and street lists open above the boxes below it.
+
+### Customer checks
+- "Send report" on the order screen: write what happened and send it to nekorekten.com with the phone number and the name of the order. A note on the order keeps the text. Before, the box could only refresh the data.
+
+### Documents
+- New setting "Delete order documents after (days)" under Documents > Invoices and documents: the order document PDFs (Bulgarian and English) of older orders are deleted once a day to save disk space. Invoices, credit notes and refund documents stay. The document number stays on the order and in exports, so the document can be made again. 0 keeps them all (default).
+- "Delete all order documents now" under the same setting, with a confirmation.
+
+## 0.15.2 (2026-10-16)
+
+### Quick order
+- A "Delivery" box on the order screen of a quick order without courier shipping. Choose the shipping option (for example Econt: To an office), then the town and the office, locker or address, with the same pickers as the checkout. Saving the order adds the courier shipping line with the choice, puts the town into the shipping address and leaves a note; the courier box for the label then appears. The shipping price comes when the label is made.
+- The store owner gets the WooCommerce "New order" email for a quick order, the same as for any order (its recipients and on/off setting apply). It is not sent again when the quick order is confirmed.
+- Quick orders count in the number next to WooCommerce > Orders in the menu, together with the orders that are processing.
+
+## 0.15.1 (2026-10-16)
+
+### Changed
+- Quick order and Abandoned carts have their own sections in the Nashenski Commerce settings menu (WooCommerce > Settings > Nashenski Commerce). Each shows its on/off switch, and its settings appear as soon as it is on. Before, they were inside Checkout and only showed after turning them on in Overview.
+
+### Fixed
+- Abandoned carts: logging out no longer stops the reminders for a saved cart.
+- Abandoned carts: orders from the block checkout count as ordered.
+- Abandoned carts: "Send reminder" by hand works only for open carts, so a shopper who ordered gets no reminder or coupon.
+- Quick order from the cart empties the cart, so it is not ordered twice or reminded as abandoned.
+- Quick order on a product page keeps the quantity the shopper chose and refuses products out of stock.
+- Quick order no longer writes a database error when abandoned carts were never turned on.
+
+## 0.15.0 (2026-10-16)
+
+### Quick order
+- A "Quick order" button on the product page and/or the cart, for shoppers who do not want to go through checkout. It opens a short form as a dialog window, inline under the button, or a sliding panel from the right.
+- Ready-made form templates (Minimal, Callback request, Standard, Full order) or a Custom one where you tick the fields one by one. Name, phone and email are always asked.
+- Bulgarian phone numbers only, with a local (0888 123 456) or international (+359 88 123 4567) mask and a check on the page and again on the server.
+- The submission becomes an order with the status "Quick order". No stock is reserved and no payment link is sent until you change the status. You get an email, and the shopper can get a confirmation (off by default).
+- Spam protection with a nonce, a hidden honeypot field and a rate limit per IP address. The consent checkbox links to the privacy policy.
+
+### Abandoned carts
+- Off by default. Keeps the carts that were not ordered and records the email as soon as the shopper types it, even for a logged-out shopper at checkout.
+- Reminders at the times you set (default 1, 24 and 72 hours after the last change), at most three, only between 08:00 and 22:00 site time, sent through WooCommerce.
+- The reminder is a WooCommerce email, "Abandoned cart reminder", with an editable subject and body and placeholders, under WooCommerce > Settings > Emails.
+- An optional single-use coupon for each cart, created when the first reminder goes out; the link in the email refills the cart and applies the coupon. Or a manual coupon code you create yourself in WooCommerce.
+- A one-click unsubscribe link. A shopper who unsubscribes gets no more reminders.
+- WooCommerce > Abandoned carts: totals, the newest carts, a status filter, paging, edit and send per cart, and bulk send and delete.
+- Carts older than the retention period (default 90 days) are deleted daily.
+
+## 0.14.2 (2026-10-15)
+
+### Fixed
+- CVC "to an address": the street and address search at checkout stopped with a server error while CVC was not connected yet (no token saved). It now answers like the other couriers, and the shipping price check no longer trips over it.
+- Speedy offices and lockers at checkout no longer write PHP notices to the log while Speedy is not connected yet.
+
+## 0.14.1 (2026-10-14)
+
+### Fixed
+- "View version details" on an update shows the whole changelog, every version, with headings and lists that wrap to the window. Before, it showed only the new version's notes as long lines you had to scroll sideways.
+- The "Changelog" link on the Plugins screen shows the same headings and lists instead of raw text.
+- Update details show the Nashenski Commerce banner, the developer PristaDigital with a link to pristadigital.com, and the WordPress and PHP versions the update needs. The plugin site link goes to pristadigital.com instead of the GitHub release, which a private repository does not show.
+- On the Plugins screen the developer name and "Visit plugin site" link to pristadigital.com.
+
+## 0.14.0 (2026-10-14)
+
+### Settings screens
+- Every group of settings now sits in its own box, and on wide screens the boxes flow in two columns, so long pages like Documents and Checkout need much less scrolling. Rows are tighter and fields fit their column. On narrower screens the boxes stack in one column.
+- The courier switches on the Overview are one row, and so are the customer check services, instead of one tall row each with the same note repeated.
+- Courier options no longer wait for a working login to appear. The sender details, label options, where you send from and the BOX NOW prices are always shown, greyed out until the courier accepts the login. Greyed-out values are kept when you save.
+- The courier logos above the courier settings all sit in the same size box, so the row looks even.
+- Wide tables (price lists, checkout fields) use the full width, and their columns no longer push the page sideways.
+
+### Fixed
+- The Pigeon Express "Extra services on labels" note with the link to the price page was never shown.
+
+## 0.13.0 (2026-10-12)
+
+### Checkout with the town or region hidden
+- When the store hides the town or the region field, the courier fields ask for the town themselves: the customer starts typing and picks the town or village from a list with its region and postcode, so places with the same name (there are six called Nikolaevo) are told apart. Latin letters work too ("Varna", "Ruse"). Before, office and address delivery waited for a town the customer could not enter, and the order failed with "Choose a delivery option".
+- When only the region is hidden and the customer types the town, the town is matched by itself when only one place has that name, so nothing is typed twice. This fixes Econt's "invalid settlement" error for the receiver.
+- The chosen town, region and postcode are saved on the order in every checkout: classic, block and page builder checkouts. In the block checkout they also go into the customer's address.
+- The town list is Econt's public list of towns, so this needs Econt switched on.
+
+### Block checkout
+- The office, locker or address fields now open right under the chosen delivery option, joined to it, instead of below the whole list.
+- The field widths from the field layout now apply to the address in the block checkout too (for example phone on its own line and first and last name side by side). On phones WooCommerce still shows one field per line.
+- "Complete the fields to calculate" no longer runs over the "Shipping" label in the order summary or over the courier name on narrow screens.
+
+### Fixed
+- PHP warnings "Trying to access array offset on false" from the weekly courier cache clean-up when a courier's cache folder did not exist yet.
+## 0.12.1 (2026-10-12)
+
+### Checkout
+- A customer who typed the street number (or chose an office or locker) and pressed "Place order" straight away was told to choose a delivery option, although everything was filled in. The order now prices the choice that is on screen at that moment. This was most visible in the block checkout with the street address field hidden, and it is fixed for every courier and every checkout: classic, block and page builder checkouts.
+- An address changed right before "Place order" could be saved with its old street number on the order and on the waybill. The order now always gets the latest choice.
+- When the street address field is hidden, the chosen office or address always becomes the order address. Before, a street saved from an earlier order could stay on the new order. The customer types the address only once, in the courier fields.
+- If the shipping price was calculated only when the order was placed, the customer now sees the new total and places the order again, so nobody orders at a price they have not seen. The block checkout already did this through WooCommerce.
+
+### Courier price lists
+- The Econt price list can be read again. Econt's server now ends the file in a way that the usual connection method reports as an error, so Nashenski Commerce reads it another way when that happens.
+
+## 0.12.0 (2026-10-10)
+
+### Updates from the dashboard
+- New versions now show up in Dashboard > Updates and on the Plugins screen, and install with "Update now" like any other plugin. Automatic updates can be turned on too. "View version details" shows what changed.
+- Every new version on the main branch of the GitHub repository is published as a release by itself.
+- While the repository is private, each site needs a read-only GitHub token in wp-config.php. See Help > Updates.
+
+### Fixed
+- PHP warnings at checkout ("Trying to access array offset on null" in the Econt shipping method) when the shipping price had to be calculated again, for example after the payment method changed. The same was fixed for Speedy, BOX NOW, CVC and Pigeon Express. The courier checks now always run on the rates of the current checkout.
+
+## 0.11.1 (2026-10-10)
+
+Security release. Please update.
+
+### Customer documents are private
+- Invoices, order documents, credit notes, pro formas and the NRA and Delta export files are kept in a private folder and are no longer public files. Before, anyone could find and download them through the WordPress media list.
+- Every document link now checks who opens it. Shop staff can open all documents. A customer with an account opens their own documents when logged in. A guest gets a link on the order page that works for 24 hours.
+- Documents made before this version are moved to the private folder in the background after the update. Their old direct addresses stop working; the links on the order screens keep working.
+- While an invoice with its copy was being made, the two halves were briefly public files with fixed names. They are now made in the server's temporary folder and deleted right after.
+
+### Checkout
+- Cash on delivery is checked when the order is placed, not only when the payment methods are shown. A customer flagged by Customer checks can no longer place a cash on delivery order by sending the order directly. In the block checkout, cash on delivery is now also hidden for them.
+- The order is refused when the payment method does not match the one the shipping price was calculated with. Before, a changed browser cookie could leave out the cash on delivery amount from the Econt, Speedy, CVC and Pigeon waybill and lower the shipping price. The customer sees the updated total and places the order again.
+
+### Exports
+- CSV exports escape every text cell that a spreadsheet would run as a formula, also when it starts with + or - followed by a number (for example a company name like "+1+1"). Amounts and numbers are not changed.
+
+### Fixed
+- A PHP warning when making a PDF before the VAT group is set.
+
+## 0.11.0 (2026-10-09)
+
+### Nothing from the old plugins is lost
+- The import now keeps everything an earlier plugin saved on each order: all its order fields and its own records for that order. For Econt Express (mreja.net) that is the full waybill record with the tracking history and the checkout choices; for the N-18 plugin (mreja.net) every document with its products and the links to its PDF files; for BOX NOW, Drusoft, Econt Delivery and Speedy Shipping their waybill and locker details.
+- A new box on the order, "From earlier plugins", shows all of it, with the PDF and waybill links.
+- Customers still see the documents the N-18 plugin made for them (order document, invoice, credit note, in Bulgarian and English) on their order page.
+- Bulgarisation for WooCommerce needs nothing extra: its settings, order data, documents and product data come over one to one.
+
+### Import notice
+- The notice about other plugins is now one line with "Review and import" (the Help page) and "Dismiss". After Dismiss it comes back only when another plugin is found. It shows on the Dashboard, the Plugins screen and the plugin settings.
+- Bulgarisation for WooCommerce is listed in the same notice instead of its own block.
+
+### Name
+- In Bulgarian the plugin name is written in Cyrillic everywhere (Nashenski Komers): the settings tab, the plugin list, notices and texts.
+
+## 0.10.0 (2026-10-09)
+
+### Moving from another plugin
+- New import from the other Bulgarian shipping and N-18 plugins: the mreja.net plugins (Econt Express, BOX NOW Delivery, Ordinance N-18 light regime, Change Speedy and Econt Shipping Methods), Drusoft Shipping for Econt and for Speedy, Econt Delivery (also OneCheckout) and Speedy Shipping, and WooCommerce Speedy Offices.
+- What comes along: courier logins (only when Nashenski Commerce has none yet), sender name and phone, the waybill numbers of your old orders (so tracking, status checks and courier requests work for them), the shipping zone methods (one Nashenski method per delivery type is added and the old method is turned off) and, from the N-18 plugin, your company details and the numbers of order documents and invoices, with the numbering continuing after the highest.
+- After the import the old plugin is switched off. Its own data stays in the database.
+- The import from Bulgarisation for WooCommerce now switches Bulgarisation (and its Pro add-on) off too.
+- Plugins that are found are listed on the Help page with an "Import and switch off" button, and in a notice on the Dashboard and Plugins screens.
+
+### Help everywhere
+- Every setting has a short description under it and a tooltip with more detail, also the shipping method settings in your shipping zones.
+- The Help page starts with the recommended settings, then the import from other plugins, getting started and "How to use it", one part of the plugin per section.
+
+### Fixed
+- Automatic order statuses: only Speedy's "delivered back to the sender" counts as returned. Destroyed, lost, cancelled or closed parcels no longer count as returned.
+- Econt waybills without a PDF address (for example imported ones) link to Econt's tracking page.
+- A PHP warning on the CVC settings page without a CVC login.
+
+## 0.9.0 (2026-10-09)
+
+Ideas taken from other Bulgarian courier plugins and the couriers' own guides, built for all five couriers at once.
+
+### Waybills and order statuses (Overview settings)
+- Order number on the waybill: Econt and Speedy get it in their reference field, BOX NOW on the label, Pigeon Express in the note for the courier and CVC in front of the contents.
+- Order statuses that follow the shipment: choose a status for "delivered" (for example Completed) and one for "goes back to you" (refused or returned). Open orders with an Econt, Speedy, BOX NOW or CVC waybill are checked every hour and each change is noted on the order. Pigeon Express does not publish its statuses yet. Both are "Do not change" until you choose.
+- New actions on each order (Order actions) and for many orders at once (orders list): "Create waybill" makes the same waybill as "Generate label after checkout", "Request a courier" books a pickup with Econt or Speedy for all the chosen waybills in one request, "Check the shipment now" reads the status straight away.
+- Econt courier requests skip weekends and public holidays: when Econt says the day is a holiday, the next working day is asked.
+- Customers see "Track your parcel" with the waybill number linked to the courier's tracking page on their order page (Econt, Speedy, BOX NOW, Pigeon Express).
+
+### Documents
+- New option: email the NRA audit file (Ordinance N-18) of the month before to the accountant on the 1st of every month.
+
+### Fixed
+- Making an Econt waybill automatically crashed for an order without the customer's checkout choices (for example an order made in the admin).
+
+## 0.8.2 (2026-10-09)
+
+### Order screen no longer breaks for couriers without a login
+- Opening an order sent with Speedy crashed the order screen when Speedy had no login ("There has been a critical error"). Fixed. The same kind of crash is fixed for BOX NOW and CVC orders, and warnings are gone from the Econt box.
+- When a town is not found, the Speedy label no longer takes the first town of the region by mistake, and CVC no longer takes the first country of its list.
+
+### Pigeon Express offices and lockers without a login
+- Pigeon Express offers no test login, so until you have a real one, customers now choose a Pigeon office or locker from the list Pigeon Express publishes on its website. The price comes from Pigeon's public price list, as before. Labels still need your Pigeon login.
+- CVC does not publish its offices anywhere, so "CVC to an office" stays hidden until you enter your CVC login. "CVC to an address" works without it.
+
+## 0.8.1 (2026-10-09)
+
+### BOX NOW lockers at checkout
+- Customers always get the list of BOX NOW lockers. It now comes from the public locker list that BOX NOW publishes, so it no longer depends on your BOX NOW login working. Your login is still needed to make labels.
+- In demo mode BOX NOW has only two test lockers, both in Sofia. That is BOX NOW's test environment, not a fault in your settings.
+- The locker search also looks at the town of each locker, so typing the town finds every locker there.
+- When the cart needs a certain locker size, the size filter still asks BOX NOW with your login.
+
+### Your own checkout fields in page builder checkouts
+- Builder checkouts made of single field elements now show your own fields after the billing fields, as they already did for the company invoice fields. If you place a field yourself in the builder, it stays where you put it.
+
+## 0.8.0 (2026-10-09)
+
+### Checkout fields: order, width and your own fields
+- Checkout > Checkout fields is now one table: move each field up or down, choose Default, Required, Optional or Hidden, and Full width or Half width. Two half-width fields next to each other share a line, so you can have one or two columns.
+- Email and phone can be required and placed at the top, before the name and address.
+- Add your own fields: text, text area, list, checkbox, email, phone, number or date. They show in the billing section of the classic checkout and page builder checkouts, under the email in the block checkout, on the order screen and in the order emails.
+- The block checkout follows the order of the address fields and the phone; the email always comes first there.
+- Your earlier show, require and hide choices are kept.
+
+### Invoices: make one by hand with your own number
+- The PDF Files box on the order screen has "Make invoice" with an invoice number box, filled in with the next number. Change it if you need to and press the button. The invoice uses your logo, colours and other PDF settings, like the automatic ones.
+- A number that another order already uses is refused. The next automatic number continues after the one you typed.
+- Automatic invoices work as before.
+
+### Courier price notice
+- "New published prices were found" now has a Dismiss link, and it goes away for a courier once you save that courier's prices. It only comes back when the courier publishes a newer price list.
+
+## 0.7.2 (2026-10-09)
+
+### EU withdrawal function: see the requests
+- WooCommerce only marks the order and adds a short note when a customer withdraws; the details are only in the emails. Nashenski Commerce now keeps on the order what the customer submitted: the date and time (the same second as in the customer's acknowledgement), name, email, order number, full order or specific items, and the details.
+- Orders list: a "Withdrawal" column after the status with a pill, the date and time, the choice and the start of the details.
+- Order screen: a pill under the customer (like the reports pill) and a "Withdrawal from contract" box with everything the customer submitted.
+- Withdrawals sent before this version show the date and the choice from WooCommerce's order note.
+- Withdrawals stay visible on their orders if the withdrawal function is turned off later.
+
+## 0.7.1 (2026-10-09)
+
+### EU withdrawal function
+- The My Account page shows "Ordered without an account?" and the "Withdraw from contract here" button under the login form for visitors who are not signed in. It works with WooCommerce's login form and with page builder login form elements that use WooCommerce's login form hooks.
+
+## 0.7.0 (2026-10-09)
+
+### EU withdrawal function
+Directive 2011/83/EU, Article 11a (added by Directive (EU) 2023/2673, applied from 19 June 2026) asks every shop with an online checkout for a "withdraw from contract here" function. Nashenski Commerce builds on WooCommerce's own withdrawal form (WooCommerce 11.1 or newer), which already has the online statement (name, order number, email), the "confirm withdrawal" step, the acknowledgement email with the date and time, an email to the shop and an order note.
+
+- Turn it on in Checkout > EU withdrawal function (it is WooCommerce's own "Order withdrawal" switch).
+- "Withdraw from contract here" link at the bottom of every page, whatever the theme or builder, or placed by you: shortcode [nashenski_withdrawal_link] (button="yes" for a button) or the form address in a menu.
+- On each order during the withdrawal period: a button in My Account > Orders, a link on the order page and on the order received page, and a link in the customer order emails. The withdrawal period is set in days after the order is completed (14 or more). The form itself is always open.
+- The order number is filled in from the link; signed-in customers also get their name and email filled in.
+- The form takes the site's look: the same colours, corners and spacing as the checkout (design tokens of TokenForge or another token-based CSS framework, or the theme). Steps as tabs, choices as cards, the review as a clear list.
+- Bulgarian for all of WooCommerce's withdrawal texts while WooCommerce's own language pack has none, with the exact wording of the Bulgarian text of the directive for the link and the confirm button.
+
+## 0.6.1 (2026-10-09)
+
+### Fixed
+- Reports box on the order screen: Connectix showed "Error:" with nothing after it, and NepoStop said "No data for this phone number", when they were turned on without a token or API key. Such a service is no longer asked (at checkout either); the box names it as "Not checked" with a link to Customer checks.
+- When Connectix gives no answer, the box now says so instead of an empty error.
+
+## 0.6.0 (2026-10-09)
+
+### Order document for every order
+- The order document ("Order", the sale document with the QR code) is now made for every order, also when invoices or documents are turned off in the settings or Ordinance N-18 is off. The N-18 setting now only turns on the NRA audit file in Exports.
+- The Documents column in the orders list and the PDF box on the order screen are always shown.
+- The refund document of a refunded order is made the same way.
+
+### Bulgarian and English
+- Every document (order document, invoice, invoice copy, credit note, refund document, pro forma) is made twice: in Bulgarian and in English, whatever the language of the site or of the user who placed or opened the order.
+- The Bulgarian file stays the main one: it is attached to the emails and used by the exports. The English file has an "EN" link next to it in the orders list and on the order screen, and an "English" button on the customer's order page.
+
+### PDF look
+- The supplier and customer boxes are much smaller: one line per detail, address and town on one line, no empty lines.
+- Empty header lines (for example "Place of transaction" without a town) are left out.
+- New options in Documents > PDF appearance: spacing (compact, normal, spacious), date format (02.10.2026, 2026-10-02 or 2 October 2026), phone and email in the boxes, and the "Received" box.
+- Dates use the chosen format instead of "Oct 02, 2026".
+
+### Fixed
+- The refund document showed a "Compiled by" column value even when no compiler was set, so its last row did not line up with the headings.
+- The credit notice saved its date in the site language, which could not be read back in Bulgarian. It is now saved as 2026-10-09.
+
+## 0.5.3 (2026-10-09)
+
+### Fixed
+- The NRA audit file (Annex 38) was built without the company EIK when Documents had none, and the check then reported a schema error. Now the button asks for the EIK (9 or 13 digits), with a link to Documents, before building the file.
+- The first document of a store with an empty "Next NRA Document Number" got number 0000000000. Numbering now starts at 1.
+
+## 0.5.2 (2026-10-07)
+
+### Leaner code, same features
+- About 1,900 fewer lines of code (33,166 to 31,247). Everything works as before; Plugin Check still reports no errors and no warnings.
+- Code that was copied for every courier is now written once and shared: the label box on the order screen, its scripts, the checkout label saving, the courier login helpers, the cache clean-up and the shipping method setup.
+- Invoices and credit notes build the "original and copy in one PDF" file in one shared place.
+- The courier list and courier names are kept in one place.
+- One security check for every request helper (label tools, checkout lists, place order).
+- Removed code nothing used: an old CSV reader (replaced by PHP's own), the old settings app leftovers, an old help form, an image upload helper, unused helpers and hooks, and a check for the paid version that no longer exists.
+- The office search box uses React's own unique IDs.
+
+### Fixed
+- The custom export showed no waybill number for Pigeon Express orders. It now uses the same number as the orders list.
+- CVC orders did not keep the office or address chosen at checkout (a wrong argument when saving it).
+
+### Changed
+- The Changelog window shows this file as plain text.
+- The NRA export reads the payment settings directly from the saved settings (same result in the file).
+
+## 0.5.1 (2026-10-02)
+
+### WordPress.org Plugin Check
+- The plugin now passes Plugin Check with no errors and no warnings (it reported 129 errors and 649 warnings for 0.5.0).
+
+### Security
+- Every office, locker and street list at checkout now checks a security code (nonce) sent by the checkout page.
+- All label tools on the order screen read their data through one function that checks the label security code first, then cleans every value.
+- Label print links (Speedy, Pigeon Express, BOX NOW) now carry a security code, on the order screen and in the orders list.
+- "Refresh data" in the Reports box now carries a security code before it asks the services again.
+- The checkout company and VAT checks read the order form only after checking WooCommerce's own security code again.
+- Removed an old "Clear cache" link that deleted the courier cache without a security code (the "Reload offices and cities" button replaced it in 0.3.0).
+
+### Fixed
+- A company customer with a valid VAT number could not place an order when the VIES check was on: an empty error was added at checkout. Now an error only shows for an invalid number or when the check itself fails.
+- Text in documents, the help page and the orders list is escaped before it is printed.
+- Translator notes for every text with placeholders, and numbered placeholders where a text has more than one.
+
+### Under the hood
+- Removed code no longer used since 0.2.0 and 0.5.0: the old settings pages and their save handler, the old checkout picker scripts and their styles, and the per-courier picker holders.
+- Bundled translations are loaded with load_textdomain(); a language pack from WordPress.org, when there is one, still wins.
+- File downloads (custom export, invoice archive) go through one helper that reads the temporary file with the WordPress file system class and deletes it.
+- Asset versions on every script and style, so browsers load new files after an update.
+
+## 0.5.0 (2026-10-02)
+
+### Checkout: one picker for every checkout
+- A new office, locker and address picker replaces the old one, the same in the classic checkout, the block checkout and page builder checkouts (also step-by-step ones). Search by town, name or address, use the arrow keys, and see the chosen office with its address and a "Change" button.
+- "Choose on the map" opens the courier's own office map for Econt and Speedy.
+- Speedy parcel lockers and offices can be chosen on Speedy's map without a Speedy login, and are priced from the public price list. Before, picking a Speedy parcel locker without a login did nothing.
+- Speedy, Pigeon Express and CVC delivery to an address works without a login too: the customer types the street and number, and the price comes from the public price list.
+- Office and locker options of a courier that has no login and no public office list (BOX NOW, Pigeon Express, CVC) are hidden, so customers never get an empty list.
+- A choice is remembered in the browser, and typing in the address fields no longer jumps or loses focus.
+- When the store shows the street field, the chosen office or address is written into it. Orders without a street get the chosen office or address in their address.
+
+### Checkout: prices and looks
+- Options that still need an office, locker or address say "Complete the fields to calculate" instead of "Free", in the options and in the order summary.
+- Each option shows its delivery type under the name: "To an office", "To a parcel locker" or "To your address".
+- New settings in Checkout > Shipping options look: cards or the plain look of the theme, accent colour, backgrounds, borders, corners, spacing and logo height. Empty settings follow the design tokens of TokenForge or another token-based CSS framework when one is active, and your theme otherwise.
+
+### Company invoices
+- Checkout > Company invoice turns the company fields on or off: "I want an invoice for a company", then company name, EIK, VAT number, MOL, town and address.
+- They now work in the block checkout too, and in builder checkouts made of single field elements they appear after the billing fields by themselves, in the same style.
+
+### Exports
+- Custom export builder: choose orders, products sold or documents; filter by dates, status, payment method, courier and document type; pick about 70 columns (or any order meta field), order and rename them; choose CSV (separator and encoding), Excel, JSON or XML, the date format, the decimal mark and the file name. Preview the first rows, download, and save the export to run it again.
+- Three ready-made starting points: sales for the accountant, products sold and shipments.
+- The ready-made files (NRA audit file, invoice archive, Microinvest Delta) are now shown as cards above the builder.
+
+### Documents
+- "Total in words" works in euro, written in Bulgarian with euro and euro cents. Older orders in leva stay in leva.
+
+### Orders list
+- The Reports column shows a small status label in the WooCommerce style ("No reports" or "2 reports") instead of the large icons.
+
+### Everything else
+- Bulgarian translation of the whole plugin.
+- The plugin is called Nashenski Commerce everywhere, also in shipping method names and messages.
+- Speedy is not called without a login any more, so no error pages end up in its cached city list.
+
+## 0.4.0 (2026-10-01)
+
+### Block checkout
+- Office, locker and address pickers under the shipping options of the WooCommerce block checkout, for Econt, Speedy, BOX NOW, Pigeon Express and CVC. The price updates after each choice, and the order is checked and saved the same way as in the classic checkout.
+
+### Public prices
+- Each courier has a built-in price list from its published prices (Econt from 01.10.2026, Speedy from 01.10.2026, Pigeon Express for October 2026, CVC from 01.09.2025), with office, locker and address prices by weight, the price above the heaviest row, VAT, surcharges and the cash on delivery fee.
+- When a courier is not connected or does not answer, orders are priced with this list, so customers can always order.
+- Edit the lists in Couriers, or press "Check the courier website": Nashenski Commerce reads the courier price list, shows what changed and fills in the new prices only when you choose to. Once a week it checks by itself and shows a notice when there are new prices.
+
+### Fixed
+- The courier checks before an order is placed ("Please choose an office", missing street number, courier errors) did not run since 0.1.0, because the shipping method names changed. They work again, in the classic and the block checkout.
+- Warnings when an Econt order was placed without a working Econt login.
+
+## 0.3.0 (2026-10-01)
+
+### Settings: fewer sections, clearer wording
+- Seven sections instead of eleven: Overview, Couriers, Checkout, Documents, Customer checks, Exports and Help.
+- Couriers has one switcher with the courier logos, a connection status and a "Reload offices and cities" button (it used to say "Clear cache").
+- New wording and short explanations for every group of settings.
+- Old links to the previous sections still open the right place.
+
+### Help page
+- Step-by-step getting started, how shipping, offices, labels, documents and customer checks work, and how to move from Bulgarisation for WooCommerce.
+- Recommended settings: a table with the current and the recommended value of each setting and why. Tick the rows you want and apply them; nothing else changes.
+
+### Checkout
+- Office and locker pickers are now found by their shipping rate, not by the page layout, so they work in the classic checkout and in page builder checkouts (Bricks, Elementor and others).
+- Block checkout: courier logos, the country setting and the field editor work. Office and locker pickers in the block checkout came in 0.4.0.
+- Courier logos next to each shipping option, in every checkout.
+- Customer countries: Bulgaria only (the country field is hidden and every order is for Bulgaria), Bulgaria, Greece and Romania, or the WooCommerce settings.
+- Checkout field editor: make address fields required, optional or hidden. Hidden fields also stay hidden in page builders that place fields one by one.
+- Transliterate addresses: Bulgarian addresses typed in Latin letters become Cyrillic, and addresses abroad become Latin (Bulgarian Transliteration Act). Orders also get a "Transliterate addresses" action.
+- Econt cities, offices and lockers load without an Econt login (they are public), so the office picker works before you connect.
+
+### Customer checks
+- nekorekten.com: reports about the customer phone number on the order, in the orders list, and to hide cash on delivery. Answers are remembered for 10 minutes (the service allows 10 checks a minute).
+
+### Documents
+- Logo and website details (name, address, email, phone) at the top of every PDF. The N-18 QR code moved under the document title.
+- PDF appearance: logo size, title, accent, text and table colours, font, text size and paper size.
+- With TokenForge active, the colours come from its palette and keep following it.
+
+### Security
+- The PDF generator no longer runs PHP code or loads remote files.
+
+## 0.2.0 (2026-10-01)
+
+### Settings now live inside WooCommerce
+- The settings moved to **WooCommerce > Settings > Nashenski Commerce**. They look and save like every other WooCommerce settings tab: the same fields, help tips, section links and Save button.
+- Sections: General, Documents, Export, Shipping, one section per courier you turn on (Econt, Speedy, BOX NOW, Pigeon Express, CVC), Connectix and NepoStop when turned on, and Help.
+- All saved settings stay as they are. Old links to the previous Nashenski Commerce page open the new tab.
+- Courier sections show login problems at the top and have a "Clear cache" button.
+- BOX NOW price tables are now simple rows you can add and remove.
+- The Export section creates the NRA XML file, the invoice archive and the Microinvest Delta file for a chosen month.
+- The logo is now a small mark above the section links.
+
+### Removed
+- The "Enable BGN/EUR dual price" option and everything it switched on (dual prices in the shop, cart, emails and invoices). Bulgaria uses the euro and the dual price period has ended.
+
+### Fixed
+- Saving settings and running exports now check that the user may manage WooCommerce.
+
+### Other
+- A "Changelog" link next to the plugin on the Plugins screen opens this list.
+
+## 0.1.0 (2026-10-01)
+
+First build of Nashenski Commerce, based on Bulgarisation for WooCommerce 4.0.13 (GPLv3).
+
+- Everything runs on your site. Shipping prices and labels go straight to Econt, Speedy and BOX NOW, and the NRA N-18 XML file is built on your site with no limit on the number of orders. Nothing goes through a third-party server.
+- Econt now uses a secure (https) connection.
+- Import of settings, shipping zones and order data from Bulgarisation for WooCommerce, with one button.
+- Nashenski Commerce stays paused while Bulgarisation for WooCommerce is active, so the two never run together.
+- Office, locker and address pickers now appear on the multi-step checkout of the builder.
+- Customers see the courier name ("Econt", "Speedy") as the shipping method title.
+- Fixed a crash when the BOX NOW locker list was empty.
+- Removed: usage statistics sent to the original author, the paid add-on tab, the contact form, the donation box and partner advertisements.

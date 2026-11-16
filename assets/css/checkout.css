@@ -1,0 +1,787 @@
+/*
+ * Nashenski Commerce checkout styles (readable source, no build step).
+ *
+ * Colours, corners and spacing come from the --nashenski-* custom properties that the plugin
+ * prints from Checkout > Shipping options look (design tokens such as var(--primary) when a
+ * token framework is active, the theme's own text colour otherwise).
+ */
+
+:root {
+	--nashenski-accent: currentColor;
+	--nashenski-selected-bg: color-mix(in srgb, var(--nashenski-accent) 8%, transparent);
+	--nashenski-border: color-mix(in srgb, currentColor 20%, transparent);
+	--nashenski-muted: color-mix(in srgb, currentColor 70%, transparent);
+	--nashenski-radius: 6px;
+	--nashenski-field-border: color-mix(in srgb, currentColor 30%, transparent);
+	--nashenski-field-bg: transparent;
+	--nashenski-field-radius: 4px;
+	--nashenski-gap: 0.75em;
+	--nashenski-logo-height: 24px;
+	/* The picker panel: the light grey of the design tokens, or a light tint of the text colour. */
+	--nashenski-panel-bg: var(--bg-ultra-light, var(--neutral-ultra-light, color-mix(in srgb, currentColor 4%, transparent)));
+	/* Focus ring: the accent, darkened so it stands out on light backgrounds. */
+	--nashenski-focus: color-mix(in srgb, var(--nashenski-accent) 75%, #000);
+	/* The check mark of the chosen card (white on the accent). */
+	--nashenski-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* ---------- shipping option labels ---------- */
+
+.nashenski-courier-logo {
+	display: inline-block;
+	width: auto;
+	max-width: none;
+	height: var(--nashenski-logo-height);
+	margin-inline-end: 0.5em;
+	vertical-align: middle;
+	object-fit: contain;
+}
+
+.nashenski-rate-type {
+	display: block;
+	margin-top: 0.15em;
+	color: var(--nashenski-muted);
+	font-size: 0.85em;
+	font-weight: 400;
+	line-height: 1.3;
+}
+
+.nashenski-rate-pending,
+.nashenski-rate-courier-fee,
+.nashenski-rate-note {
+	color: var(--nashenski-muted);
+	font-size: 0.9em;
+	font-weight: 400;
+	white-space: normal;
+}
+
+.nashenski-rate-free-over {
+	display: block;
+	margin-top: 0.15em;
+	color: var(--nashenski-muted);
+	font-size: 0.85em;
+	font-weight: 400;
+	line-height: 1.3;
+}
+
+/* The long text of the chosen option, once under the options (right after their list). */
+.nashenski-rates-note {
+	margin: 0.5em 0 0;
+	padding: 0;
+	color: var(--nashenski-muted);
+	font-size: 0.875em;
+	line-height: 1.4;
+}
+
+.nashenski-rates-note:empty {
+	display: none;
+}
+
+/*
+ * Cards and side by side: one card per option. The logo sits in a fixed box, so every courier
+ * looks the same size; the courier name stays for screen readers (the logo shows it); then the
+ * delivery type as the main line and one short price line.
+ */
+:is(.nashenski-shipping--cards, .nashenski-shipping--buttons) .nashenski-courier-logo {
+	display: block;
+	box-sizing: content-box;
+	width: calc(var(--nashenski-logo-height) * 3.6);
+	max-width: 100%;
+	height: var(--nashenski-logo-height);
+	margin: 0;
+	object-fit: contain;
+	object-position: left center;
+}
+
+:is(.nashenski-shipping--cards, .nashenski-shipping--buttons) .nashenski-rate:has(.nashenski-courier-logo) .nashenski-rate-courier {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+:is(.nashenski-shipping--cards, .nashenski-shipping--buttons) .nashenski-rate-courier {
+	font-weight: 600;
+}
+
+:is(.nashenski-shipping--cards, .nashenski-shipping--buttons) .nashenski-rate .nashenski-rate-type {
+	order: 1;
+	margin: 0;
+	color: inherit;
+	font-size: 1em;
+	font-weight: 600;
+	line-height: 1.3;
+}
+
+:is(.nashenski-shipping--cards, .nashenski-shipping--buttons) .nashenski-rate-price {
+	order: 2;
+	font-size: 0.95em;
+	font-weight: 500;
+	line-height: 1.35;
+	white-space: normal;
+}
+
+:is(.nashenski-shipping--cards, .nashenski-shipping--buttons) .nashenski-rate-price .nashenski-rate-note,
+:is(.nashenski-shipping--cards, .nashenski-shipping--buttons) .nashenski-rate-price.nashenski-rate-pending {
+	color: var(--nashenski-muted);
+	font-size: 0.875em;
+	font-weight: 400;
+}
+
+:is(.nashenski-shipping--cards, .nashenski-shipping--buttons) .nashenski-rate .nashenski-rate-free-over {
+	order: 3;
+	margin: 0;
+}
+
+/* The block checkout keeps the method name as text: hide it next to a logo, keep it for screen readers. */
+:is(.nashenski-shipping--cards, .nashenski-shipping--buttons) .wc-block-components-radio-control__label:has(> .nashenski-courier-logo) {
+	font-size: 0;
+}
+
+:is(.nashenski-shipping--cards, .nashenski-shipping--buttons) .wc-block-components-radio-control__label:has(> .nashenski-courier-logo) > .nashenski-rate-type {
+	font-size: 1rem;
+}
+
+/* Free shipping progress above the shipping options. */
+.nashenski-free-progress {
+	margin: 0 0 var(--nashenski-gap);
+	text-align: start;
+}
+
+.nashenski-free-progress p {
+	margin: 0 0 0.35em;
+	font-size: 0.9em;
+	line-height: 1.4;
+}
+
+.nashenski-free-progress progress {
+	display: block;
+	width: 100%;
+	height: 0.5em;
+	overflow: hidden;
+	border: 0;
+	border-radius: 999px;
+	background: var(--nashenski-border);
+	appearance: none;
+}
+
+.nashenski-free-progress progress::-webkit-progress-bar {
+	background: var(--nashenski-border);
+}
+
+.nashenski-free-progress progress::-webkit-progress-value {
+	background: var(--nashenski-accent);
+}
+
+.nashenski-free-progress progress::-moz-progress-bar {
+	background: var(--nashenski-accent);
+}
+
+/* Fields the plugin keeps in the form but hides (for example the country when only Bulgaria is allowed). */
+.nashenski-hidden-field {
+	display: none !important;
+}
+
+/* ---------- picker panel ---------- */
+
+.nashenski-additional-fields:empty {
+	display: none;
+}
+
+.nashenski-picker {
+	display: grid;
+	gap: var(--nashenski-gap);
+	margin-block: var(--nashenski-gap);
+	text-align: start;
+}
+
+.nashenski-picker .nashenski-picker__label {
+	display: block;
+	margin: 0 0 0.3em;
+	font-size: 0.85em;
+	font-weight: 600;
+}
+
+.nashenski-picker .nashenski-picker__input {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 2.75em;
+	margin: 0;
+	padding: 0.55em 0.8em;
+	border: 1px solid var(--nashenski-field-border);
+	border-radius: var(--nashenski-field-radius);
+	background: var(--nashenski-field-bg);
+	color: inherit;
+	font: inherit;
+	line-height: 1.4;
+}
+
+.nashenski-picker .nashenski-picker__input:focus {
+	border-color: var(--nashenski-accent);
+	outline: 2px solid var(--nashenski-focus);
+	outline-offset: 0;
+}
+
+.nashenski-picker__note {
+	margin: 0;
+	color: var(--nashenski-muted);
+	font-size: 0.9em;
+}
+
+.nashenski-picker__note--loading::before {
+	display: inline-block;
+	width: 0.9em;
+	height: 0.9em;
+	margin-inline-end: 0.5em;
+	border: 2px solid currentColor;
+	border-inline-end-color: transparent;
+	border-radius: 50%;
+	vertical-align: -0.1em;
+	animation: nashenski-spin 0.8s linear infinite;
+	content: "";
+}
+
+@keyframes nashenski-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.nashenski-picker__combo {
+	position: relative;
+}
+
+.nashenski-picker__list {
+	position: absolute;
+	z-index: 50;
+	top: 100%;
+	right: 0;
+	left: 0;
+	max-height: 18em;
+	margin: 4px 0 0;
+	padding: 4px;
+	overflow-y: auto;
+	border: 1px solid var(--nashenski-field-border);
+	border-radius: var(--nashenski-field-radius);
+	background: var(--white, Canvas);
+	color: var(--text-dark, CanvasText);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+	list-style: none;
+}
+
+.nashenski-picker__option {
+	display: grid;
+	gap: 0.1em;
+	margin: 0;
+	padding: 0.5em 0.65em;
+	border-radius: calc(var(--nashenski-field-radius) - 1px);
+	cursor: pointer;
+	line-height: 1.35;
+}
+
+.nashenski-picker__option.is-active {
+	background: var(--nashenski-selected-bg);
+	box-shadow: inset 3px 0 0 var(--nashenski-accent);
+}
+
+.nashenski-picker__option--empty {
+	color: var(--nashenski-muted);
+	cursor: default;
+}
+
+.nashenski-picker__option-name {
+	font-weight: 600;
+}
+
+.nashenski-picker__option-detail {
+	color: var(--nashenski-muted);
+	font-size: 0.875em;
+}
+
+/* The chosen office or locker. */
+.nashenski-picker__chosen {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: start;
+	gap: 0.15em 1em;
+	padding: 0.75em 0.9em;
+	border: 1px solid var(--nashenski-border);
+	border-radius: var(--nashenski-field-radius);
+	background: var(--white, Canvas);
+}
+
+.nashenski-picker__chosen-label {
+	grid-column: 1;
+	color: var(--nashenski-muted);
+	font-size: 0.8em;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+}
+
+.nashenski-picker__chosen-name {
+	grid-column: 1;
+	font-weight: 600;
+}
+
+.nashenski-picker__chosen-detail {
+	grid-column: 1;
+	color: var(--nashenski-muted);
+	font-size: 0.9em;
+}
+
+.nashenski-picker .nashenski-picker__change,
+.nashenski-picker .nashenski-picker__map-button {
+	width: auto;
+	min-height: 0;
+	margin: 0;
+	padding: 0.45em 0.9em;
+	border: 1px solid var(--nashenski-focus);
+	border-radius: var(--nashenski-field-radius);
+	background: transparent;
+	color: var(--nashenski-focus);
+	font: inherit;
+	font-size: 0.9em;
+	font-weight: 600;
+	line-height: 1.3;
+	text-transform: none;
+	cursor: pointer;
+}
+
+.nashenski-picker .nashenski-picker__change {
+	grid-column: 2;
+	grid-row: 1 / span 3;
+	align-self: center;
+}
+
+.nashenski-picker .nashenski-picker__map-button {
+	justify-self: start;
+}
+
+.nashenski-picker .nashenski-picker__change:hover,
+.nashenski-picker .nashenski-picker__map-button:hover,
+.nashenski-picker .nashenski-picker__change:focus-visible,
+.nashenski-picker .nashenski-picker__map-button:focus-visible {
+	background: var(--nashenski-selected-bg);
+}
+
+/* Street details: number, block, entrance, floor, apartment side by side. */
+.nashenski-picker__row {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(6.5em, 1fr));
+	gap: var(--nashenski-gap);
+}
+
+.nashenski-picker .nashenski-picker__field {
+	margin: 0;
+	padding: 0;
+}
+
+/* ---------- courier map ---------- */
+
+.nashenski-map {
+	width: min(960px, calc(100vw - 32px));
+	height: min(720px, calc(100vh - 32px));
+	padding: 0;
+	overflow: hidden;
+	border: 0;
+	border-radius: var(--nashenski-radius);
+	background: var(--white, Canvas);
+	color: var(--text-dark, CanvasText);
+}
+
+.nashenski-map[open] {
+	display: flex;
+	flex-direction: column;
+}
+
+.nashenski-map::backdrop {
+	background: rgba(0, 0, 0, 0.5);
+}
+
+.nashenski-map__bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1em;
+	padding: 0.6em 1em;
+	border-bottom: 1px solid var(--nashenski-border);
+}
+
+.nashenski-map .nashenski-map__close {
+	width: auto;
+	min-height: 0;
+	margin: 0;
+	padding: 0.35em 0.8em;
+	border: 1px solid var(--nashenski-border);
+	border-radius: var(--nashenski-field-radius);
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.nashenski-map__frame {
+	flex: 1;
+	width: 100%;
+	border: 0;
+}
+
+/* ---------- card layout (Checkout > Shipping options look > Cards) ---------- */
+
+/*
+ * Selectors for the three checkouts: page builder (.brx-shipping-options__option), the classic
+ * list (ul#shipping_method li) and the block checkout (.wc-block-components-radio-control__option).
+ * The chosen option: a 2px accent border, a light accent tint and a check mark; no solid fill.
+ */
+
+/* Page builder shipping options. */
+.nashenski-shipping--cards .brx-shipping-options__option {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 0.75em;
+	margin: 0;
+	padding: 0.85em 2.5em 0.85em 1em;
+	border: 1px solid var(--nashenski-border);
+	border-radius: var(--nashenski-radius);
+	background: transparent;
+	transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.nashenski-shipping--cards .brx-shipping-options__option .brx-shipping-options__option-layout {
+	flex: 1;
+	min-width: 0;
+}
+
+.nashenski-shipping--cards .brx-shipping-options__option .brx-shipping-options__label-group {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1em;
+}
+
+.nashenski-shipping--cards .brx-shipping-options__option .brx-shipping-options__secondary-label {
+	flex-shrink: 0;
+	text-align: end;
+}
+
+/* Classic WooCommerce shipping list. */
+.nashenski-shipping--cards ul#shipping_method {
+	display: grid;
+	gap: 0.6em;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.nashenski-shipping--cards ul#shipping_method li {
+	position: relative;
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: center;
+	gap: 0 0.65em;
+	margin: 0;
+	padding: 0.8em 2.5em 0.8em 1em;
+	border: 1px solid var(--nashenski-border);
+	border-radius: var(--nashenski-radius);
+	text-indent: 0;
+}
+
+.nashenski-shipping--cards ul#shipping_method li > input.shipping_method {
+	margin: 0;
+	accent-color: var(--nashenski-accent);
+}
+
+.nashenski-shipping--cards ul#shipping_method li > label {
+	display: block;
+	margin: 0;
+}
+
+.nashenski-shipping--cards ul#shipping_method li > .nashenski-additional-fields {
+	grid-column: 1 / -1;
+}
+
+/* Inside a card: the logo box on the left, the delivery type and the price beside it. */
+.nashenski-shipping--cards .nashenski-rate .brx-shipping-options__label,
+.nashenski-shipping--cards ul#shipping_method li > label.nashenski-rate,
+.nashenski-shipping--cards .nashenski-rate .wc-block-components-radio-control__label {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: center;
+	column-gap: 0.85em;
+	row-gap: 0.1em;
+}
+
+.nashenski-shipping--cards .nashenski-rate .nashenski-courier-logo {
+	grid-row: 1 / span 3;
+	grid-column: 1;
+}
+
+.nashenski-shipping--cards .nashenski-rate :is(.nashenski-rate-courier, .nashenski-rate-type, .nashenski-rate-price, .nashenski-rate-free-over) {
+	grid-column: 2;
+}
+
+/* Hover, chosen and focus states of every card. */
+.nashenski-shipping--cards .brx-shipping-options__option:hover,
+.nashenski-shipping--cards ul#shipping_method li:hover {
+	border-color: var(--nashenski-accent);
+}
+
+.nashenski-shipping--cards .brx-shipping-options__option:has(input:checked),
+.nashenski-shipping--cards ul#shipping_method li:has(input:checked) {
+	border-color: var(--nashenski-accent);
+	background: var(--nashenski-selected-bg);
+	box-shadow: inset 0 0 0 1px var(--nashenski-accent);
+}
+
+.nashenski-shipping--cards .brx-shipping-options__option:has(input:focus-visible),
+.nashenski-shipping--cards ul#shipping_method li:has(input:focus-visible) {
+	outline: 2px solid var(--nashenski-focus);
+	outline-offset: 2px;
+}
+
+.nashenski-shipping--cards .brx-shipping-options__option:has(input:checked)::after,
+.nashenski-shipping--cards ul#shipping_method li:has(> input:checked)::after,
+.nashenski-shipping--cards .wc-block-components-radio-control__option-checked::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	right: 0.85em;
+	display: block;
+	width: 1.15em;
+	height: 1.15em;
+	margin-top: -0.575em;
+	border: 0;
+	border-radius: 50%;
+	background: var(--nashenski-accent) var(--nashenski-check) center / 75% no-repeat;
+}
+
+/* The picker opens right under the chosen option, as part of the same card, on a neutral background. */
+.nashenski-shipping--cards .brx-shipping-options__option:has(input:checked):has(+ .nashenski-additional-fields:not(:empty)) {
+	border-bottom-right-radius: 0;
+	border-bottom-left-radius: 0;
+}
+
+.nashenski-shipping--cards .brx-shipping-options__option + .nashenski-additional-fields:not(:empty) {
+	margin-top: var(--nashenski-attach, 0px);
+	padding: 0 1em 0.25em;
+	border: 1px solid var(--nashenski-accent);
+	border-top: 0;
+	border-radius: 0 0 var(--nashenski-radius) var(--nashenski-radius);
+	background: var(--nashenski-panel-bg);
+}
+
+/* Block checkout options already are cards; give the chosen one the accent and the tint. */
+.nashenski-shipping--cards .wc-block-components-radio-control__option.wc-block-components-radio-control__option-checked {
+	background: var(--nashenski-selected-bg);
+	box-shadow: inset 0 0 0 2px var(--nashenski-accent);
+}
+
+.nashenski-block-pickers {
+	margin-top: var(--nashenski-gap);
+}
+
+.nashenski-block-pickers:empty {
+	display: none;
+}
+
+/* Under the chosen option of the block checkout, the picker joins its card. */
+.wc-block-components-radio-control__option + .nashenski-block-pickers {
+	margin: 0;
+	padding: 0 16px 4px;
+	background: var(--nashenski-panel-bg);
+	box-shadow: inset 1px 0 0 var(--nashenski-accent), inset -1px 0 0 var(--nashenski-accent), inset 0 -1px 0 var(--nashenski-accent);
+}
+
+.nashenski-shipping--cards .wc-block-components-radio-control__option.wc-block-components-radio-control__option-checked:has(+ .nashenski-block-pickers:not(:empty)) {
+	box-shadow: inset 2px 0 0 var(--nashenski-accent), inset -2px 0 0 var(--nashenski-accent), inset 0 2px 0 var(--nashenski-accent);
+}
+
+/* ---------- side by side layout (Checkout > Shipping options look > Side by side) ---------- */
+
+/*
+ * The options form a grid of equal cards, at least 150px wide (3 to 4 in a checkout column, 2 on
+ * phones). The long text of the chosen option comes next, then the picker panel of the chosen
+ * option, both across the whole row (order 1 and 2). Classic list items become display: contents,
+ * so their input, label and holder are grid items.
+ */
+.nashenski-shipping--buttons ul#shipping_method,
+.nashenski-shipping--buttons .brx-shipping-options__control,
+.nashenski-shipping--buttons .wc-block-components-shipping-rates-control .wc-block-components-radio-control {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+	gap: var(--nashenski-gap);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.nashenski-shipping--buttons ul#shipping_method li {
+	display: contents;
+}
+
+/* The radios stay in the page for the keyboard; the card shows their state. */
+.nashenski-shipping--buttons ul#shipping_method li > input.shipping_method,
+.nashenski-shipping--buttons .wc-block-components-shipping-rates-control .wc-block-components-radio-control__input {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.nashenski-shipping--buttons ul#shipping_method li > label,
+.nashenski-shipping--buttons .brx-shipping-options__option,
+.nashenski-shipping--buttons .wc-block-components-shipping-rates-control .wc-block-components-radio-control__option {
+	position: relative;
+	display: block;
+	box-sizing: border-box;
+	min-width: 0;
+	margin: 0;
+	padding: 0.85em 0.9em;
+	border: 1px solid var(--nashenski-border);
+	border-radius: var(--nashenski-radius);
+	background: transparent;
+	text-align: start;
+	text-indent: 0;
+	cursor: pointer;
+	transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.nashenski-shipping--buttons ul#shipping_method li > label:hover,
+.nashenski-shipping--buttons .brx-shipping-options__option:hover,
+.nashenski-shipping--buttons .wc-block-components-shipping-rates-control .wc-block-components-radio-control__option:hover {
+	border-color: var(--nashenski-accent);
+}
+
+.nashenski-shipping--buttons ul#shipping_method li > input:checked + label,
+.nashenski-shipping--buttons ul#shipping_method li > input[type="hidden"] + label,
+.nashenski-shipping--buttons .brx-shipping-options__option:has(input:checked),
+.nashenski-shipping--buttons .brx-shipping-options__option.brx-shipping-options__option--checked,
+.nashenski-shipping--buttons .wc-block-components-shipping-rates-control .wc-block-components-radio-control__option-checked {
+	border-color: var(--nashenski-accent);
+	background: var(--nashenski-selected-bg);
+	box-shadow: inset 0 0 0 1px var(--nashenski-accent);
+}
+
+.nashenski-shipping--buttons ul#shipping_method li > input:checked + label::after,
+.nashenski-shipping--buttons ul#shipping_method li > input[type="hidden"] + label::after,
+.nashenski-shipping--buttons .brx-shipping-options__option:has(input:checked)::after,
+.nashenski-shipping--buttons .brx-shipping-options__option.brx-shipping-options__option--checked::after,
+.nashenski-shipping--buttons .wc-block-components-shipping-rates-control .wc-block-components-radio-control__option.wc-block-components-radio-control__option-checked::after {
+	content: "";
+	position: absolute;
+	top: 0.5em;
+	right: 0.5em;
+	display: block;
+	width: 1.15em;
+	height: 1.15em;
+	border: 0;
+	border-radius: 50%;
+	background: var(--nashenski-accent) var(--nashenski-check) center / 75% no-repeat;
+}
+
+.nashenski-shipping--buttons ul#shipping_method li > input:focus-visible + label,
+.nashenski-shipping--buttons .brx-shipping-options__option:has(input:focus-visible),
+.nashenski-shipping--buttons .wc-block-components-shipping-rates-control .wc-block-components-radio-control__option:has(input:focus-visible) {
+	outline: 2px solid var(--nashenski-focus);
+	outline-offset: 2px;
+}
+
+/* Inside a card, top to bottom: logo, delivery type, price. */
+.nashenski-shipping--buttons .brx-shipping-options__option .brx-input-indicator {
+	display: none;
+}
+
+.nashenski-shipping--buttons .nashenski-rate .brx-shipping-options__label,
+.nashenski-shipping--buttons ul#shipping_method li > label.nashenski-rate,
+.nashenski-shipping--buttons .brx-shipping-options__label-group,
+.nashenski-shipping--buttons .wc-block-components-shipping-rates-control .wc-block-components-radio-control__label,
+.nashenski-shipping--buttons .wc-block-components-shipping-rates-control .wc-block-components-radio-control__label-group,
+.nashenski-shipping--buttons .wc-block-components-shipping-rates-control .wc-block-components-radio-control__description-group {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.3em;
+}
+
+.nashenski-shipping--buttons .nashenski-rate .nashenski-courier-logo {
+	margin-bottom: 0.2em;
+}
+
+.nashenski-shipping--buttons .brx-shipping-options__secondary-label,
+.nashenski-shipping--buttons .wc-block-components-shipping-rates-control .wc-block-components-radio-control__secondary-label,
+.nashenski-shipping--buttons .wc-block-components-shipping-rates-control .wc-block-components-radio-control__secondary-description {
+	flex: none;
+	margin: 0;
+	text-align: start;
+}
+
+/* The block checkout's borders between options: each card has its own. */
+.nashenski-shipping--buttons .wc-block-components-shipping-rates-control .wc-block-components-radio-control::after,
+.nashenski-shipping--buttons .wc-block-components-shipping-rates-control .wc-block-components-radio-control__option:not(.wc-block-components-radio-control__option-checked)::after {
+	display: none;
+}
+
+/* The picker panel of the chosen option: across the row, under the cards. */
+.nashenski-shipping--buttons ul#shipping_method li > .nashenski-additional-fields,
+.nashenski-shipping--buttons .brx-shipping-options__control > .nashenski-additional-fields,
+.nashenski-shipping--buttons .wc-block-components-radio-control > .nashenski-block-pickers {
+	grid-column: 1 / -1;
+	order: 2;
+	margin: 0;
+	padding: 0 1em 0.25em;
+	border: 1px solid var(--nashenski-border);
+	border-radius: var(--nashenski-radius);
+	background: var(--nashenski-panel-bg);
+	box-shadow: none;
+}
+
+.nashenski-shipping--buttons ul#shipping_method li > .nashenski-additional-fields:empty,
+.nashenski-shipping--buttons .brx-shipping-options__control > .nashenski-additional-fields:empty {
+	display: none;
+}
+
+.nashenski-map__note {
+	flex: 1;
+	color: #b32d2e;
+	font-size: 0.9em;
+}
+
+/*
+ * Block checkout: a text in place of a price ("Complete the fields to calculate", a delivery paid
+ * to the courier). pickers-block.js sets the attributes and the font size on the price element.
+ */
+[data-nashenski-text] {
+	font-size: 0 !important;
+}
+
+[data-nashenski-text] > * {
+	display: none !important;
+}
+
+[data-nashenski-text]::after {
+	content: attr(data-nashenski-text);
+	font-size: var(--nashenski-text-size, 0.875rem);
+}
+
+/* Cards: the price, then a short muted "to the courier". */
+[data-nashenski-price]::before {
+	content: attr(data-nashenski-price);
+	font-size: var(--nashenski-text-size, 0.875rem);
+}
+
+[data-nashenski-price]::after {
+	font-size: calc(var(--nashenski-text-size, 0.875rem) * 0.875);
+	color: var(--nashenski-muted);
+	white-space: pre;
+}

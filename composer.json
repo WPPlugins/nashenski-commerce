@@ -1,0 +1,26 @@
+{
+    "type": "project",
+    "require": {
+        "pimple/pimple": "^3.6",
+        "ext-mbstring": "*",
+        "ext-soap": "*",
+        "chillerlan/php-qrcode": "^6.0",
+        "ddeboer/vatin": "^3.1",
+        "dompdf/dompdf": "^3.1",
+        "setasign/fpdi": "^2.6",
+        "setasign/fpdf": "^1.9"
+    },
+    "scripts": {
+        "post-autoload-dump": "@php bin/vendor-licenses.php"
+    },
+    "extra": {
+        "installer-paths": {
+            "vendor/{$vendor}/{$name}/": ["type:wordpress-plugin"]
+        }
+    },
+    "config": {
+        "platform": {
+            "php": "8.2"
+        }
+    }
+}
