@@ -61,6 +61,7 @@
 		] );
 		select.value = currentKey ? 'saved:' + currentKey : '';
 		$( '.nashenski-builder__delete' ).hidden = ! currentKey;
+		$( '.nashenski-builder__confirm' ).hidden = true;
 	}
 
 	// A DOM node. "text" in attrs sets its text, the rest are attributes; children are nodes or strings.
@@ -265,14 +266,18 @@
 		} else if ( target.hasAttribute( 'data-range' ) ) {
 			setRange( target.getAttribute( 'data-range' ) );
 		} else if ( target.classList.contains( 'nashenski-builder__meta' ) ) {
-			var key = window.prompt( t.metaPrompt );
-
-			if ( key && key.replace( /[^a-zA-Z0-9_\-]/g, '' ) ) {
-				addColumn( 'meta:' + key.replace( /[^a-zA-Z0-9_\-]/g, '' ) );
-			}
+			metaForm( true );
+		} else if ( target.classList.contains( 'nashenski-builder__meta-add' ) ) {
+			addMeta();
+		} else if ( target.classList.contains( 'nashenski-builder__meta-cancel' ) ) {
+			metaForm( false );
 		} else if ( target.classList.contains( 'nashenski-builder__save' ) ) {
 			save();
 		} else if ( target.classList.contains( 'nashenski-builder__delete' ) ) {
+			confirmDelete( true );
+		} else if ( target.classList.contains( 'nashenski-builder__confirm-cancel' ) ) {
+			confirmDelete( false );
+		} else if ( target.classList.contains( 'nashenski-builder__confirm-delete' ) ) {
 			remove();
 		} else if ( target.classList.contains( 'nashenski-builder__preview-button' ) ) {
 			preview();
@@ -323,12 +328,51 @@
 		} );
 	} );
 
-	/* Enter in a builder field must not submit the WooCommerce settings form. */
+	/* Enter in a builder field must not submit the WooCommerce settings form. In the meta key it adds the column. */
 	root.addEventListener( 'keydown', function ( e ) {
+		var isMeta = e.target.classList.contains( 'nashenski-builder__meta-key' );
+
 		if ( 'Enter' === e.key && 'INPUT' === e.target.tagName ) {
 			e.preventDefault();
+
+			if ( isMeta ) {
+				addMeta();
+			}
+		} else if ( 'Escape' === e.key && isMeta ) {
+			metaForm( false );
 		}
 	} );
+
+	/* The meta key field opens under its button, in place of a prompt. */
+	function metaForm( open ) {
+		var button = $( '.nashenski-builder__meta' );
+		var input = $( '.nashenski-builder__meta-key' );
+
+		$( '.nashenski-builder__meta-form' ).hidden = ! open;
+		button.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
+		input.value = '';
+		( open ? input : button ).focus();
+	}
+
+	function addMeta() {
+		var input = $( '.nashenski-builder__meta-key' );
+		var key = input.value.replace( /[^a-zA-Z0-9_\-]/g, '' );
+
+		if ( ! key ) {
+			input.focus();
+			return;
+		}
+
+		addColumn( 'meta:' + key );
+		metaForm( false );
+	}
+
+	/* Deleting a saved export asks once more, next to its button, in place of a confirm box. */
+	function confirmDelete( open ) {
+		$( '.nashenski-builder__delete' ).hidden = open || ! currentKey;
+		$( '.nashenski-builder__confirm' ).hidden = ! open;
+		$( open ? '.nashenski-builder__confirm-cancel' : '.nashenski-builder__delete' ).focus();
+	}
 
 	function pad( n ) {
 		return ( n < 10 ? '0' : '' ) + n;
@@ -379,6 +423,7 @@
 		config.from = dates.from;
 		config.to = dates.to;
 		$( '.nashenski-builder__delete' ).hidden = ! currentKey;
+		$( '.nashenski-builder__confirm' ).hidden = true;
 		message( '' );
 		$( '.nashenski-builder__preview' ).textContent = '';
 		render();
@@ -476,7 +521,7 @@
 
 		form.method = 'post';
 		form.action = data.postUrl;
-		form.style.display = 'none';
+		form.hidden = true;
 		[ [ 'action', 'nashenski_export_download' ], [ 'nonce', data.nonce ], [ 'config', safeJson( config ) ] ].forEach( function ( pair ) {
 			var input = document.createElement( 'input' );
 
@@ -513,16 +558,19 @@
 	}
 
 	function remove() {
-		if ( ! currentKey || ! window.confirm( t.confirmDelete ) ) {
+		if ( ! currentKey ) {
 			return;
 		}
 
+		confirmDelete( false );
 		busy( true );
 		post( 'nashenski_export_delete', { key: currentKey } ).then( function ( json ) {
 			busy( false );
 			data.templates = ( json && json.data && json.data.templates ) || {};
 			currentKey = '';
 			fillTemplates();
+			// The pressed button is hidden now: focus goes back to the picker.
+			$( '.nashenski-builder__template' ).focus();
 			message( t.deleted );
 		} ).catch( function () {
 			busy( false );

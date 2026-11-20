@@ -1,0 +1,94 @@
+/*
+ * Nashenski Commerce: the parcel card on the customer's order page (My Account > View order and the
+ * order received page). Uses the theme's font; only these few colours are its own.
+ */
+
+.nashenski-tracking {
+	--nashenski-tracking-line: #dcdcde;
+	--nashenski-tracking-done: #00a32a;
+	--nashenski-tracking-back: #b32d2e;
+	--nashenski-tracking-muted: #646970;
+
+	margin: 1.5em 0;
+	padding: 1em 1.25em;
+	border: 1px solid var(--nashenski-tracking-line);
+	border-radius: 4px;
+}
+
+.nashenski-tracking__title {
+	margin: 0 0 0.5em;
+	font-size: 1.1em;
+}
+
+.nashenski-tracking__head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25em 1em;
+	margin: 0;
+}
+
+.nashenski-tracking__state {
+	color: var(--nashenski-tracking-muted);
+}
+
+.nashenski-tracking__state--done {
+	color: var(--nashenski-tracking-done);
+}
+
+.nashenski-tracking__state--back {
+	color: var(--nashenski-tracking-back);
+}
+
+.nashenski-tracking__steps {
+	display: flex;
+	margin: 0.75em 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.85em;
+}
+
+/* Steps not reached yet are grey; reached ones keep the theme's text colour. */
+.nashenski-tracking__step {
+	flex: 1;
+	margin: 0;
+	padding: 0.4em 0.25em 0 0;
+	border-top: 3px solid var(--nashenski-tracking-line);
+	color: var(--nashenski-tracking-muted);
+}
+
+.nashenski-tracking__step--done {
+	border-color: var(--nashenski-tracking-done);
+	color: inherit;
+}
+
+.nashenski-tracking__step--back {
+	border-color: var(--nashenski-tracking-back);
+	color: inherit;
+}
+
+.nashenski-tracking__numbers {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.nashenski-tracking__number {
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.nashenski-tracking .screen-reader-text {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+	.nashenski-tracking__steps {
+		flex-direction: column;
+		gap: 0.25em;
+	}
+}

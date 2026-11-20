@@ -5,7 +5,7 @@ Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.2
 Requires Plugins: woocommerce
-Stable tag: 0.21.12
+Stable tag: 0.23.1
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -115,13 +115,13 @@ Yes. Deactivate the old plugin and press "Import" on the Help tab: settings, shi
 1. Couriers: turn on the couriers you work with, each with its account and sender.
 2. Checkout: countries, courier logos and address transliteration.
 3. Invoices: on request for companies, in the NRA audit file or left out of it.
-4. Customer checks: nekorekten.com, Connectix and NepoStop, and when cash on delivery is held back.
-5. Quick order: a short form for shoppers who do not want to check out. The order waits for your confirmation.
+4. Customer checks: nekorekten.com, Connectix and NepoStop.
+5. Quick order: a short form. The order waits for your confirmation.
 6. Order screen: the courier line on the order, with the customer's history and checks beside it.
 
 == External services ==
 
-The plugin contacts a service only for a feature you turn on (a courier, a customer check, the VAT number check). Most need your account; the public price lists and BOX NOW and Pigeon Express location lists do not. A courier's public price list is read only when you press "Check the courier website" and once a week, with a normal page request that sends nothing else.
+The plugin contacts a service only for a feature you turn on (a courier, a customer check, the VAT number check). Most need your account; the public price lists and BOX NOW and Pigeon Express location lists do not. A courier's public price list is read when you press "Check the courier website" and once a week; it sends nothing else.
 
 * Econt (shipping): prices, labels, offices, cities, shipment status and courier requests. Sends the receiver's name, phone, address or office, the parcel details and the cash on delivery amount when prices or labels are made. Hosts: ee.econt.com, demo.econt.com. Price list: admin-ee.econt.com (tariff PDF). [Terms](https://www.econt.com/econt-express/terms-of-use), [Privacy policy](https://www.econt.com/econt-express/privacy-policy)
 * Econt office map: shown at checkout only when the customer presses "Choose on the map". The map page loads from officelocator.econt.com with the customer's town and the store address. [Terms](https://www.econt.com/econt-express/terms-of-use), [Privacy policy](https://www.econt.com/econt-express/privacy-policy)
@@ -140,7 +140,7 @@ Vendor libraries: LGPL, MIT or Apache-2.0. DejaVu fonts: Bitstream Vera licence.
 
 == Changelog ==
 
-All versions: CHANGELOG.md in the plugin folder (Plugins screen > Changelog).
+All versions: CHANGELOG.md (Plugins screen > Changelog).
 
-= 0.21.12 =
-* New: office and locker names follow the page language (Latin on pages not in Bulgarian).
+= 0.23.1 =
+* Rebuilt from scratch: license.txt is the plain GPLv3 text. The import lists Bulgarisation for WooCommerce under its name alone.

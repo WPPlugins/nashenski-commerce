@@ -46,15 +46,17 @@
 				phone: value( '#billing_phone' ) || value( '#shipping_phone' ),
 				state: field( 'state' ),
 				city: field( 'city' ),
+				postcode: field( 'postcode' ),
 				country: field( 'country' ) || 'BG',
 				address_2: field( 'address_2' ),
 			},
 			payment: payment ? payment.value : '',
 			company: {
-				to_company: checked( '#woo-billing-to-company' ),
+				to_company: checked( '#nashenski-company-toggle' ),
 				company: value( '#billing_company' ),
-				mol: value( '#billing_company_mol' ),
-				vat: value( '#billing_vat_number' ),
+				// By name: the inputs' ids are nashenski-billing-company-mol and nashenski_eu_vat_number (or the EU VAT Number plugin's).
+				mol: value( 'input[name="billing_nashenski_manager"]' ),
+				vat: value( 'input[name="billing_vat_number"]' ),
 			},
 		};
 	}
@@ -122,7 +124,7 @@
 			return;
 		}
 
-		var nodes = document.querySelectorAll( '.nashenski-additional-fields[data-rate="' + rate + '"]' );
+		var nodes = document.querySelectorAll( '.nashenski-company__fields[data-rate="' + rate + '"]' );
 
 		Array.prototype.forEach.call( nodes, function ( node ) {
 			var entry = null;
@@ -209,7 +211,7 @@
 	}
 
 	function toggleCompanyFields() {
-		var box = document.getElementById( 'woo-billing-to-company' );
+		var box = document.getElementById( 'nashenski-company-toggle' );
 
 		if ( ! box ) {
 			return;
@@ -217,7 +219,7 @@
 
 		box.value = box.checked ? '1' : '0';
 
-		Array.prototype.forEach.call( document.querySelectorAll( '.nashenski-company-info' ), function ( row ) {
+		Array.prototype.forEach.call( document.querySelectorAll( '.nashenski-company__details' ), function ( row ) {
 			row.style.display = box.checked ? '' : 'none';
 		} );
 	}
@@ -242,13 +244,13 @@
 
 		$( document.body ).on( 'updated_checkout updated_shipping_method updated_cart_totals updated_wc_div', schedule );
 		$( document.body ).on( 'change', 'form.checkout input, form.checkout select', function ( e ) {
-			if ( 'woo-billing-to-company' === e.target.id ) {
+			if ( 'nashenski-company-toggle' === e.target.id ) {
 				toggleCompanyFields();
 				refresh();
 				return;
 			}
 
-			if ( ! e.target.closest( '.nashenski-additional-fields' ) ) {
+			if ( ! e.target.closest( '.nashenski-company__fields' ) ) {
 				schedule();
 			}
 		} );
@@ -258,7 +260,7 @@
 				var target = records[ i ].target;
 
 				// Changes inside our own pickers do not need a new mount.
-				if ( ! ( target.closest && target.closest( '.nashenski-additional-fields' ) ) ) {
+				if ( ! ( target.closest && target.closest( '.nashenski-company__fields' ) ) ) {
 					schedule();
 					return;
 				}

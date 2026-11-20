@@ -31,9 +31,9 @@
 	/* Couriers: AJAX actions and how a choice goes into the cookie. */
 	var COURIERS = {
 		econt: {
-			cookie: 'nashenski--econt-address',
-			lists: { office: [ 'nashenski_econt_load_offices', 'offices' ], automat: [ 'nashenski_econt_load_offices', 'offices' ] },
-			streets: [ 'nashenski_econt_load_streets', 'list' ],
+			cookie: 'nashenski_pickup_econt',
+			lists: { office: [ 'nashenski_places_offices_econt', 'offices' ], automat: [ 'nashenski_places_offices_econt', 'offices' ] },
+			streets: [ 'nashenski_places_streets_econt', 'list' ],
 			quarters: true,
 			map: 'econt',
 			publicData: true,
@@ -45,9 +45,9 @@
 			},
 		},
 		speedy: {
-			cookie: 'nashenski--speedy-address',
-			lists: { office: [ 'nashenski_speedy_load_offices', 'offices' ], automat: [ 'nashenski_speedy_load_offices', 'offices' ] },
-			streets: [ 'nashenski_speedy_search_address', 'search' ],
+			cookie: 'nashenski_pickup_speedy',
+			lists: { office: [ 'nashenski_places_offices_speedy', 'offices' ], automat: [ 'nashenski_places_offices_speedy', 'offices' ] },
+			streets: [ 'nashenski_places_search_speedy', 'search' ],
 			quarters: true,
 			map: 'speedy',
 			pick: function ( item ) {
@@ -55,18 +55,18 @@
 			},
 		},
 		pigeon: {
-			cookie: 'nashenski--pigeon-address',
+			cookie: 'nashenski_pickup_pigeon',
 			// Offices and lockers come from a public list without a login; streets do not.
 			publicLists: true,
-			lists: { office: [ 'nashenski_pigeon_load_offices', 'offices' ], locker: [ 'nashenski_pigeon_load_lockers', 'lockers' ] },
-			streets: [ 'nashenski_pigeon_load_streets', 'list' ],
+			lists: { office: [ 'nashenski_places_offices_pigeon', 'offices' ], locker: [ 'nashenski_places_lockers_pigeon', 'lockers' ] },
+			streets: [ 'nashenski_places_streets_pigeon', 'list' ],
 			pick: function ( item, type ) {
 				return 'locker' === type ? { selectedLocker: item ? item.id : null } : { selectedOffice: item ? item.id : null };
 			},
 		},
 		boxnow: {
-			cookie: 'nashenski--boxnow-apm',
-			lists: { apm: [ 'nashenski_boxnow_load_apms', 'apms' ] },
+			cookie: 'nashenski_pickup_boxnow',
+			lists: { apm: [ 'nashenski_places_lockers_boxnow', 'apms' ] },
 			pick: function ( item ) {
 				return { selectedApm: item ? item.id : null };
 			},
@@ -264,6 +264,11 @@
 		};
 	}
 
+	/* Abroad the post code picks one of several towns of a name; Bulgaria does not need it. */
+	function postcodeOf( address ) {
+		return 'BG' === ( address.country || 'BG' ) ? '' : address.postcode || '';
+	}
+
 	/* ---------- combobox: search box with a list under it ---------- */
 
 	function Combobox( props ) {
@@ -455,7 +460,9 @@
 		var address = data.address || {};
 		var connected = !! ( cfg.connected || {} )[ props.courier ];
 		var mapOnly = ! connected && ! courier.publicData && ! courier.publicLists;
-		var storeKey = props.courier + ':' + props.type + ':' + normalize( address.city );
+		var postcode = postcodeOf( address );
+		// Abroad the post code is part of the town: an office of the other town of that name is not kept.
+		var storeKey = props.courier + ':' + props.type + ':' + normalize( address.city ) + ( postcode ? ':' + postcode : '' );
 
 		var _items = useState( [] ), items = _items[ 0 ], setItems = _items[ 1 ];
 		var _status = useState( 'idle' ), status = _status[ 0 ], setStatus = _status[ 1 ];
@@ -480,7 +487,7 @@
 			}
 
 			setStatus( 'loading' );
-			ajax( list[ 0 ], { delivery_type: props.type, city: address.city || '', state: address.state || '', country: address.country || 'BG' } )
+			ajax( list[ 0 ], { delivery_type: props.type, city: address.city || '', state: address.state || '', country: address.country || 'BG', postcode: postcode } )
 				.then( function ( response ) {
 					var found = response[ list[ 1 ] ] || [];
 
@@ -492,7 +499,7 @@
 				.catch( function () {
 					setStatus( 'error' );
 				} );
-		}, [ props.courier, props.type, address.city, address.state, address.country, attempt ] );
+		}, [ props.courier, props.type, address.city, address.state, address.country, postcode, attempt ] );
 
 		// Keep the cookie in step with the choice, the name, phone, company and payment method.
 		useEffect( function () {
@@ -650,7 +657,8 @@
 		var address = data.address || {};
 		var connected = !! ( cfg.connected || {} )[ props.courier ];
 		var freeText = ! connected && ! courier.publicData;
-		var storeKey = props.courier + ':address:' + normalize( address.city );
+		var postcode = postcodeOf( address );
+		var storeKey = props.courier + ':address:' + normalize( address.city ) + ( postcode ? ':' + postcode : '' );
 		var saved = recall( storeKey ) || {};
 
 		var _streets = useState( [] ), streets = _streets[ 0 ], setStreets = _streets[ 1 ];
@@ -679,10 +687,11 @@
 
 				var timer = window.setTimeout( function () {
 					setStatus( 'loading' );
-					ajax( courier.streets[ 0 ], { query: query, city: address.city, state: address.state || '', country: address.country || 'BG' } )
+					ajax( courier.streets[ 0 ], { query: query, city: address.city, state: address.state || '', country: address.country || 'BG', postcode: postcode } )
 						.then( function ( response ) {
 							setStreets( response.streets || [] );
-							setStatus( response.cities && ! response.streets ? 'invalid' : 'ready' );
+							// has_any false: the town has no street at all (or the courier did not answer), so it is typed in.
+							setStatus( ( response.cities && ! response.streets ) || false === response.has_any ? 'invalid' : 'ready' );
 						} )
 						.catch( function () {
 							setStatus( 'error' );
@@ -695,15 +704,16 @@
 			}
 
 			setStatus( 'loading' );
-			ajax( courier.streets[ 0 ], { city: address.city, state: address.state || '', country: address.country || 'BG' } )
+			ajax( courier.streets[ 0 ], { city: address.city, state: address.state || '', country: address.country || 'BG', postcode: postcode } )
 				.then( function ( response ) {
 					setStreets( response.streets || [] );
-					setStatus( 'invalid-city' === response.status ? 'invalid' : 'ready' );
+					// A town with no street list (abroad, small villages) takes the street typed in, like an unknown town.
+					setStatus( 'invalid-city' === response.status || ! ( response.streets || [] ).length ? 'invalid' : 'ready' );
 				} )
 				.catch( function () {
 					setStatus( 'error' );
 				} );
-		}, [ props.courier, address.city, address.state, address.country, 'search' === mode ? query : '' ] );
+		}, [ props.courier, address.city, address.state, address.country, postcode, 'search' === mode ? query : '' ] );
 
 		function update( changes ) {
 			var next = Object.assign( {}, form, changes );
@@ -1093,7 +1103,7 @@
 				return;
 			}
 
-			var holder = document.querySelector( '.nashenski-additional-fields[data-rate="' + input.value + '"]' );
+			var holder = document.querySelector( '.nashenski-company__fields[data-rate="' + input.value + '"]' );
 			var type = ( holder && holder.getAttribute( 'data-type' ) ) || ( rates[ input.value ] || {} ).type;
 			var name = nameElement( label );
 

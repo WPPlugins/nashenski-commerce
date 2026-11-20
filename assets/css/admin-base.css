@@ -1,0 +1,273 @@
+/*
+ * Nashenski Commerce admin base: the colour tokens and the few shared pieces every admin screen of
+ * the plugin uses. WordPress and WooCommerce classes (button, notice, widefat, postbox,
+ * mark.order-status) stay as they are; these only add what they lack.
+ */
+
+:root {
+	/* Actions follow the admin colour scheme. */
+	--nk-action: var(--wp-admin-theme-color, #2271b1);
+	--nk-brand: #0b2545;
+	--nk-brand-text: #fff;
+	--nk-flag-white: #fff;
+	--nk-flag-green: #00966e;
+	--nk-flag-red: #d62612;
+
+	/* WordPress core greys. */
+	--nk-surface: #fff;
+	--nk-canvas: #f0f0f1;
+	--nk-border: #dcdcde;
+	--nk-border-strong: #c3c4c7;
+	--nk-row-line: #f0f0f1;
+	--nk-text: #1d2327;
+	--nk-muted: #646970;
+
+	/* WooCommerce order status colours, so our states read like WooCommerce's. */
+	--nk-done: #c6e1c6;
+	--nk-done-text: #2c4700;
+	--nk-busy: #c8d7e1;
+	--nk-busy-text: #2e4453;
+	--nk-needs: #f8dda7;
+	--nk-needs-text: #573b00;
+	--nk-bad: #eba3a3;
+	--nk-bad-text: #761919;
+	--nk-idle: #e5e5e5;
+	--nk-idle-text: #454545;
+	--nk-good: #00a32a;
+	--nk-warn: #996800;
+	--nk-error: #b32d2e;
+
+	--nk-radius: 4px;
+	--nk-gap: 16px;
+}
+
+/* Brand strip with the flag line, above the section tabs of our settings. */
+.nashenski-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin: 16px 0 0;
+	padding: 10px 16px;
+	border-radius: var(--nk-radius) var(--nk-radius) 0 0;
+	background: var(--nk-brand);
+	color: var(--nk-brand-text);
+}
+
+.nashenski-head img {
+	display: block;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	background: var(--nk-surface);
+}
+
+.nashenski-head__name {
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.nashenski-head__version {
+	padding: 0 5px;
+	border: 1px solid rgba(255, 255, 255, 0.45);
+	border-radius: 3px;
+	font-size: 11px;
+	opacity: 0.85;
+}
+
+.nashenski-head__links {
+	display: flex;
+	gap: 16px;
+	margin-left: auto;
+}
+
+.nashenski-head a {
+	color: var(--nk-brand-text);
+	opacity: 0.85;
+	text-decoration: none;
+}
+
+.nashenski-head a:hover,
+.nashenski-head a:focus {
+	color: var(--nk-brand-text);
+	opacity: 1;
+	text-decoration: underline;
+}
+
+.nashenski-flag {
+	height: 4px;
+	background: linear-gradient(var(--nk-flag-white) 0 33.3%, var(--nk-flag-green) 33.3% 66.6%, var(--nk-flag-red) 66.6%);
+}
+
+/* Cards: one object per group, 1px border, no shadow. */
+.nashenski-card {
+	margin: 0 0 var(--nk-gap);
+	border: 1px solid var(--nk-border);
+	border-radius: var(--nk-radius);
+	background: var(--nk-surface);
+}
+
+.nashenski-card__head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	padding: 12px 16px;
+	border-bottom: 1px solid var(--nk-border);
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.nashenski-card__head .nashenski-pill {
+	margin-left: auto;
+}
+
+.nashenski-card__body {
+	padding: 12px 16px;
+}
+
+/* Status pills in WooCommerce's order status colours. */
+.nashenski-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 5px 8px;
+	border-radius: var(--nk-radius);
+	background: var(--nk-idle);
+	color: var(--nk-idle-text);
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+.nashenski-pill--done {
+	background: var(--nk-done);
+	color: var(--nk-done-text);
+}
+
+.nashenski-pill--busy {
+	background: var(--nk-busy);
+	color: var(--nk-busy-text);
+}
+
+.nashenski-pill--needs {
+	background: var(--nk-needs);
+	color: var(--nk-needs-text);
+}
+
+.nashenski-pill--bad {
+	background: var(--nk-bad);
+	color: var(--nk-bad-text);
+}
+
+/* Number tiles: a label, a big number and one short line, each a link to the matching list. */
+.nashenski-tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+	gap: 12px;
+	margin: 12px 0 8px;
+}
+
+.nashenski-tile {
+	display: block;
+	padding: 12px 14px;
+	border: 1px solid var(--nk-border);
+	border-radius: var(--nk-radius);
+	background: var(--nk-surface);
+	color: var(--nk-text);
+	text-decoration: none;
+}
+
+a.nashenski-tile:hover,
+a.nashenski-tile:focus,
+.nashenski-tile.is-current {
+	border-color: var(--nk-action);
+	color: var(--nk-text);
+}
+
+.nashenski-tile__label,
+.nashenski-tile__note {
+	display: block;
+	color: var(--nk-muted);
+	font-size: 12px;
+}
+
+.nashenski-tile__number {
+	display: block;
+	margin-top: 2px;
+	font-size: 22px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.3;
+}
+
+.nashenski-tile--needs .nashenski-tile__number {
+	color: var(--nk-warn);
+}
+
+.nashenski-tile--done .nashenski-tile__number {
+	color: var(--nk-good);
+}
+
+.nashenski-tile--bad .nashenski-tile__number {
+	color: var(--nk-error);
+}
+
+/* Shipment steps: Created, Picked up, On the way, At the office, Delivered. */
+.nashenski-steps {
+	display: flex;
+	margin: 12px 0 0;
+	padding: 0;
+	list-style: none;
+	color: var(--nk-muted);
+	font-size: 12px;
+}
+
+.nashenski-steps li {
+	flex: 1;
+	margin: 0;
+	padding-top: 6px;
+	border-top: 3px solid var(--nk-border);
+}
+
+.nashenski-steps li.is-done {
+	border-color: var(--nk-good);
+	color: var(--nk-text);
+}
+
+.nashenski-steps li.is-back {
+	border-color: var(--nk-error);
+	color: var(--nk-text);
+}
+
+/* Label left, field right, help under the field. */
+.nashenski-row {
+	display: grid;
+	grid-template-columns: 170px minmax(0, 1fr);
+	gap: 12px;
+	align-items: start;
+	padding: 10px 0;
+	border-top: 1px solid var(--nk-row-line);
+}
+
+.nashenski-row:first-child {
+	border-top: 0;
+}
+
+.nashenski-row__label {
+	padding-top: 5px;
+	font-weight: 600;
+}
+
+@media (max-width: 782px) {
+	.nashenski-row {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 4px;
+	}
+
+	.nashenski-head__links {
+		margin-left: 0;
+	}
+}

@@ -2,6 +2,52 @@
 
 Manual: https://nashenski.com/manual/
 
+## 0.23.1 (2026-11-21)
+
+### Changes
+- Rebuilt from scratch. `license.txt` is the plain GPLv3 text.
+- The import from Bulgarisation for WooCommerce lists it under its name alone.
+
+## 0.23.0 (2026-11-20)
+
+Back up the database before this update. The plugin renames all of its stored data, so it moves the data of your site once, in the background.
+
+### New
+- Data update: after the update the plugin copies its settings, order data, order line data, customer data and scheduled jobs to the new names. Settings and jobs move on the first admin or cron request; orders move in batches of 500 through WooCommerce's scheduled actions, so a large store is never stopped. A notice on the Dashboard, the Plugins screen and the WooCommerce screens shows the progress. Document numbers, credit notes and exports wait until the copy is checked, so no number is given out twice. The copy is checked key by key before the new data is used. If the check fails, the old data stays in use and the notice points to WooCommerce > Status > Logs (source `nashenski-upgrade`).
+- The old data is kept for 30 days after the check, then removed. Until then you can go back: Tools shows "Roll back the data update" (and "Remove the old data now"), or run `wp nashenski upgrade rollback`. The rollback puts every value back under its old name, so you can then install 0.21.12 again. After the old data is removed, only your database backup can take you back.
+- WP-CLI: `wp nashenski upgrade status`, `run`, `verify`, `rollback` and `cleanup` (`cleanup --now` removes the old data at once). On a multisite network each site updates on its own; run the command per site with `--url`.
+- EU VAT: VAT comes off only for a company whose VAT number VIES confirms. A number that only looks right is no longer enough. When VIES does not answer, the order goes through with VAT and the checkout, the thank-you page and the order email tell the customer why. The order gets a note and a "Check VIES again" button, and the plugin checks the number again every hour, for up to 3 days. Once VIES confirms it, you get an email and an admin notice to refund the VAT with a WooCommerce refund, which makes the credit note. The plugin never moves money itself.
+- Orders list: shipping tiles with a filter by courier and waybill state. WooCommerce Analytics has a Couriers report.
+- Order screen: a Documents box with the document links and a field for your own invoice number, the courier line on the order, compact waybill boxes with the delivery steps, and a VAT mark for EU VAT orders. The customer's order page shows the delivery steps.
+- Abandoned carts use the standard WordPress list table. The NRA file email and the quick order emails are WooCommerce emails, so you can edit them in WooCommerce > Settings > Emails.
+
+### Changes
+- New names for every class, file, option, meta key, hook, AJAX action and scheduled job. The settings are now one option per area (`nashenski_documents`, `nashenski_courier_econt` and so on) instead of about 165 single options. The company checkout fields are now `billing_nashenski_is_company`, `billing_nashenski_company_id`, `billing_nashenski_manager` and `billing_nashenski_company_address`. The shipping method ids (`nashenski_econt`, `nashenski_speedy`, `nashenski_boxnow`, `nashenski_pigeon`) stay, so shipping zones and other plugins' settings keep working.
+- Custom PDF templates must be made again. A template copied from 0.21 uses classes that no longer exist. Such a template is now skipped: the document is made with the bundled template and the log says so once. Copy `includes/documents/views/document.php` and return its path from the `nashenski_document_view` filter.
+- Delivery VAT follows the goods: the delivery gets the goods' country and rate from your WooCommerce tax rates, so with 9% goods only it is at 9%. A rate counts for the delivery even when its "Shipping" box is off, as before. There is no 20% fallback: with no rate set up, the delivery has no VAT, as the goods. A fixed or table price you typed with VAT is exactly what the shopper pays, also on the waybill's fixed fee.
+- WP-CLI settings use the area and key, for example `wp nashenski setting get modules.econt`. The 0.21 names (`apis_enable_econt`) still work, with a warning.
+- A shopper who chose an office or a locker before the update keeps the choice: the old checkout session values and the old picker cookie are read too, also on cached checkout pages.
+- The data update works with a persistent object cache (Redis, Memcached). It empties the cache of the orders it changes, and the whole cache when a group cannot be emptied, so no screen shows old or empty values. The check reads around a stale cached "missing" list, and a rollback writes only the options it put back.
+
+### For developers
+- `nashenski_rate_flat_vat` gets the delivery's own rate as its default (a float such as 20.0 or 9.0, 0 when no rate is set up) instead of 20.
+- The 0.21 hook names, global functions (such as `nashenski_get_option()`), the front-end AJAX actions for offices, streets, lockers and address search, and the old WP-CLI setting names still work but are deprecated since 0.23.0. WordPress shows the deprecation notice when `WP_DEBUG` is on. The old and new hook names are listed in `includes/compat/hook-names.php`. Settings are read with `Nashenski\Core\Settings::get( $area, $key )`.
+- Hooks bound to one courier are now one hook per subject, with the courier as the last argument (for example `nashenski_rate_result` with `$rate, $method, $courier`). Old callbacks get their old arguments in the old order, except in the cases below.
+- Old hooks that changed: `nashenski_admin_settings_after_save_fields` gets the area (`courier_econt`) instead of the tab class, once per saved area. The Connectix, Nekorekten and NePoStop field filters each run on all three customer check screens. `nashenski_shipping_fixed_price_tax_rate` also runs on the waybill screens.
+- Nashenski Pro needs 0.10.0 or newer with this version. The main file defines `NASHENSKI_COMMERCE_API` (2) for it. An older Pro stays idle and a notice says how to update it.
+- Classes are in `includes/`, one folder per area (`core`, `settings`, `courier/econt` and so on). There are no class aliases for the old names. Pimple is no longer bundled.
+
+### Fixes
+- EU VAT: a company whose VAT number VIES confirmed paid no VAT on the goods but still paid VAT on the delivery. The delivery is now VAT free too.
+- EU VAT: VAT numbers are checked through the VIES REST service with a 10-second limit, so a hanging VIES no longer holds the checkout for up to a minute. A time-out counts as VIES not answering: the order goes through with VAT and the number is checked again later. The PHP SOAP extension is no longer needed.
+- Express checkout: Apple Pay, Google Pay and other express buttons of Stripe, WooPayments and PayPal Payments are hidden when the cart ships and a courier method is on. They skip the checkout form, so no office, locker or address could be picked, and the order was refused after the customer confirmed. Carts that do not ship keep them. The `nashenski_hide_express_buttons` filter turns them back on. PayPal Payments' Apple Pay and Google Pay on the block cart and checkout have no filter for this: turn them off in PayPal Payments.
+- Courier labels: cash on delivery amounts and Econt line prices are sent with exactly two decimals and no thousands separator.
+- Econt packing list: each line adds net and tax before rounding (5.07 was sent as 5.06 on PHP 8.4 and newer). When a coupon, a negative fee or "round at subtotal" leaves the lines apart from the order's cash on delivery amount, the difference is shared over the product lines by their prices, so Econt accepts the label and a partial delivery still charges each line its part. An amount edited by hand or saved before the order changed is left alone, so Econt still refuses a wrong amount.
+- Econt and BOX NOW: a declared value sent as a list is ignored instead of raising a PHP warning.
+- Econt, Speedy and Pigeon Express: a product with a negative side, or a side under 1 mm, is packed as a product without sizes instead of stopping the price calculation with an error.
+- BOX NOW label: a declared value that is not a number no longer stops the request with an error.
+- Speedy price check: a reply without the VAT amount no longer raises a PHP warning.
+
 ## 0.21.12 (2026-11-16)
 
 ### New

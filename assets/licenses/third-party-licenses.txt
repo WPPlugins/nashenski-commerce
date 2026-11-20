@@ -2,8 +2,7 @@ Nashenski Commerce: third-party libraries and fonts
 ===================================================
 
 Nashenski Commerce is licensed under the GNU General Public License, version 3
-or later (license.txt). It is a fork of Bulgarisation for WooCommerce 4.0.13 by
-Autopolis.bg, released under GPLv3 or later.
+or later (license.txt).
 
 The plugin ships the libraries and fonts below. Each one keeps its own licence,
 and every licence here is compatible with the GPL. The full text of a library's
@@ -19,8 +18,6 @@ dompdf/dompdf                     LGPL-2.1                vendor/dompdf/dompdf/L
 dompdf/php-font-lib               LGPL-2.1 or later       vendor/dompdf/php-font-lib/LICENSE.txt
 dompdf/php-svg-lib                LGPL-3.0 or later       vendor/dompdf/php-svg-lib/LICENSE.txt
 masterminds/html5                 MIT                     vendor/masterminds/html5/LICENSE.txt
-pimple/pimple                     MIT                     vendor/pimple/pimple/LICENSE.txt
-psr/container                     MIT                     vendor/psr/container/LICENSE.txt
 sabberworm/php-css-parser         MIT                     vendor/sabberworm/php-css-parser/LICENSE.txt
 setasign/fpdf                     MIT                     vendor/setasign/fpdf/license.txt
 setasign/fpdi                     MIT                     vendor/setasign/fpdi/LICENSE.txt

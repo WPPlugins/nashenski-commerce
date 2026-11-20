@@ -34,13 +34,21 @@
 	}
 
 
-	/* Rate IDs waiting for a choice, whether the chosen one is among them, the free shipping totals and the fees paid to the courier. */
+	/* The reason of a rate with the price to be agreed (Pricing\On_Request), once it no longer waits for a choice; '' otherwise. */
+	function askedOf( meta ) {
+		return 'yes' !== meta.nashenski_pending && P.onRequest && P.onRequest[ meta.nashenski_on_request ] ? meta.nashenski_on_request : '';
+	}
+
+	/* Rate IDs waiting for a choice, whether the chosen one is among them, the free shipping totals, the fees paid to the courier, the prices to be agreed and the free bands. */
 	function pendingState( packages ) {
 		var pending = [];
 		var chosenPending = false;
 		var offers = {};
 		var fees = {};
 		var chosenFee = '';
+		var asked = {};
+		var chosenAsked = '';
+		var upto = {};
 
 		packages.forEach( function ( pkg ) {
 			( pkg.shipping_rates || [] ).forEach( function ( rate ) {
@@ -51,16 +59,26 @@
 					chosenPending = chosenPending || !! rate.selected;
 				}
 
+				if ( askedOf( meta ) ) {
+					asked[ rate.rate_id ] = askedOf( meta );
+					chosenAsked = rate.selected ? askedOf( meta ) : chosenAsked;
+				}
+
 				if ( meta.nashenski_courier_fee ) {
 					fees[ rate.rate_id ] = meta.nashenski_courier_fee;
 					chosenFee = rate.selected ? meta.nashenski_courier_fee : chosenFee;
+				}
+
+				// A BOX NOW band priced 0.00: "Free delivery up to 1 kg", as in the classic checkout.
+				if ( meta.nashenski_free_upto && ! parseFloat( rate.price ) ) {
+					upto[ rate.rate_id ] = meta.nashenski_free_upto;
 				}
 
 				offers[ rate.rate_id ] = { over: parseFloat( meta.nashenski_free_over ) || 0, left: parseFloat( meta.nashenski_free_left ) || 0 };
 			} );
 		} );
 
-		return { pending: pending, chosenPending: chosenPending, offers: offers, fees: fees, chosenFee: chosenFee };
+		return { pending: pending, chosenPending: chosenPending, offers: offers, fees: fees, chosenFee: chosenFee, asked: asked, chosenAsked: chosenAsked, upto: upto };
 	}
 
 	/* The font size of an element, or of the first element matching a selector. */
@@ -126,11 +144,22 @@
 			shown.push( P.cardTexts ? replaceText( priceOf( id ), ' ' + P.cardTexts.toCourier, label, P.money( fees[ id ], P.feeSymbol ) ) : replaceText( priceOf( id ), feeText( fees[ id ] ), label ) );
 		} );
 
+		// "Price to be agreed" or "Too big for a parcel locker" in place of "Free".
+		Object.keys( state.asked || {} ).forEach( function ( id ) {
+			shown.push( replaceText( priceOf( id ), P.onRequest[ state.asked[ id ] ].short, label ) );
+		} );
+
+		Object.keys( state.upto || {} ).forEach( function ( id ) {
+			shown.push( replaceText( priceOf( id ), String( P.i18n.freeUpto ).replace( '%s', state.upto[ id ] ), label ) );
+		} );
+
 		// In the order summary the text takes the place of the shipping price.
 		if ( state.chosenPending ) {
 			shown.push( replaceText( summary, P.pending, summaryLabel ) );
 		} else if ( state.chosenFee ) {
 			shown.push( replaceText( summary, feeText( state.chosenFee ), summaryLabel ) );
+		} else if ( state.chosenAsked ) {
+			shown.push( replaceText( summary, P.onRequest[ state.chosenAsked ].short, summaryLabel ) );
 		}
 
 		// An element that no longer needs a text gets its own content back.
@@ -241,14 +270,20 @@
 			return null;
 		}
 
-		var type = 'boxnow' === courier ? 'apm' : ( metaOf( rate ).delivery_type || 'office' );
+		var meta = metaOf( rate );
+		// The Store API leaves out rate meta starting with "_" (_nashenski_delivery), so the type comes from the zone methods.
+		var type = 'boxnow' === courier ? 'apm' : ( ( P.rates || {} )[ rate.rate_id ] || {} ).type || 'office';
+		var asked = askedOf( meta );
+		// A public price (the courier did not answer): the buyer is told it may change. A price to be agreed: what happens next.
+		var text = asked ? P.onRequest[ asked ].text : ( 'public' === meta.price_source ? P.publicNote : '' );
+		var note = text ? h( 'p', { className: 'nashenski-rates-note', role: 'status' }, text ) : null;
 
 		return h( 'div', {
 			className: 'nashenski-block-pickers-slot',
 			ref: function ( node ) {
 				slotNode = node;
 			},
-		}, wp.element.createPortal( h( P.Picker, {
+		}, wp.element.createPortal( h( wp.element.Fragment, null, note, h( P.Picker, {
 			key: rate.rate_id,
 			courier: courier,
 			type: type,
@@ -256,7 +291,7 @@
 			refresh: refresh,
 			onTown: saveTown,
 			onChoice: function () {},
-		} ), holder ) );
+		} ) ), holder ) );
 	}
 
 	wp.plugins.registerPlugin( 'nashenski-block-pickers', {

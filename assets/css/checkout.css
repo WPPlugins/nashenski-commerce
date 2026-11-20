@@ -55,6 +55,13 @@
 	white-space: normal;
 }
 
+/* A public price: the note goes on its own line under the price. */
+.nashenski-rate-public {
+	display: block;
+	margin-top: 0.15em;
+	line-height: 1.3;
+}
+
 .nashenski-rate-free-over {
 	display: block;
 	margin-top: 0.15em;
@@ -188,7 +195,7 @@
 
 /* ---------- picker panel ---------- */
 
-.nashenski-additional-fields:empty {
+.nashenski-company__fields:empty {
 	display: none;
 }
 
@@ -502,7 +509,7 @@
 	margin: 0;
 }
 
-.nashenski-shipping--cards ul#shipping_method li > .nashenski-additional-fields {
+.nashenski-shipping--cards ul#shipping_method li > .nashenski-company__fields {
 	grid-column: 1 / -1;
 }
 
@@ -562,12 +569,12 @@
 }
 
 /* The picker opens right under the chosen option, as part of the same card, on a neutral background. */
-.nashenski-shipping--cards .brx-shipping-options__option:has(input:checked):has(+ .nashenski-additional-fields:not(:empty)) {
+.nashenski-shipping--cards .brx-shipping-options__option:has(input:checked):has(+ .nashenski-company__fields:not(:empty)) {
 	border-bottom-right-radius: 0;
 	border-bottom-left-radius: 0;
 }
 
-.nashenski-shipping--cards .brx-shipping-options__option + .nashenski-additional-fields:not(:empty) {
+.nashenski-shipping--cards .brx-shipping-options__option + .nashenski-company__fields:not(:empty) {
 	margin-top: var(--nashenski-attach, 0px);
 	padding: 0 1em 0.25em;
 	border: 1px solid var(--nashenski-accent);
@@ -733,8 +740,8 @@
 }
 
 /* The picker panel of the chosen option: across the row, under the cards. */
-.nashenski-shipping--buttons ul#shipping_method li > .nashenski-additional-fields,
-.nashenski-shipping--buttons .brx-shipping-options__control > .nashenski-additional-fields,
+.nashenski-shipping--buttons ul#shipping_method li > .nashenski-company__fields,
+.nashenski-shipping--buttons .brx-shipping-options__control > .nashenski-company__fields,
 .nashenski-shipping--buttons .wc-block-components-radio-control > .nashenski-block-pickers {
 	grid-column: 1 / -1;
 	order: 2;
@@ -746,8 +753,8 @@
 	box-shadow: none;
 }
 
-.nashenski-shipping--buttons ul#shipping_method li > .nashenski-additional-fields:empty,
-.nashenski-shipping--buttons .brx-shipping-options__control > .nashenski-additional-fields:empty {
+.nashenski-shipping--buttons ul#shipping_method li > .nashenski-company__fields:empty,
+.nashenski-shipping--buttons .brx-shipping-options__control > .nashenski-company__fields:empty {
 	display: none;
 }
 

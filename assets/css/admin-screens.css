@@ -1,338 +1,432 @@
-/**
- * Order screens, product screens and the impossible price scan page:
- * the courier label boxes, the loading spinner and the small boxes around them.
+/*
+ * Nashenski Commerce admin screens: order and product screens, the courier label boxes and the
+ * price fix scan page. Loaded with orders.css on those screens; the colour tokens are in admin-base.css.
  */
 
-/* Loading spinner (label boxes and the scan buttons). */
+/* Loading: a veil and a spinner over a label box, a small spinner after a clicked label link. */
 .ajax-container {
-	padding: 20px;
-	box-sizing: border-box;
-}
-
-.ajax-container[data-loading="true"] {
 	position: relative;
 }
 
-.ajax-container[data-loading="true"]:before {
-	position: absolute;
+.ajax-container[data-loading="true"]::after {
 	content: "";
-	background-size: contain;
-	background-image: url(../images/spinner.svg);
-	width: 150px;
-	height: 150px;
-	left: 50%;
+	position: absolute;
+	inset: 0;
+	z-index: 9;
+	background: var(--nk-surface);
+	opacity: 0.72;
+}
+
+.ajax-container[data-loading="true"]::before {
+	content: "";
+	position: absolute;
 	top: 50%;
+	left: 50%;
+	z-index: 10;
+	width: 40px;
+	height: 40px;
 	transform: translate(-50%, -50%);
-	z-index: 99;
+	background: url(../images/spinner.svg) center / contain no-repeat;
 }
 
-.ajax-container[data-loading="true"]:after {
-	position: absolute;
-	content: "";
-	width: 100%;
-	height: 100%;
-	left: 0;
-	top: 0;
-	z-index: 90;
-	background-color: rgba(255, 255, 255, 0.6);
-}
-
-.js-ajax-loading {
-	position: relative;
+.nashenski-busy {
 	pointer-events: none;
+	opacity: 0.6;
 }
 
-.js-ajax-loading:after {
-	position: absolute;
+.nashenski-busy::after {
 	content: "";
-	background-size: contain;
-	background-image: url(../images/spinner.svg);
-	width: 20px;
-	height: 20px;
-	left: -20px;
-	top: 10px;
-	z-index: 99;
+	display: inline-block;
+	width: 14px;
+	height: 14px;
+	margin-left: 6px;
+	vertical-align: middle;
+	background: url(../images/spinner.svg) center / contain no-repeat;
 }
 
-/* EU VAT box. */
-#nashenski_eu_vat p {
-	margin: 12px !important;
-}
-
-.wc-eu-vat-table {
+/* Impossible VAT prices: the scan page. The script widens the bar and shows the results. */
+#nashenski-pricefix-progress {
+	box-sizing: border-box;
 	width: 100%;
-	margin: 5px 0;
-}
-
-.wc-eu-vat-table td,
-.wc-eu-vat-table th {
-	text-align: left;
-	padding: 7px 12px;
-}
-
-/* Customer reports box, PDF action buttons. */
-.nashenski-reports-data {
-	padding: 24px;
-}
-
-.nashenski-reports-data p {
-	color: #767676;
-}
-
-.nashenski-reports-data .nashenski--report-provider {
-	border: 1px solid;
-	border-radius: 10px;
-	padding: 10px;
-	margin-top: 10px;
-}
-
-.nashenski-reports-data .nashenski--report-provider h3 {
-	margin: 0;
-	font-size: 18px;
-	font-weight: 600;
-}
-
-#tiptip_content img {
-	max-width: 150px !important;
-}
-
-.wpo_wcpdf-actions li,
-.wpo_wcpdf-actions a.button {
-	display: inline-flex;
-	align-items: center;
-}
-
-.wpo_wcpdf-actions div.wp-menu-image:before {
-	color: #2271b1;
-}
-
-/* Impossible VAT price scan page and notice. */
-#nashenski-progress-wrap {
-	max-width: 700px;
-	height: 22px;
-	background: #e5e5e5;
-	border-radius: 4px;
+	max-width: 480px;
+	height: 14px;
 	overflow: hidden;
-	margin: 12px 0 8px;
+	border: 1px solid #c3c4c7;
+	border-radius: 3px;
+	background: #f0f0f1;
 }
 
-#nashenski-progress-bar {
+#nashenski-pricefix-bar {
+	display: block;
 	width: 0;
 	height: 100%;
 	background: #2271b1;
-	transition: width 0.2s ease;
+	transition: width 0.2s ease-out;
 }
 
-#nashenski-progress-text {
+#nashenski-pricefix-percent {
+	margin: 4px 0 0;
 	font-weight: 600;
 }
 
-#nashenski-results-wrap {
-	margin-top: 20px;
+#nashenski-pricefix-found {
 	display: none;
+	margin-top: 16px;
 }
 
-#nashenski-results .nashenski-row-fixed {
-	opacity: 0.7;
-}
-
-#nashenski-results td {
+#nashenski-pricefix-list td {
 	vertical-align: middle;
 }
 
-#nashenski-results .nashenski-row-status {
-	max-width: 260px;
-}
-
-p.form-field.nashenski-impossible-price-anchor {
-	display: block;
-	clear: both;
-	margin: 8px 0 0 !important;
-	padding: 0 !important;
-}
-
-p.form-field.nashenski-impossible-price-anchor:before,
-p.form-field.nashenski-impossible-price-anchor:after {
-	content: "";
-	display: table;
-}
-
-p.form-field.nashenski-impossible-price-anchor:after {
-	clear: both;
-}
-
-.nashenski-impossible-price-notice,
-.nashenski-impossible-price-success {
-	display: block;
-	clear: both;
-	width: 100%;
-	box-sizing: border-box;
-}
-
-.nashenski-impossible-price-notice {
-	padding: 10px 12px;
-	border-left: 4px solid #dba617;
-	background: #fff8e5;
-	border-radius: 4px;
-}
-
-.nashenski-impossible-price-notice__text {
-	display: block;
-	margin-bottom: 8px;
-	font-size: 13px;
-	line-height: 1.45;
-	color: #1d2327;
-}
-
-.nashenski-impossible-price-notice__actions {
-	display: block;
-}
-
-.nashenski-impossible-price-notice__actions .button.button-primary.nashenski-apply-corrected-price {
-	background: #46b450;
-	border-color: #46b450;
-	box-shadow: none;
-	text-shadow: none;
-}
-
-.nashenski-impossible-price-notice__actions .button.button-primary.nashenski-apply-corrected-price:hover,
-.nashenski-impossible-price-notice__actions .button.button-primary.nashenski-apply-corrected-price:focus {
-	background: #389e41;
-	border-color: #389e41;
-}
-
-.nashenski-impossible-price-success {
-	padding: 10px 12px;
-	border-left: 4px solid #46b450;
-	background: #edfaef;
-	border-radius: 4px;
-	font-size: 13px;
-	line-height: 1.45;
-	color: #1d2327;
-}
-
-/* The order data columns the label boxes sit in. */
-#order_data .order_data_column.order_data_column--half {
-	width: 49%;
-}
-
-#order_data .order_data_column.order_data_column--full {
-	width: 100%;
-}
-
-#order_data .order_data_column .form-field._billing_to_company_field {
-	width: 100%;
-}
-
-#order_data .order_data_column .form-field._billing_company_field {
-	width: 48%;
-	clear: none;
-}
-
-#order_data .order_data_column .form-field--checkbox {
-	float: none !important;
-}
-
-#order_data .order_data_column .form-field--checkbox label {
-	display: inline-block !important;
-	margin: 15px 0;
-}
-
-#order_data .order_data_column .form-field--checkbox input {
-	width: auto !important;
-}
-
-#order_data .order_data_column .form-field.form-field--1-of-3 {
-	width: 32%;
-	margin: 9px 6px 0 0;
-}
-
-#order_data .order_data_column .form-field.form-field--1-of-2 {
-	width: 48.7%;
-	margin: 9px 6px 0 0;
-}
-
-#order_data .order_data_column .form-field.form-field--highlight input {
-	background: #eefaf2;
-	border-color: #46a36b;
-	color: #1f6f43;
+#nashenski-pricefix-list .nashenski-pricefix__status {
 	font-weight: 600;
 }
 
-/* Courier label boxes (assets/js/label-<courier>.js). */
-#nashenski_boxnow #order_data,
-#nashenski_econt #order_data,
-#nashenski_pigeon #order_data,
-#nashenski_speedy #order_data {
-	padding: 0;
+#nashenski-pricefix-list .nashenski-pricefix__row--fixed {
+	background: #edfaef;
 }
 
-.panel-wrap.woocommerce iframe[id$="-label-print"] {
-	min-height: 600px;
-	width: 100%;
-	margin-top: 20px;
-}
-
-.panel-wrap.woocommerce .nashenski--radio input {
-	margin: 3px 0 0;
-}
-
-.panel-wrap.woocommerce .woocommerce_order_status table {
-	width: 440px;
-	text-align: left;
-}
-
-.panel-wrap.woocommerce fieldset {
-	border: 1px solid;
-	border-radius: 6px;
-	padding: 5px;
-}
-
-/* Street number, block, entrance, floor and apartment in a row (Econt, Speedy). */
-.panel-wrap.woocommerce .nashenski-econt-address-details,
-.panel-wrap.woocommerce .nashenski-speedy-address-details {
-	display: grid;
+/* Impossible VAT prices: the notice under a price field on the product screen. */
+p.form-field.nashenski-pricefix__anchor {
+	display: block;
+	float: none;
 	clear: both;
-	box-sizing: border-box;
-	grid-template-columns: repeat(5, minmax(0, 1fr));
-	gap: 6px;
 	width: 100%;
-	max-width: 100%;
-	padding: 10px 0;
+	margin: 0;
 }
 
-.panel-wrap.woocommerce .nashenski-econt-address-details--quarter {
+p.form-field.nashenski-pricefix__anchor::before,
+p.form-field.nashenski-pricefix__anchor::after {
+	content: "";
+	display: table;
+	clear: both;
+}
+
+.nashenski-pricefix__notice,
+.nashenski-pricefix__done {
+	box-sizing: border-box;
+	display: block;
+	clear: both;
+	width: 100%;
+	margin: 4px 0 8px;
+	padding: 8px 12px;
+	border: 1px solid #dcdcde;
+	border-left-width: 4px;
+	background: #fff;
+}
+
+.nashenski-pricefix__notice {
+	border-left-color: #dba617;
+}
+
+.nashenski-pricefix__done {
+	border-left-color: #00a32a;
+}
+
+.nashenski-pricefix__notice-text {
+	margin-bottom: 6px;
+	line-height: 1.5;
+}
+
+.nashenski-pricefix__notice-actions {
+	display: flex;
+	gap: 6px;
+}
+
+.nashenski-pricefix__notice-actions .button.button-primary.nashenski-pricefix__apply {
+	border-color: #008a20;
+	background: #00a32a;
+	color: #fff;
+}
+
+.nashenski-pricefix__notice-actions .button.button-primary.nashenski-pricefix__apply:hover,
+.nashenski-pricefix__notice-actions .button.button-primary.nashenski-pricefix__apply:focus {
+	border-color: #007017;
+	background: #008a20;
+	color: #fff;
+}
+
+.nashenski-pricefix__notice-actions .button.button-primary.nashenski-pricefix__apply:focus {
+	box-shadow: 0 0 0 1px #fff, 0 0 0 3px #008a20;
+}
+
+/*
+ * Courier waybill boxes on the order (waybill-box.js). Before the waybill: a three column grid,
+ * the parcels as a table and a footer bar. After it: the number, print and track, the steps
+ * (.nashenski-steps of admin-base.css) and the history folded away.
+ */
+.nashenski-waybill {
+	/* The box fills the meta box to its edges, so the footer bar reaches them. */
+	margin: -6px -12px -12px;
+}
+
+.nashenski-waybill__title {
+	justify-content: flex-start;
+	gap: 8px;
+}
+
+.nashenski-waybill__title .nashenski-pill {
+	margin-left: auto;
+}
+
+.nashenski-waybill__logo {
+	width: auto;
+	height: 16px;
+}
+
+.nashenski-waybill__body {
+	padding: 12px;
+}
+
+.nashenski-waybill__grid {
+	display: grid;
+	grid-template-columns: 130px minmax(0, 1fr) minmax(0, 1fr);
+	gap: 8px 12px;
+	align-items: center;
+}
+
+.nashenski-waybill__label {
+	font-weight: 600;
+}
+
+.nashenski-waybill__cell--wide {
+	grid-column: span 2;
+}
+
+.nashenski-waybill__full {
+	grid-column: 1 / -1;
+}
+
+.nashenski-waybill__cell select,
+.nashenski-waybill__cell input[type="text"],
+.nashenski-waybill__cell input[type="number"] {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: none;
+}
+
+.nashenski-waybill__inline {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--nk-muted);
+}
+
+.nashenski-waybill__inline input[type="number"],
+.nashenski-waybill__inline input[type="text"] {
+	flex: 1;
+	min-width: 0;
+}
+
+.nashenski-waybill__inline input[type="checkbox"] {
+	margin: 0;
+}
+
+.nashenski-waybill__section,
+.nashenski-waybill__section + .nashenski-waybill__grid {
+	margin-top: 12px;
+	padding-top: 12px;
+	border-top: 1px solid var(--nk-row-line);
+}
+
+.nashenski-waybill__scroll {
+	overflow-x: auto;
+}
+
+.nashenski-waybill__parcels {
+	border-collapse: collapse;
+}
+
+.nashenski-waybill__parcels th,
+.nashenski-waybill__parcels td {
+	padding: 2px 8px 2px 0;
+	text-align: left;
+	vertical-align: middle;
+}
+
+.nashenski-waybill__parcels th {
+	color: var(--nk-muted);
+	font-size: 12px;
+	font-weight: 400;
+}
+
+.nashenski-waybill__parcels input[type="number"] {
+	width: 80px;
+}
+
+.nashenski-waybill__parcels input[type="text"] {
+	width: 180px;
+}
+
+.nashenski-waybill__parcels input:disabled {
+	color: var(--nk-text);
+}
+
+/* Speedy: the weight it charges. */
+.nashenski-waybill__parcels .nashenski-waybill__charged {
+	border-color: var(--nk-warn);
+	font-weight: 600;
+}
+
+.nashenski-waybill__parcels select {
+	min-width: 140px;
+}
+
+.nashenski-waybill__add {
+	margin-top: 6px;
+}
+
+.nashenski-waybill__add::before {
+	content: "+ ";
+}
+
+/* Street number, block, entrance, floor, apartment: equal cells, labels above the inputs. */
+.nashenski-waybill__address {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 4px 8px;
+}
+
+.nashenski-waybill__address--four {
 	grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-#order_data .order_data_column .nashenski-econt-address-details > .form-field,
-#order_data .order_data_column .nashenski-speedy-address-details > .form-field {
-	display: grid;
-	float: none;
-	clear: none;
-	box-sizing: border-box;
-	grid-row: span 2;
-	grid-template-rows: subgrid;
-	width: auto;
-	min-width: 0;
-	margin: 0;
-	padding: 0;
+.nashenski-waybill__detail label {
+	display: block;
+	margin-bottom: 2px;
 }
 
-#order_data .order_data_column .nashenski-econt-address-details > .form-field input,
-#order_data .order_data_column .nashenski-econt-address-details > .form-field label,
-#order_data .order_data_column .nashenski-speedy-address-details > .form-field input,
-#order_data .order_data_column .nashenski-speedy-address-details > .form-field label {
-	float: none;
+.nashenski-waybill__detail input {
 	box-sizing: border-box;
 	width: 100%;
+}
+
+/* A street search box and the list of streets it found, side by side. */
+.nashenski-waybill__search {
+	display: flex;
+	gap: 8px;
+}
+
+.nashenski-waybill__search > * {
+	flex: 1;
 	min-width: 0;
-	max-width: 100%;
+}
+
+.nashenski-waybill .notice {
+	margin: 12px 0 0;
+}
+
+.nashenski-waybill__foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 14px;
+	padding: 10px 12px;
+	border-top: 1px solid var(--nk-border);
+	background: var(--nk-canvas);
+}
+
+.nashenski-waybill__end {
+	margin-left: auto;
+}
+
+.nashenski-waybill__muted,
+.nashenski-waybill__copied {
+	color: var(--nk-muted);
+}
+
+.nashenski-waybill__done {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	gap: 4px 14px;
+	align-items: center;
+}
+
+.nashenski-waybill__done + .nashenski-waybill__done {
+	margin-top: 8px;
+}
+
+.nashenski-waybill__number {
+	font-size: 18px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.02em;
+}
+
+.nashenski-waybill__actions {
+	display: flex;
+	gap: 8px;
+}
+
+.nashenski-waybill__sheet {
+	grid-column: 1 / -1;
+}
+
+.nashenski-waybill__sheet input[type="radio"] {
+	margin: 0 4px 0 0;
+}
+
+.nashenski-waybill__sheet label {
+	margin-right: 12px;
+}
+
+.nashenski-waybill__frame {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	height: 560px;
+	margin-top: 8px;
+	border: 1px solid var(--nk-border);
+}
+
+.nashenski-waybill__history {
+	margin-top: 12px;
+}
+
+.nashenski-waybill__history summary {
+	cursor: pointer;
+	font-weight: 600;
+}
+
+.nashenski-waybill__history > .button {
+	margin: 8px 0;
+}
+
+.nashenski-waybill__log {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.nashenski-waybill__log th,
+.nashenski-waybill__log td {
+	padding: 4px 8px 4px 0;
+	border-bottom: 1px solid var(--nk-row-line);
+	font-weight: 400;
+	text-align: left;
+	vertical-align: top;
+}
+
+.nashenski-waybill__log th {
+	color: var(--nk-muted);
+}
+
+.nashenski-waybill__log img {
+	height: 16px;
 }
 
 @media (max-width: 782px) {
-	.panel-wrap.woocommerce .nashenski-econt-address-details,
-	.panel-wrap.woocommerce .nashenski-speedy-address-details {
-		grid-template-columns: 1fr;
+	.nashenski-waybill__grid,
+	.nashenski-waybill__done {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.nashenski-waybill__cell--wide,
+	.nashenski-waybill__full {
+		grid-column: auto;
+	}
+
+	.nashenski-waybill__address,
+	.nashenski-waybill__address--four {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }

@@ -1,0 +1,385 @@
+<?php
+/**
+ * Where a parcel is, in five steps: for the waybill boxes on the order screen and for the card on
+ * the customer's order page.
+ *
+ * @package Nashenski
+ */
+
+namespace Nashenski\Courier;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Turns the tracking data a courier saved on the order into steps, hands them to the waybill boxes
+ * and prints the customer's card.
+ */
+class Tracking_Steps {
+
+	/**
+	 * Stylesheet handle of the customer's card.
+	 */
+	const STYLE = 'nashenski-tracking';
+
+	/**
+	 * Econt event types of a parcel going back to the sender (as in Automation::state()).
+	 */
+	const ECONT_BACK = array( 'return', 'is_returning_to_sender', 'returned_to_sender' );
+
+	/**
+	 * Order meta of each courier: its reply to the waybill, its tracking rows (Econt keeps them in
+	 * the reply, BOX NOW keeps none) and the delivery choice on the order, then on its delivery line.
+	 */
+	const META = array(
+		'econt'  => array( '_nashenski_tracking_econt', '', '_nashenski_pickup_econt', '_nashenski_pickup' ),
+		'speedy' => array( '_nashenski_tracking_speedy', '_nashenski_tracking_log_speedy', '_nashenski_pickup_speedy', '_nashenski_pickup' ),
+		'boxnow' => array( '_nashenski_tracking_boxnow', '', '', '' ),
+		'pigeon' => array( '_nashenski_tracking_pigeon', '_nashenski_tracking_log_pigeon', '_nashenski_pickup_pigeon', '_nashenski_pickup' ),
+	);
+
+	/**
+	 * The waybill boxes on this order screen: courier slug => order.
+	 *
+	 * @var array
+	 */
+	private static $boxes = array();
+
+	/**
+	 * The step names, in order.
+	 *
+	 * @return array
+	 */
+	public static function labels() {
+		return array(
+			'created'    => __( 'Created', 'nashenski-commerce' ),
+			'picked_up'  => __( 'Picked up', 'nashenski-commerce' ),
+			'on_the_way' => __( 'On the way', 'nashenski-commerce' ),
+			'at_office'  => __( 'At the office', 'nashenski-commerce' ),
+			'at_locker'  => __( 'At the locker', 'nashenski-commerce' ),
+			'delivered'  => _x( 'Delivered', 'waybill step', 'nashenski-commerce' ),
+		);
+	}
+
+	/**
+	 * The steps of the order's waybill, or an empty array when it has none. Needs no order screen.
+	 *
+	 * @param \WC_Order|int $order Order or order id.
+	 * @return array
+	 */
+	public static function steps( $order ) {
+		$order = $order instanceof \WC_Order ? $order : wc_get_order( $order );
+
+		if ( ! $order instanceof \WC_Order ) {
+			return array();
+		}
+
+		list( $courier, $numbers ) = Automation::waybill( $order );
+
+		if ( ! $numbers || ! isset( self::META[ $courier ] ) ) {
+			return array();
+		}
+
+		$status = $order->get_meta( self::META[ $courier ][0] );
+		$log    = 'econt' === $courier ? ( $status['label']['trackingEvents'] ?? array() ) : ( self::META[ $courier ][1] ? $order->get_meta( self::META[ $courier ][1] ) : array() );
+
+		return self::build( $courier, $numbers, $status, $log, (string) $order->get_meta( Automation::STATE_META ), self::place( $order, $courier ) );
+	}
+
+	/**
+	 * Steps from saved data: { courier, number, numbers, created, steps, current, back, tracking_url }.
+	 * The steps are Created, Picked up, On the way, At the office or locker (only for a delivery
+	 * there) and Delivered; current is the position of the last one reached. The hourly check's
+	 * state ('delivered' or 'returned') wins over the courier's events.
+	 *
+	 * @param string $courier Courier slug.
+	 * @param array  $numbers Waybill or parcel numbers, the first one is followed.
+	 * @param mixed  $status  The courier's reply to the waybill, as saved.
+	 * @param mixed  $log     The courier's tracking rows, as saved, oldest first.
+	 * @param string $state   Automation::STATE_META of the order.
+	 * @param string $place   office, locker or '' (to a door).
+	 * @return array
+	 */
+	public static function build( $courier, $numbers, $status, $log, $state, $place ) {
+		$labels                 = self::labels();
+		$keys                   = array_merge( array( 'created', 'picked_up', 'on_the_way' ), $place ? array( 'at_' . $place ) : array(), array( 'delivered' ) );
+		list( $reached, $back ) = self::walk( $courier, is_array( $log ) ? array_values( $log ) : array() );
+
+		if ( 'delivered' === $state ) {
+			$reached = 4;
+		}
+		// As in Automation::state(): delivered wins over going back.
+		$back = 4 !== $reached && ( $back || 'returned' === $state );
+
+		// Pigeon's statuses and Speedy's office and locker steps are not known, so no steps are guessed:
+		// the waybill and its link, and Delivered only when the courier said so.
+		if ( self::unknown_steps( $courier, $place ) ) {
+			$keys    = 4 === $reached ? array( 'delivered' ) : array();
+			$reached = 4;
+		}
+
+		return array(
+			'courier'      => $courier,
+			'number'       => (string) $numbers[0],
+			'numbers'      => array_map( 'strval', $numbers ),
+			'created'      => self::created( $courier, $status ),
+			'steps'        => array_map(
+				fn( $key ) => array(
+					'key'   => $key,
+					'label' => $labels[ $key ],
+				),
+				$keys
+			),
+			'current'      => 4 === $reached ? count( $keys ) - 1 : ( $place ? $reached : min( $reached, 2 ) ),
+			'back'         => $back,
+			'tracking_url' => Automation::tracking_url( $courier, $numbers[0] ),
+		);
+	}
+
+	/**
+	 * Whether the courier's data cannot tell the steps: Pigeon Express, and Speedy to an office or locker.
+	 *
+	 * @param string $courier Courier slug.
+	 * @param string $place   office, locker or ''.
+	 * @return bool
+	 */
+	public static function unknown_steps( $courier, $place ) {
+		return 'pigeon' === $courier || ( 'speedy' === $courier && '' !== (string) $place );
+	}
+
+	/**
+	 * The furthest step the courier's rows show, on a scale of 0 (created) to 4 (delivered) where 3
+	 * is at the office or locker, and whether the parcel goes back.
+	 *
+	 * @param string $courier Courier slug.
+	 * @param array  $log     Tracking rows, oldest first.
+	 * @return array
+	 */
+	private static function walk( $courier, $log ) {
+		$at   = 0;
+		$back = false;
+
+		foreach ( $log as $i => $row ) {
+			$row = (array) $row;
+
+			if ( 'econt' === $courier ) {
+				$type = (string) ( $row['destinationType'] ?? '' );
+				$back = $back || in_array( $type, self::ECONT_BACK, true );
+				// "office" is the sender's office first, the receiver's once the parcel was on the way.
+				$step = array(
+					'courier'           => 1,
+					'courier_direction' => 2,
+					'office'            => $at >= 2 ? 3 : 1,
+					'client'            => 4,
+				);
+				$at   = max( $at, $step[ $type ] ?? 0 );
+			} elseif ( 'speedy' === $courier ) {
+				$code = (int) ( $row['operationCode'] ?? 0 );
+				$back = $back || 124 === $code;
+				// -14 is delivered; Speedy has no list of the other codes, so the first operation takes the parcel in and the next ones carry it.
+				$at = max( $at, -14 === $code ? 4 : ( 124 === $code ? 0 : ( $i ? 2 : 1 ) ) );
+			} elseif ( 'pigeon' === $courier && 'shipment_registered' !== ( $row['status_code'] ?? '' ) ) {
+				// Pigeon Express publishes no status list: any status after the registration means it has the parcel.
+				$at = max( $at, 1 );
+			}
+		}
+
+		return array( $at, $back );
+	}
+
+	/**
+	 * When the courier made the waybill, in the site's date and time format, or '' when the courier
+	 * does not say (Speedy, BOX NOW).
+	 *
+	 * @param string $courier Courier slug.
+	 * @param mixed  $status  The courier's reply to the waybill.
+	 * @return string
+	 */
+	private static function created( $courier, $status ) {
+		$status = is_array( $status ) ? $status : array();
+		$time   = 'econt' === $courier ? ( $status['label']['createdTime'] ?? '' ) : ( 'pigeon' === $courier ? strtotime( (string) ( $status['data']['created_at'] ?? '' ) ) : '' );
+		// Econt counts in milliseconds.
+		$time = 'econt' === $courier && is_numeric( $time ) ? (int) ( $time / 1000 ) : (int) $time;
+
+		return $time > 0 ? (string) wp_date( wc_date_format() . ' ' . wc_time_format(), $time ) : '';
+	}
+
+	/**
+	 * Where the order is delivered: office, locker or '' (to a door), from the delivery choice saved
+	 * with the order or its delivery line.
+	 *
+	 * @param \WC_Order $order   Order.
+	 * @param string    $courier Courier slug.
+	 * @return string
+	 */
+	public static function place( $order, $courier ) {
+		if ( 'boxnow' === $courier ) {
+			return 'locker';
+		}
+
+		$keys   = self::META[ $courier ] ?? array( '', '', '', '' );
+		$choice = $keys[2] ? $order->get_meta( $keys[2] ) : '';
+
+		foreach ( $choice || ! $keys[3] ? array() : $order->get_items( 'shipping' ) as $line ) {
+			if ( 'nashenski_' . $courier === $line->get_method_id() ) {
+				$choice = $line->get_meta( $keys[3] );
+			}
+		}
+
+		$type = is_array( $choice ) ? (string) ( $choice['type'] ?? '' ) : '';
+
+		return 'office' === $type ? 'office' : ( in_array( $type, array( 'automat', 'locker' ), true ) ? 'locker' : '' );
+	}
+
+	/**
+	 * Waybills::add_box(): remembers the box, so its steps reach the script with the page.
+	 *
+	 * @param string    $courier Courier slug.
+	 * @param \WC_Order $order   Order.
+	 */
+	public static function add_box( $courier, $order ) {
+		if ( ! self::$boxes ) {
+			// After Commerce::load_admin_assets() registered the script; the boxes were added before.
+			add_action( 'admin_enqueue_scripts', array( __CLASS__, 'localize_boxes' ), 20 );
+		}
+
+		self::$boxes[ $courier ] = $order;
+	}
+
+	/**
+	 * The data the shared part of the boxes reads (waybill-box.js): texts, and per courier its
+	 * logo, steps, public tracking page, delivery price and whether a courier can be requested.
+	 */
+	public static function localize_boxes() {
+		$logos = \Nashenski\Checkout\Courier_Logos::get_logos();
+		$boxes = array();
+
+		foreach ( self::$boxes as $courier => $order ) {
+			$steps             = self::steps( $order );
+			$boxes[ $courier ] = array(
+				'logo'     => $logos[ $courier ] ?? '',
+				'shipment' => ( $steps['courier'] ?? '' ) === $courier ? $steps : null,
+				'track'    => Automation::TRACKING[ $courier ] ?? '',
+				'pickup'   => in_array( $courier, Automation::PICKUP, true ),
+				'price'    => self::price( $order, $courier ),
+				'currency' => html_entity_decode( get_woocommerce_currency_symbol( $order->get_currency() ), ENT_QUOTES, 'UTF-8' ),
+			);
+		}
+
+		wp_localize_script(
+			'nashenski-waybill-box',
+			'nashenskiWaybillBoxData',
+			array(
+				'text'  => self::box_texts(),
+				'boxes' => $boxes,
+			)
+		);
+	}
+
+	/**
+	 * The delivery price of the courier's line as plain text: the courier fee when the customer pays
+	 * the courier, else the line with VAT; '' when there is none.
+	 *
+	 * @param \WC_Order $order   Order.
+	 * @param string    $courier Courier slug.
+	 * @return string
+	 */
+	private static function price( $order, $courier ) {
+		foreach ( $order->get_items( 'shipping' ) as $line ) {
+			if ( 'nashenski_' . $courier === $line->get_method_id() ) {
+				$fee    = (float) $line->get_meta( Fee::FEE_META );
+				$amount = $fee > 0 ? $fee : (float) $line->get_total() + (float) $line->get_total_tax();
+
+				return $amount > 0 ? html_entity_decode( wp_strip_all_tags( wc_price( $amount, array( 'currency' => $order->get_currency() ) ) ), ENT_QUOTES, 'UTF-8' ) : '';
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * Texts of the shared part of the boxes.
+	 *
+	 * @return array
+	 */
+	private static function box_texts() {
+		return array(
+			'steps'          => self::labels(),
+			'notCreated'     => __( 'Not created', 'nashenski-commerce' ),
+			'cancelled'      => __( 'Cancelled', 'nashenski-commerce' ),
+			'goingBack'      => __( 'Going back', 'nashenski-commerce' ),
+			'service'        => __( 'Service', 'nashenski-commerce' ),
+			/* translators: %s: delivery price, for example 4,72 € */
+			'price'          => __( 'Delivery price: %s', 'nashenski-commerce' ),
+			/* translators: %s: date and time */
+			'created'        => __( 'Created: %s', 'nashenski-commerce' ),
+			/* translators: %s: number of parcels */
+			'parcels'        => __( 'Parcels: %s', 'nashenski-commerce' ),
+			/* translators: %s: weight in kilograms */
+			'weight'         => __( 'Weight: %s kg', 'nashenski-commerce' ),
+			/* translators: %s: amount with currency */
+			'cod'            => __( 'Amount to collect: %s', 'nashenski-commerce' ),
+			'printLabel'     => __( 'Print label', 'nashenski-commerce' ),
+			'track'          => __( 'Track', 'nashenski-commerce' ),
+			'newTab'         => __( '(opens in a new tab)', 'nashenski-commerce' ),
+			'history'        => __( 'Shipment history', 'nashenski-commerce' ),
+			'requestCourier' => __( 'Request a courier', 'nashenski-commerce' ),
+			'edit'           => __( 'Edit and make a new one', 'nashenski-commerce' ),
+			'back'           => __( 'Back', 'nashenski-commerce' ),
+			'confirmCancel'  => __( 'Cancel this waybill at the courier?', 'nashenski-commerce' ),
+		);
+	}
+
+	/**
+	 * The customer's order page (My Account > View order, order received): a small card with the
+	 * courier, the waybill number, the steps and the public tracking link. WooCommerce shows these
+	 * pages only to the order's own customer.
+	 *
+	 * @param \WC_Order $order Order.
+	 */
+	public static function print_card( $order ) {
+		$tracking = $order instanceof \WC_Order ? self::steps( $order ) : array();
+
+		if ( ! $tracking ) {
+			return;
+		}
+
+		$last  = count( $tracking['steps'] ) - 1;
+		$mood  = $tracking['back'] ? 'back' : ( $last === $tracking['current'] ? 'done' : '' );
+		$state = $tracking['back'] ? __( 'Going back', 'nashenski-commerce' ) : ( $tracking['steps'][ $tracking['current'] ]['label'] ?? '' );
+		$name  = \Nashenski\Core\Lists::couriers()[ $tracking['courier'] ] ?? '';
+
+		echo '<section class="nashenski-tracking"><h2 class="nashenski-tracking__title">' . esc_html__( 'Your parcel', 'nashenski-commerce' ) . '</h2>';
+		echo '<p class="nashenski-tracking__head"><span>' . esc_html( $name ) . '</span>';
+		if ( '' !== $state ) {
+			echo ' <span class="' . esc_attr( 'nashenski-tracking__state' . ( $mood ? ' nashenski-tracking__state--' . $mood : '' ) ) . '">' . esc_html( $state ) . '</span>';
+		}
+		echo '</p>';
+		if ( $tracking['steps'] ) {
+			echo '<ol class="nashenski-tracking__steps">';
+			foreach ( $tracking['steps'] as $at => $step ) {
+				$class = 'nashenski-tracking__step' . ( $at <= $tracking['current'] ? ' nashenski-tracking__step--' . ( $tracking['back'] ? 'back' : 'done' ) : '' );
+				echo '<li class="' . esc_attr( $class ) . '"' . ( $at === $tracking['current'] ? ' aria-current="step"' : '' ) . '>' . esc_html( $step['label'] ) . '</li>';
+			}
+			echo '</ol>';
+		}
+		echo '<ul class="nashenski-tracking__numbers">';
+		foreach ( $tracking['numbers'] as $number ) {
+			$url = Automation::tracking_url( $tracking['courier'], $number );
+			echo '<li><span class="nashenski-tracking__number">' . esc_html( $number ) . '</span>';
+			if ( $url ) {
+				echo ' <a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html__( 'Track your parcel', 'nashenski-commerce' ) . '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'nashenski-commerce' ) . '</span></a>';
+			}
+			echo '</li>';
+		}
+		echo '</ul></section>';
+	}
+
+	/**
+	 * The card's stylesheet, only on the customer's order pages.
+	 */
+	public static function enqueue_card_style() {
+		if ( is_wc_endpoint_url( 'view-order' ) || is_wc_endpoint_url( 'order-received' ) ) {
+			wp_enqueue_style( self::STYLE, nashenski()->base_url() . 'assets/css/tracking.css', array(), \Nashenski\Core\Commerce::RELEASE );
+		}
+	}
+}

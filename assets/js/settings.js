@@ -467,22 +467,6 @@
 		refreshSummaries();
 	}
 
-	// The public price list (and its options) shows only while "Use public prices" is ticked.
-	function syncPublicPrices() {
-		Array.prototype.forEach.call( document.querySelectorAll( 'td.nashenski-price-list' ), function ( cell ) {
-			var box = document.getElementById( 'nashenski_settings_prices_use_public_' + cell.getAttribute( 'data-courier' ) );
-			if ( box ) {
-				cell.closest( 'tr' ).style.display = box.checked ? '' : 'none';
-			}
-		} );
-	}
-	document.addEventListener( 'change', function ( event ) {
-		if ( 0 === ( event.target.id || '' ).indexOf( 'nashenski_settings_prices_use_public_' ) ) {
-			syncPublicPrices();
-		}
-	} );
-	syncPublicPrices();
-
 	/* Public price lists ---------------------------------------------------- */
 
 	var KINDS = [ 'office', 'locker', 'address' ];
@@ -609,7 +593,7 @@
 
 		if ( event.target.closest( '.nashenski-price-list__restore' ) ) {
 			fillPrices( cell, JSON.parse( cell.getAttribute( 'data-defaults' ) ) );
-			showPriceResult( cell, notice( 'info', i18n.restored || 'Built-in prices restored. Save to keep them.' ) );
+			showPriceResult( cell, notice( 'info', i18n.restored || 'Published prices filled in. Save to keep them.' ) );
 		}
 
 		var check = event.target.closest( '.nashenski-price-list__check' );
@@ -656,6 +640,15 @@
 					showPriceResult( cell, changed );
 
 					use.addEventListener( 'click', function () {
+						// The setup wizard has no table: it marks the courier and reads the website again on save.
+						var take = cell.querySelector( '.nashenski-price-list__take' );
+
+						if ( take ) {
+							take.value = 'website';
+							showPriceResult( cell, notice( 'success', i18n.taken || 'These prices are saved when you finish the setup.' ) );
+							return;
+						}
+
 						fillPrices( cell, json.data.list );
 						showPriceResult( cell, notice( 'success', i18n.filled || 'New prices filled in. Check them and save.' ) );
 					} );
@@ -669,6 +662,15 @@
 				} );
 		}
 	} );
+
+	// A wrong number in a closed price list would block the save without showing why: open the list.
+	document.addEventListener( 'invalid', function ( event ) {
+		var details = event.target.closest && event.target.closest( '.nashenski-price-list__details' );
+
+		if ( details ) {
+			details.open = true;
+		}
+	}, true );
 
 	/* Image field (media library) ----------------------------------------- */
 
@@ -767,7 +769,7 @@
 
 	// Shows a result under the export: plain text, or the handler's HTML when isHtml is set. Nothing clears it.
 	function show( form, message, type, isHtml ) {
-		var box = form.querySelector( '.nashenski-export__result' );
+		var box = form.querySelector( '.nashenski-export-box__result' );
 
 		box.textContent = '';
 
@@ -804,7 +806,7 @@
 
 	// The export blocks sit inside WooCommerce's settings form, so they are not forms themselves.
 	document.addEventListener( 'click', function ( event ) {
-		var button = event.target.closest( '.nashenski-export__submit' );
+		var button = event.target.closest( '.nashenski-export-box__submit' );
 
 		if ( ! button ) {
 			return;
@@ -812,7 +814,7 @@
 
 		event.preventDefault();
 
-		var form = button.closest( '.nashenski-export' );
+		var form = button.closest( '.nashenski-export-box' );
 		var spinner = form.querySelector( '.spinner' );
 		var month = form.querySelector( '[data-field="year"]' );
 		var files = form.querySelector( '[data-field="generate_files"]' );
@@ -826,7 +828,7 @@
 		data.append( 'action', form.getAttribute( 'data-action' ) );
 		data.append( 'nonce', form.getAttribute( 'data-nonce' ) );
 		data.append( 'period', month.value );
-		data.append( 'generate_files', files && files.checked ? 'true' : 'false' );
+		data.append( 'make_files', files && files.checked ? 'true' : 'false' );
 
 		button.disabled = true;
 		spinner.classList.add( 'is-active' );
