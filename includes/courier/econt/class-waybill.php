@@ -1236,13 +1236,19 @@ class Waybill {
 	public static function refresh_tracking() {
 		\Nashenski\Courier\Waybill_Box::check_ajax( current_user_can( 'manage_woocommerce' ) );
 
-		$saved = self::fetch_tracking( \Nashenski\Core\Request::label_order() );
+		$order = \Nashenski\Core\Request::label_order();
+		$saved = self::fetch_tracking( $order );
 
 		if ( is_string( $saved ) ) {
 			wp_send_json_error( array( 'message' => $saved ) );
 		}
 
-		wp_send_json_success( array( 'shipmentStatus' => $saved['label'] ) );
+		wp_send_json_success(
+			array(
+				'shipmentStatus' => $saved['label'],
+				'shipment'       => \Nashenski\Courier\Tracking_Steps::box_steps( $order, 'econt', self::label_number( $order ) ),
+			)
+		);
 	}
 
 	/**

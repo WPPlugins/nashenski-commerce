@@ -68,7 +68,17 @@ window.nashenskiWaybillBox = ( function ( $ ) {
 				throw new Error( response.status + ' ' + response.statusText );
 			}
 
-			return response.json();
+			return response.json().then( function ( reply ) {
+				var courier = action.replace( /^nashenski_tracking_refresh_/, '' );
+
+				// "Refresh the status" also answers with the new steps: the steps bar and the header pill follow at once.
+				if ( courier !== action && reply && reply.success && reply.data && reply.data.shipment ) {
+					shared.boxes = shared.boxes || {};
+					shared.boxes[ courier ] = Object.assign( {}, shared.boxes[ courier ], { shipment: reply.data.shipment } );
+				}
+
+				return reply;
+			} );
 		} );
 	}
 

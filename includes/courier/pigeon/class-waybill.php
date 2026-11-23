@@ -791,7 +791,12 @@ class Waybill {
 			wp_send_json_error( array( 'message' => $rows ) );
 		}
 
-		wp_send_json_success( array( 'trackingLog' => $rows ) );
+		wp_send_json_success(
+			array(
+				'trackingLog' => $rows,
+				'shipment'    => \Nashenski\Courier\Tracking_Steps::box_steps( $order, 'pigeon', self::shipment( $order ) ),
+			)
+		);
 	}
 
 	/**

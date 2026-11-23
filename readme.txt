@@ -5,7 +5,7 @@ Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.2
 Requires Plugins: woocommerce
-Stable tag: 0.23.4
+Stable tag: 0.23.5
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -142,5 +142,5 @@ Vendor libraries: LGPL, MIT or Apache-2.0. DejaVu fonts: Bitstream Vera licence.
 
 All versions: CHANGELOG.md (Plugins screen > Changelog).
 
-= 0.23.4 =
-* Fixes: the Waybill column shows where each parcel really is. The hourly courier check runs without a status setting and reads completed orders and Pigeon Express too.
+= 0.23.5 =
+* Fixes: "Refresh the status" in the waybill box moves its steps at once, without a page reload.

@@ -203,6 +203,26 @@ class Tracking_Steps {
 	}
 
 	/**
+	 * The steps a waybill box draws, with its header pill: at page load, and in the reply of "Refresh
+	 * the status", so the steps bar follows the new rows at once.
+	 *
+	 * @param \WC_Order $order   Order.
+	 * @param string    $courier Courier slug, when the caller knows the waybill (a refresh); else it is looked up.
+	 * @param string    $number  Its waybill number.
+	 * @return array Empty when the order has no waybill.
+	 */
+	public static function box_steps( $order, $courier = '', $number = '' ) {
+		$steps = '' === $courier ? self::steps( $order ) : self::for_waybill( $order, $courier, array( $number ) );
+
+		if ( $steps ) {
+			// The header pill says what the orders list says.
+			$steps['pill'] = self::box_pill( $steps );
+		}
+
+		return $steps;
+	}
+
+	/**
 	 * The waybill box's header pill: the same state as the orders list, as a step name. Nothing read
 	 * from the courier yet: no text, so the box hides the pill (it shows the waybill number anyway).
 	 *
@@ -374,11 +394,7 @@ class Tracking_Steps {
 		$boxes = array();
 
 		foreach ( self::$boxes as $courier => $order ) {
-			$steps = self::steps( $order );
-			if ( $steps ) {
-				// The header pill says what the orders list says.
-				$steps['pill'] = self::box_pill( $steps );
-			}
+			$steps             = self::box_steps( $order );
 			$boxes[ $courier ] = array(
 				'logo'     => $logos[ $courier ] ?? '',
 				'shipment' => ( $steps['courier'] ?? '' ) === $courier ? $steps : null,

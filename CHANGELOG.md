@@ -2,6 +2,11 @@
 
 Manual: https://nashenski.com/manual/
 
+## 0.23.5 (2026-11-23)
+
+### Fixes
+- Waybill box on the order screen: "Refresh the status" now moves the steps and the header pill at once. Before, only the shipment history changed, and a delivered parcel still showed "Created" until the page was reloaded.
+
 ## 0.23.4 (2026-11-23)
 
 ### Fixes
