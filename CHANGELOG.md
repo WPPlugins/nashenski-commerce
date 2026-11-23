@@ -2,6 +2,11 @@
 
 Manual: https://nashenski.com/manual/
 
+## 0.23.3 (2026-11-23)
+
+### Fixes
+- Orders list tiles: a completed order with a waybill counts as delivered, not "On the way". Shops that do not follow parcels by courier tracking no longer see old completed parcels, and their cash on delivery total, as still on the way.
+
 ## 0.23.2 (2026-11-21)
 
 ### Fixes

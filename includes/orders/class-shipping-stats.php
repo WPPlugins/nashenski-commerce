@@ -93,7 +93,8 @@ class Shipping_Stats {
 			return 'back';
 		}
 		if ( ! empty( $row['saved'] ) ) {
-			return 'on_way';
+			// A completed order is done: without courier tracking nothing marks it delivered, so it would stay "on the way" for 30 days.
+			return 'wc-completed' === ( $row['status'] ?? '' ) ? 'delivered' : 'on_way';
 		}
 
 		return in_array( $row['status'] ?? '', array( 'wc-processing', 'wc-on-hold' ), true ) ? 'to_make' : '';
