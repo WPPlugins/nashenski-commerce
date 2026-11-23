@@ -1236,12 +1236,29 @@ class Waybill {
 	public static function refresh_tracking() {
 		\Nashenski\Courier\Waybill_Box::check_ajax( current_user_can( 'manage_woocommerce' ) );
 
-		$order  = \Nashenski\Core\Request::label_order();
+		$saved = self::fetch_tracking( \Nashenski\Core\Request::label_order() );
+
+		if ( is_string( $saved ) ) {
+			wp_send_json_error( array( 'message' => $saved ) );
+		}
+
+		wp_send_json_success( array( 'shipmentStatus' => $saved['label'] ) );
+	}
+
+	/**
+	 * Asks Econt where the order's shipment is and saves the answer on the order (only when it
+	 * changed). For the box button and the hourly check.
+	 *
+	 * @param \WC_Order $order Order.
+	 * @param bool      $save  Save the order here; false when the caller saves it once (the hourly check).
+	 * @return array|string The saved data, or why Econt gave none.
+	 */
+	public static function fetch_tracking( $order, $save = true ) {
 		$saved  = $order->get_meta( self::STATUS_META );
 		$number = self::label_number( $order );
 
 		if ( '' === $number ) {
-			wp_send_json_error( array( 'message' => self::text( 'no_label' ) ) );
+			return self::text( 'no_label' );
 		}
 
 		$client = Places::of( 'api' );
@@ -1252,16 +1269,22 @@ class Waybill {
 		$first = is_array( $list ) ? reset( $list ) : null;
 
 		if ( ! is_array( $first ) || empty( $first['status'] ) || ! is_array( $first['status'] ) ) {
-			wp_send_json_error( array( 'message' => self::reason( is_array( $first ) && isset( $first['error'] ) ? $first['error'] : ( is_array( $reply ) && isset( $reply['type'] ) ? $reply : null ), self::text( 'no_status' ) ) ) );
+			return self::reason( is_array( $first ) && isset( $first['error'] ) ? $first['error'] : ( is_array( $reply ) && isset( $reply['type'] ) ? $reply : null ), self::text( 'no_status' ) );
 		}
 
+		$old            = $saved;
+		$saved          = is_array( $saved ) ? $saved : array();
 		$saved['label'] = $first['status'];
 		$saved          = \Nashenski\Courier\Pdf_Proxy::status( 'econt', $saved );
 
-		$order->update_meta_data( self::STATUS_META, $saved );
-		$order->save();
+		if ( $saved !== $old ) {
+			$order->update_meta_data( self::STATUS_META, $saved );
+			if ( $save ) {
+				$order->save();
+			}
+		}
 
-		wp_send_json_success( array( 'shipmentStatus' => $saved['label'] ) );
+		return $saved;
 	}
 
 	/**

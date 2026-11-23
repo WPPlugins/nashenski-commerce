@@ -33,6 +33,9 @@ class Automation {
 	/** Creation time (timestamp) of the last order of the previous hourly batch; the next batch starts there. */
 	const CURSOR_OPTION = 'nashenski_shipments_cursor';
 
+	/** The same for completed orders, read after the open ones (only the waybill pill follows them). */
+	const CURSOR_COMPLETED = 'nashenski_shipments_cursor_completed';
+
 	/** Public tracking pages; the waybill number goes at the end. */
 	const TRACKING = array(
 		'econt'  => 'https://www.econt.com/services/track-shipment/',
@@ -41,8 +44,8 @@ class Automation {
 		'pigeon' => 'https://track.pigeonexpress.com/?tracking_number=',
 	);
 
-	/** Couriers whose shipment status can be read. Pigeon Express does not publish its status values. */
-	const FOLLOWED = array( 'econt', 'speedy', 'boxnow' );
+	/** Couriers whose shipment status can be read. A Pigeon Express parcel going back is not recognised yet (no return code known). */
+	const FOLLOWED = array( 'econt', 'speedy', 'boxnow', 'pigeon' );
 
 	/** Couriers whose API takes a courier request. The others collect with the waybill itself. */
 	const PICKUP = array( 'econt', 'speedy' );
@@ -126,7 +129,7 @@ class Automation {
 				'id'      => 'nashenski_shipping[status_returned]',
 				'type'    => 'select',
 				'title'   => __( 'When the parcel goes back to you', 'nashenski-commerce' ),
-				'desc'    => __( 'Refused by the customer or returned. Orders that are processing or on hold and have an Econt, Speedy or BOX NOW waybill are checked every hour, and each change is noted on the order. Pigeon Express does not publish its statuses yet.', 'nashenski-commerce' ),
+				'desc'    => __( 'Refused by the customer or returned. Waybills of the last 60 days are checked every hour, completed orders too, and a delivery or return is noted on the order. Only orders that are not finished get the new status. A Pigeon Express parcel going back is not recognised yet.', 'nashenski-commerce' ),
 				'options' => $statuses,
 				'default' => '',
 			),
@@ -204,25 +207,27 @@ class Automation {
 	}
 
 	/**
-	 * Order statuses that follow the shipment.
+	 * Whether a courier whose shipments can be read has its login, so the hourly check has work.
 	 */
 	private static function follows_shipments() {
-		return '' !== (string) \Nashenski\Core\Settings::get( 'shipping', 'status_delivered' ) || '' !== (string) \Nashenski\Core\Settings::get( 'shipping', 'status_returned' );
+		return (bool) array_filter( self::FOLLOWED, array( Pickers::class, 'connected' ) );
 	}
 
 	/**
-	 * Hourly check on while a status is chosen, off otherwise (Action Scheduler, part of WooCommerce).
+	 * Hourly check on while a followed courier is connected, off otherwise (Action Scheduler, part of
+	 * WooCommerce). It runs whatever the status settings are: "Do not change" only keeps the status.
 	 */
 	public static function schedule() {
 		if ( ! function_exists( 'as_has_scheduled_action' ) ) {
 			return;
 		}
 
+		$follows   = self::follows_shipments();
 		$scheduled = as_has_scheduled_action( self::CHECK, array(), self::AS_GROUP );
 
-		if ( self::follows_shipments() && ! $scheduled ) {
+		if ( $follows && ! $scheduled ) {
 			as_schedule_recurring_action( time() + 5 * MINUTE_IN_SECONDS, HOUR_IN_SECONDS, self::CHECK, array(), self::AS_GROUP );
-		} elseif ( ! self::follows_shipments() && $scheduled ) {
+		} elseif ( ! $follows && $scheduled ) {
 			as_unschedule_all_actions( self::CHECK, array(), self::AS_GROUP );
 		}
 	}
@@ -245,14 +250,35 @@ class Automation {
 		}
 
 		$limit = min( $limit, self::PAGE );
+		// Each order is one courier call (up to 60 s when the courier is slow), so a run stops after this many seconds and the next one goes on from there.
+		$deadline = microtime( true ) + (float) apply_filters( 'nashenski_tracking_check_seconds', 20 );
 
-		// Each run reads the open orders from the creation second the last run reached, oldest first, skipping the IDs already read in that second:
+		// Open orders first, so their status follows the parcel within the hour; completed orders (for the
+		// waybill pill only) get what is left of the run, with their own cursor.
+		$read = self::check_page( array( 'processing', 'on-hold' ), self::CURSOR_OPTION, $limit, $deadline );
+
+		if ( $read < $limit && microtime( true ) <= $deadline ) {
+			self::check_page( array( 'completed' ), self::CURSOR_COMPLETED, $limit - $read, $deadline );
+		}
+	}
+
+	/**
+	 * Check the shipments of the next page of orders in these statuses and move their cursor on.
+	 *
+	 * @param string[] $statuses Order statuses, without wc-.
+	 * @param string   $option   Option that keeps the cursor of this list.
+	 * @param int      $limit    Most orders to read (1 to PAGE).
+	 * @param float    $deadline microtime() after which no further order is read.
+	 * @return int The orders read.
+	 */
+	private static function check_page( $statuses, $option, $limit, $deadline ) {
+		// Each run reads the orders from the creation second the last run reached, oldest first, skipping the IDs already read in that second:
 		// an unchanged order is never saved just to move it back, an order that leaves the list cannot make another one be skipped,
 		// and more orders in one second than the limit are still all reached.
 		$start  = time() - 60 * DAY_IN_SECONDS;
 		$from   = $start;
 		$seen   = array();
-		$cursor = $limit > 0 ? get_option( self::CURSOR_OPTION ) : false;
+		$cursor = $limit > 0 ? get_option( $option ) : false;
 
 		// A missing, corrupt, older-than-the-window or future cursor means the window start with no IDs.
 		if ( is_array( $cursor ) && isset( $cursor['from'], $cursor['ids'] ) && is_int( $cursor['from'] ) && is_array( $cursor['ids'] ) && $cursor['from'] >= $start && $cursor['from'] <= time() ) {
@@ -263,7 +289,7 @@ class Automation {
 		// One page of order IDs, never more. The orders already read in the cursor's second come back again (they are the first ones of the window)
 		// and are dropped after the query: no exclude list goes into it. The orders themselves are loaded one by one below.
 		$args   = array(
-			'status'       => array( 'processing', 'on-hold' ),
+			'status'       => $statuses,
 			'limit'        => self::PAGE,
 			'return'       => 'ids',
 			'date_created' => '>=' . $from,
@@ -325,9 +351,6 @@ class Automation {
 		$short  = count( $unread ) < $limit && count( $found ) < self::PAGE;
 		$unread = array_slice( $unread, 0, $limit );
 		$dates  = array();
-		// Each order is one courier call (up to 60 s when the courier is slow), so a run stops after this many seconds and the next one goes on from there.
-		$budget = (float) apply_filters( 'nashenski_tracking_check_seconds', 20 );
-		$began  = microtime( true );
 
 		foreach ( $unread as $id ) {
 			$order        = wc_get_order( $id );
@@ -338,12 +361,12 @@ class Automation {
 				continue;
 			}
 
-			// check_order() saves an order only when its shipment changed (delivered or returned); the others are left alone.
+			// check_order() saves an order only when its shipment changed (new tracking rows, delivered or returned); the others are left alone.
 			// A change-only save writes the order's meta and its new status, never a stale copy of the rest of the row.
 			self::check_order( $order );
 			$dates[ $id ] = $order->get_date_created() ? $order->get_date_created()->getTimestamp() : $from;
 
-			if ( microtime( true ) - $began > $budget ) {
+			if ( microtime( true ) > $deadline ) {
 				break;
 			}
 		}
@@ -373,8 +396,10 @@ class Automation {
 				);
 			}
 
-			update_option( self::CURSOR_OPTION, $next, false );
+			update_option( $option, $next, false );
 		}
+
+		return count( $dates );
 	}
 
 	/**
@@ -391,12 +416,20 @@ class Automation {
 		}
 
 		if ( ! in_array( $courier, self::FOLLOWED, true ) || ! Pickers::connected( $courier ) ) {
-			return __( 'The shipment status can only be read for Econt, Speedy and BOX NOW, with their login.', 'nashenski-commerce' );
+			return __( 'The shipment status can only be read with the courier\'s login.', 'nashenski-commerce' );
 		}
 
-		$state = self::state( $courier, $numbers[0] );
+		// The courier's tracking meta before the call: new rows are saved once, with the state when it changed too.
+		$keys   = array_filter( array_slice( Tracking_Steps::META[ $courier ] ?? array(), 0, 2 ) );
+		$before = array_map( array( $order, 'get_meta' ), $keys );
+		$state  = self::state( $order, $courier, $numbers[0], false );
 
-		if ( '' === $state || $order->get_meta( self::STATE_META ) === $state ) {
+		// Still on its way, an error from the courier, or a state already noted.
+		if ( ! in_array( $state, array( 'delivered', 'returned' ), true ) || $order->get_meta( self::STATE_META ) === $state ) {
+			if ( array_map( array( $order, 'get_meta' ), $keys ) !== $before ) {
+				$order->save();
+			}
+
 			return $state;
 		}
 
@@ -406,9 +439,15 @@ class Automation {
 			? sprintf( __( 'The courier delivered parcel %s.', 'nashenski-commerce' ), $numbers[0] )
 			/* translators: %s: waybill number */
 			: sprintf( __( 'Parcel %s is going back to you (refused or returned).', 'nashenski-commerce' ), $numbers[0] );
-		$status = (string) \Nashenski\Core\Settings::get( 'shipping', 'status_' . $state );
+		$statuses = array(
+			'delivered' => (string) \Nashenski\Core\Settings::get( 'shipping', 'status_delivered' ),
+			'returned'  => (string) \Nashenski\Core\Settings::get( 'shipping', 'status_returned' ),
+		);
+		$status   = $statuses[ $state ];
+		// A finished order keeps its status: a completed order going back may need a refund, and that is the owner's call.
+		$final = in_array( $order->get_status(), array( 'completed', 'cancelled', 'refunded', 'failed' ), true );
 
-		if ( '' !== $status && 'wc-' . $order->get_status() !== $status ) {
+		if ( '' !== $status && ! $final && 'wc-' . $order->get_status() !== $status ) {
 			$order->update_status( preg_replace( '/^wc-/', '', $status ), $note );
 		} else {
 			$order->add_order_note( $note );
@@ -419,31 +458,34 @@ class Automation {
 	}
 
 	/**
-	 * 'delivered', 'returned' or '' from the courier's own tracking.
+	 * 'delivered', 'returned', '' (on its way) or the courier's error. Econt, Speedy and Pigeon
+	 * Express save their tracking rows on the order (the same call as the box's "Refresh the status"),
+	 * which Tracking_Steps reads, so the pill, the box and this check never disagree.
 	 *
-	 * @param mixed $courier Courier.
-	 * @param mixed $number Number.
+	 * @param \WC_Order $order   Order.
+	 * @param string    $courier Courier slug.
+	 * @param string    $number  Waybill or parcel number.
+	 * @param bool      $save    Let the courier class save new rows; false when the caller saves once.
+	 * @return string
 	 */
-	public static function state( $courier, $number ) {
-		$c = nashenski()->services();
+	public static function state( $order, $courier, $number, $save = true ) {
+		$fetch = array(
+			'econt'  => array( \Nashenski\Courier\Econt\Waybill::class, 'fetch_tracking' ),
+			'speedy' => array( \Nashenski\Courier\Speedy\Waybill::class, 'fetch_tracking' ),
+			'pigeon' => array( \Nashenski\Courier\Pigeon\Waybill::class, 'fetch_tracking' ),
+		);
 
-		switch ( $courier ) {
-			case 'econt':
-				$response = $c->get( Registry::ECONT_API )->send_request( $c->get( Registry::ECONT_API )::PATH_TRACKING, array( 'shipmentNumbers' => array( $number ) ) );
-				$events   = wp_list_pluck( $response['shipmentStatuses'][0]['status']['trackingEvents'] ?? array(), 'destinationType' );
+		if ( isset( $fetch[ $courier ] ) ) {
+			$saved = call_user_func( $fetch[ $courier ], $order, $save );
 
-				return self::first_match( $events, array( 'client' ), array( 'return', 'is_returning_to_sender', 'returned_to_sender' ) );
-			case 'speedy':
-				$response = $c->get( Registry::SPEEDY_API )->send_request( $c->get( Registry::SPEEDY_API )::PATH_TRACKING, array( 'parcels' => array( array( 'id' => $number ) ) ) );
-				$codes    = array_map( 'intval', wp_list_pluck( $response['parcels'][0]['operations'] ?? array(), 'operationCode' ) );
+			return is_string( $saved ) ? $saved : Tracking_Steps::state( Tracking_Steps::for_waybill( $order, $courier, array( $number ) ) );
+		}
 
-				// Speedy's final codes: -14 delivered, 124 delivered back to the sender (125 to 129 are
-				// destroyed, theft, cancelled, closed: not "back to you").
-				return self::first_match( $codes, array( -14 ), array( 124 ) );
-			case 'boxnow':
-				$response = $c->get( Registry::BOXNOW_API )->send_request( '/api/v1/parcels', array( 'parcelId' => $number ), 'GET' );
+		if ( 'boxnow' === $courier ) {
+			$c        = nashenski()->services();
+			$response = $c->get( Registry::BOXNOW_API )->send_request( '/api/v1/parcels', array( 'parcelId' => $number ), 'GET' );
 
-				return self::first_match( array( $response['data'][0]['state'] ?? '' ), array( 'delivered' ), array( 'returned', 'expired-return' ) );
+			return self::first_match( array( $response['data'][0]['state'] ?? '' ), array( 'delivered' ), array( 'returned', 'expired-return' ) );
 		}
 
 		return '';

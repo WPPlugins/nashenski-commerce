@@ -5,7 +5,7 @@ Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.2
 Requires Plugins: woocommerce
-Stable tag: 0.23.3
+Stable tag: 0.23.4
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -142,5 +142,5 @@ Vendor libraries: LGPL, MIT or Apache-2.0. DejaVu fonts: Bitstream Vera licence.
 
 All versions: CHANGELOG.md (Plugins screen > Changelog).
 
-= 0.23.3 =
-* Fixes: in the orders list, a completed order with a waybill counts as delivered, not "On the way".
+= 0.23.4 =
+* Fixes: the Waybill column shows where each parcel really is. The hourly courier check runs without a status setting and reads completed orders and Pigeon Express too.

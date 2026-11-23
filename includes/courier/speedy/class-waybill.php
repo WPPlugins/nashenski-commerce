@@ -1162,11 +1162,34 @@ class Waybill {
 	public static function refresh_tracking() {
 		\Nashenski\Courier\Waybill_Box::check_ajax( current_user_can( 'manage_woocommerce' ) );
 
-		$order  = \Nashenski\Core\Request::label_order();
+		$order = \Nashenski\Core\Request::label_order();
+
+		if ( '' === self::shipment( $order ) ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid parcel number.', 'nashenski-commerce' ) ), 400 );
+		}
+
+		$rows = self::fetch_tracking( $order );
+
+		if ( is_string( $rows ) ) {
+			wp_send_json_error( array( 'message' => $rows ) );
+		}
+
+		wp_send_json_success( array( 'trackingLog' => $rows ) );
+	}
+
+	/**
+	 * Asks Speedy where the order's shipment is and saves the rows on the order (only when they
+	 * changed). For the box button and the hourly check.
+	 *
+	 * @param \WC_Order $order Order.
+	 * @param bool      $save  Save the order here; false when the caller saves it once (the hourly check).
+	 * @return array|string The tracking rows, or why Speedy gave none.
+	 */
+	public static function fetch_tracking( $order, $save = true ) {
 		$number = self::shipment( $order );
 
 		if ( '' === $number ) {
-			wp_send_json_error( array( 'message' => __( 'Invalid parcel number.', 'nashenski-commerce' ) ), 400 );
+			return __( 'Invalid parcel number.', 'nashenski-commerce' );
 		}
 
 		$client = Places::of( 'api' );
@@ -1174,13 +1197,17 @@ class Waybill {
 		$rows   = is_array( $reply ) ? ( $reply['parcels'][0]['operations'] ?? null ) : null;
 
 		if ( ! is_array( $rows ) ) {
-			wp_send_json_error( array( 'message' => self::refusal( $reply ) ) );
+			return self::refusal( $reply );
 		}
 
-		$order->update_meta_data( '_nashenski_tracking_log_speedy', $rows );
-		$order->save();
+		if ( $order->get_meta( '_nashenski_tracking_log_speedy' ) !== $rows ) {
+			$order->update_meta_data( '_nashenski_tracking_log_speedy', $rows );
+			if ( $save ) {
+				$order->save();
+			}
+		}
 
-		wp_send_json_success( array( 'trackingLog' => $rows ) );
+		return $rows;
 	}
 
 	/**

@@ -2,6 +2,15 @@
 
 Manual: https://nashenski.com/manual/
 
+## 0.23.4 (2026-11-23)
+
+### Fixes
+- Orders list, Waybill column: the pill shows where the parcel really is (created, picked up, on the way, at the office or locker, delivered, going back), from the same courier data as the waybill box on the order, whose header pill now says the same. Until the courier was asked, the list shows only the waybill number. Before, every waybill without a delivery or a return showed "On the way", even long after delivery.
+- The hourly courier check runs whenever Econt, Speedy, BOX NOW or Pigeon Express has its login, not only when a status is chosen for delivered or returned parcels. "Do not change" now only keeps the order status.
+- The check reads completed orders of the last 60 days too, after the open ones, so open orders still get their new status within the hour. A completed, cancelled, refunded or failed order never gets a new status from it; a delivery or a return is noted on the order.
+- Pigeon Express parcels are followed with all their steps: picked up, on the way, ready at the office or locker, and delivered when the receiver takes the parcel. The waybill box and the customer's order page show the steps too. A Pigeon Express parcel going back is not recognised yet.
+- "Refresh the status" in the waybill box and the hourly check send the same request, and the order is saved only when the courier's answer changed, once per check.
+
 ## 0.23.3 (2026-11-23)
 
 ### Fixes

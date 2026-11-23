@@ -22,7 +22,7 @@ class Tracking_Steps {
 	const STYLE = 'nashenski-tracking';
 
 	/**
-	 * Econt event types of a parcel going back to the sender (as in Automation::state()).
+	 * Econt event types of a parcel going back to the sender.
 	 */
 	const ECONT_BACK = array( 'return', 'is_returning_to_sender', 'returned_to_sender' );
 
@@ -75,6 +75,20 @@ class Tracking_Steps {
 
 		list( $courier, $numbers ) = Automation::waybill( $order );
 
+		return self::for_waybill( $order, $courier, $numbers );
+	}
+
+	/**
+	 * The steps of a waybill already looked up (the orders list has it), or an empty array.
+	 *
+	 * @param \WC_Order $order   Order.
+	 * @param string    $courier Courier slug.
+	 * @param array     $numbers Waybill or parcel numbers.
+	 * @return array
+	 */
+	public static function for_waybill( $order, $courier, $numbers ) {
+		$numbers = array_values( array_filter( array_map( 'strval', (array) $numbers ), 'strlen' ) );
+
 		if ( ! $numbers || ! isset( self::META[ $courier ] ) ) {
 			return array();
 		}
@@ -107,10 +121,11 @@ class Tracking_Steps {
 		if ( 'delivered' === $state ) {
 			$reached = 4;
 		}
-		// As in Automation::state(): delivered wins over going back.
+		// Delivered wins over going back.
 		$back = 4 !== $reached && ( $back || 'returned' === $state );
+		$raw  = $reached;
 
-		// Pigeon's statuses and Speedy's office and locker steps are not known, so no steps are guessed:
+		// Speedy's office and locker steps are not known, so no steps are guessed:
 		// the waybill and its link, and Delivered only when the courier said so.
 		if ( self::unknown_steps( $courier, $place ) ) {
 			$keys    = 4 === $reached ? array( 'delivered' ) : array();
@@ -132,18 +147,114 @@ class Tracking_Steps {
 			'current'      => 4 === $reached ? count( $keys ) - 1 : ( $place ? $reached : min( $reached, 2 ) ),
 			'back'         => $back,
 			'tracking_url' => Automation::tracking_url( $courier, $numbers[0] ),
+			// For the orders list pill: the furthest step on the 0 to 4 scale, where the parcel goes,
+			// and whether the courier was ever asked (tracking rows saved, or the hourly check's state).
+			'reached'      => $raw,
+			'place'        => $place,
+			'read'         => ( is_array( $log ) && $log ) || '' !== (string) $state,
 		);
 	}
 
 	/**
-	 * Whether the courier's data cannot tell the steps: Pigeon Express, and Speedy to an office or locker.
+	 * 'delivered', 'returned' or '' (still on its way, or not known) from steps() or build().
+	 *
+	 * @param array $tracking Steps of a waybill.
+	 * @return string
+	 */
+	public static function state( $tracking ) {
+		if ( 4 === ( $tracking['reached'] ?? 0 ) ) {
+			return 'delivered';
+		}
+
+		return empty( $tracking['back'] ) ? '' : 'returned';
+	}
+
+	/**
+	 * The orders list pill: array( mood, text ). Mood is done, bad, busy or idle (the plain pill
+	 * colours: created, or the courier not asked yet, when the pill shows only the waybill number,
+	 * never a guessed state).
+	 *
+	 * @param array  $tracking Steps of a waybill (steps() or build()).
+	 * @param string $name     Courier name.
+	 * @return array
+	 */
+	public static function pill( $tracking, $name ) {
+		list( $mood, $key ) = self::pill_key( $tracking );
+		$texts              = array(
+			/* translators: %s: courier name */
+			'back'       => __( '%s, going back', 'nashenski-commerce' ),
+			/* translators: %s: courier name */
+			'delivered'  => __( '%s, delivered', 'nashenski-commerce' ),
+			/* translators: 1: courier name, 2: waybill number */
+			''           => __( '%1$s: %2$s', 'nashenski-commerce' ),
+			/* translators: %s: courier name */
+			'created'    => __( '%s, created', 'nashenski-commerce' ),
+			/* translators: %s: courier name */
+			'picked_up'  => __( '%s, picked up', 'nashenski-commerce' ),
+			/* translators: %s: courier name */
+			'on_the_way' => __( '%s, on the way', 'nashenski-commerce' ),
+			/* translators: %s: courier name */
+			'at_office'  => __( '%s, at the office', 'nashenski-commerce' ),
+			/* translators: %s: courier name */
+			'at_locker'  => __( '%s, at the locker', 'nashenski-commerce' ),
+		);
+
+		return array( $mood, sprintf( $texts[ $key ], $name, $tracking['number'] ?? '' ) );
+	}
+
+	/**
+	 * The waybill box's header pill: the same state as the orders list, as a step name. Nothing read
+	 * from the courier yet: no text, so the box hides the pill (it shows the waybill number anyway).
+	 *
+	 * @param array $tracking Steps of a waybill.
+	 * @return array array( mood, text ).
+	 */
+	public static function box_pill( $tracking ) {
+		list( $mood, $key ) = self::pill_key( $tracking );
+		$labels             = self::labels() + array(
+			'back' => __( 'Going back', 'nashenski-commerce' ),
+			''     => '',
+		);
+
+		return array( $mood, $labels[ $key ] );
+	}
+
+	/**
+	 * Mood and state of the pills: back, delivered, '' (not read yet) or a step key.
+	 *
+	 * @param array $tracking Steps of a waybill.
+	 * @return array array( mood, key ).
+	 */
+	private static function pill_key( $tracking ) {
+		if ( ! empty( $tracking['back'] ) ) {
+			return array( 'bad', 'back' );
+		}
+
+		if ( 'delivered' === self::state( $tracking ) ) {
+			return array( 'done', 'delivered' );
+		}
+
+		if ( empty( $tracking['read'] ) ) {
+			return array( 'idle', '' );
+		}
+
+		$place = (string) ( $tracking['place'] ?? '' );
+		// Step 3 is the receiver's office or locker; on a delivery to a door the parcel is still on the way.
+		$order = array( 'created', 'picked_up', 'on_the_way', in_array( $place, array( 'office', 'locker' ), true ) ? 'at_' . $place : 'on_the_way' );
+		$key   = $order[ max( 0, min( 3, (int) ( $tracking['reached'] ?? 0 ) ) ) ];
+
+		return array( 'created' === $key ? 'idle' : 'busy', $key );
+	}
+
+	/**
+	 * Whether the courier's data cannot tell the steps: Speedy to an office or locker.
 	 *
 	 * @param string $courier Courier slug.
 	 * @param string $place   office, locker or ''.
 	 * @return bool
 	 */
 	public static function unknown_steps( $courier, $place ) {
-		return 'pigeon' === $courier || ( 'speedy' === $courier && '' !== (string) $place );
+		return 'speedy' === $courier && '' !== (string) $place;
 	}
 
 	/**
@@ -177,9 +288,18 @@ class Tracking_Steps {
 				$back = $back || 124 === $code;
 				// -14 is delivered; Speedy has no list of the other codes, so the first operation takes the parcel in and the next ones carry it.
 				$at = max( $at, -14 === $code ? 4 : ( 124 === $code ? 0 : ( $i ? 2 : 1 ) ) );
-			} elseif ( 'pigeon' === $courier && 'shipment_registered' !== ( $row['status_code'] ?? '' ) ) {
-				// Pigeon Express publishes no status list: any status after the registration means it has the parcel.
-				$at = max( $at, 1 );
+			} elseif ( 'pigeon' === $courier ) {
+				// Pigeon Express's codes as its tracking sends them (read from delivered parcels, 2026-11-23). Any other code
+				// after the registration still means it has the parcel. No return code is known yet, so nothing marks one.
+				$code = (string) ( $row['status_code'] ?? '' );
+				$step = array(
+					'shipment_registered'             => 0,
+					'shipment_accepted_by_courier'    => 1,
+					'shipment_in_delivery'            => 2,
+					'shipment_delivered_to_office'    => 3,
+					'shipment_delivered_to_recipient' => 4,
+				);
+				$at   = max( $at, $step[ $code ] ?? 1 );
 			}
 		}
 
@@ -254,7 +374,11 @@ class Tracking_Steps {
 		$boxes = array();
 
 		foreach ( self::$boxes as $courier => $order ) {
-			$steps             = self::steps( $order );
+			$steps = self::steps( $order );
+			if ( $steps ) {
+				// The header pill says what the orders list says.
+				$steps['pill'] = self::box_pill( $steps );
+			}
 			$boxes[ $courier ] = array(
 				'logo'     => $logos[ $courier ] ?? '',
 				'shipment' => ( $steps['courier'] ?? '' ) === $courier ? $steps : null,

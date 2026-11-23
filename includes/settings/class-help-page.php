@@ -185,7 +185,7 @@ class Help_Page {
 				esc_html__( 'Speedy: the city and region of a waybill come from the order\'s address. In the street box, type in Bulgarian or Latin letters; the list shows Speedy\'s streets and quarters for that city.', 'nashenski-commerce' ),
 				esc_html__( 'Turn on "Create the waybill when the order is placed" on a courier page to get the waybill as soon as an order comes in.', 'nashenski-commerce' ),
 				/* translators: %s: link to the Overview section */
-				sprintf( esc_html__( 'In %s > Waybills and order statuses: put the order number on the waybill, and choose the status orders get when the parcel is delivered or goes back to you. Open orders are checked every hour.', 'nashenski-commerce' ), $overview ),
+				sprintf( esc_html__( 'In %s > Waybills and order statuses: put the order number on the waybill, and choose the status orders get when the parcel is delivered or goes back to you. Parcels of the last 60 days are checked every hour, and the orders list shows where each one is.', 'nashenski-commerce' ), $overview ),
 				esc_html__( 'Customers see "Track your parcel" with the waybill number on their order page, and get it in the order emails.', 'nashenski-commerce' ),
 			),
 			__( 'Quick order', 'nashenski-commerce' )     => array(

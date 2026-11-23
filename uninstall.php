@@ -476,6 +476,7 @@ foreach ( $nashenski_sites as $nashenski_site ) {
 	// The state of screens and notices, and the flag of the dropped table. No record depends on them.
 	foreach ( array(
 		'nashenski_shipments_cursor',
+		'nashenski_shipments_cursor_completed',
 		'nashenski_carts_db_version',
 		'nashenski_price_updates',
 		'nashenski_price_updates_seen',

@@ -361,8 +361,8 @@ window.nashenskiWaybillBox = ( function ( $ ) {
 	function tracking( courier, number, place ) {
 		var saved = data( courier ).shipment;
 		var names = text( 'steps' ) || {};
-		// As Tracking_Steps::unknown_steps(): no guessed steps for Pigeon, or Speedy to an office or locker.
-		var unknown = 'pigeon' === courier || ( 'speedy' === courier && place );
+		// As Tracking_Steps::unknown_steps(): no guessed steps for Speedy to an office or locker.
+		var unknown = 'speedy' === courier && place;
 		var keys = unknown ? [] : [ 'created', 'picked_up', 'on_the_way' ].concat( place ? [ 'at_' + place ] : [], [ 'delivered' ] );
 
 		if ( saved && saved.number === String( number ) ) {
@@ -382,6 +382,11 @@ window.nashenskiWaybillBox = ( function ( $ ) {
 	// The header pill of a waybill: going back, delivered, or the step it is at.
 	function pillOf( trail ) {
 		var step = trail.steps[ trail.current ] || {};
+
+		// A saved waybill: the server's pill, the same state as the orders list.
+		if ( trail.pill ) {
+			return trail.pill;
+		}
 
 		if ( trail.back ) {
 			return [ 'bad', text( 'goingBack' ) ];
