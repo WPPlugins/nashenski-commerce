@@ -34,6 +34,9 @@ class Document_Actions {
 			foreach ( array( 'woocommerce_order_status_processing', 'woocommerce_order_status_completed', 'woocommerce_payment_complete', 'woocommerce_order_status_changed' ) as $paid_hook ) {
 				add_action( $paid_hook, array( \Nashenski\Documents\Order_Files::class, 'generate_invoice_when_paid' ), 100 );
 			}
+
+			// A card payment completes after checkout: the documents made then get its transaction id.
+			add_action( 'woocommerce_payment_complete', array( \Nashenski\Documents\Order_Files::class, 'refresh_when_paid' ), 110 );
 		} elseif ( 'order_completed' === $trigger ) {
 			// Before WooCommerce builds the completed email, so it carries the files.
 			add_action( 'woocommerce_order_status_completed_notification', array( \Nashenski\Documents\Order_Files::class, 'make_documents' ), 5 );

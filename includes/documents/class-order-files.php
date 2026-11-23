@@ -126,6 +126,43 @@ class Order_Files {
 	}
 
 	/**
+	 * Card gateways set the transaction id after checkout, so the sale document made then has none
+	 * in its text and QR code. Once the payment is complete with an id, that document and an invoice
+	 * made with it are made again under the same numbers.
+	 *
+	 * @param int $order_id Order id.
+	 */
+	public static function refresh_when_paid( $order_id ) {
+		self::guarded(
+			$order_id,
+			'Documents for order #%1$s were not updated after the payment: %2$s',
+			function ( $order ) use ( $order_id ) {
+				if ( ! $order || '' === (string) $order->get_transaction_id() || ! $order->get_meta( Receipt::FILE_META ) ) {
+					return;
+				}
+
+				if ( self::paused( $order ) || self::waits( 'refresh_when_paid', array( $order_id ) ) ) {
+					return;
+				}
+
+				self::make( Receipt::class, $order );
+
+				// Only files that exist: the copy is not mailed to the accountant a second time.
+				$invoice_files = array(
+					Tax_Invoice::FILE_META         => false,
+					'_nashenski_invoice_copy_file' => true,
+				);
+
+				foreach ( $invoice_files as $meta => $copy ) {
+					if ( $order->get_meta( $meta ) ) {
+						self::make( Tax_Invoice::class, $order, $copy );
+					}
+				}
+			}
+		);
+	}
+
+	/**
 	 * The proforma of a bank transfer order at checkout.
 	 *
 	 * @param int $order_id Order id.
@@ -267,14 +304,14 @@ class Order_Files {
 	/**
 	 * Runs a document step that waited for the data update (the Storage::WAIT_HOOK job).
 	 *
-	 * @param string $step     make_documents, generate_invoice_when_paid or make_refund_documents.
+	 * @param string $step     make_documents, generate_invoice_when_paid, refresh_when_paid or make_refund_documents.
 	 * @param int    $id       Order id, or refund id.
 	 * @param int    $order_id Order id of the refund.
 	 */
 	public static function after_update( $step, $id, $order_id = 0 ) {
 		if ( 'make_refund_documents' === $step ) {
 			self::make_refund_documents( (int) $id, (int) $order_id );
-		} elseif ( in_array( $step, array( 'make_documents', 'generate_invoice_when_paid' ), true ) ) {
+		} elseif ( in_array( $step, array( 'make_documents', 'generate_invoice_when_paid', 'refresh_when_paid' ), true ) ) {
 			self::$step( (int) $id );
 		}
 		// The step has run; one that waited again keeps its option (waits()).

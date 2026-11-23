@@ -185,6 +185,7 @@ class Audit_File {
 
 		$this->each_order(
 			array(
+				'type'         => 'shop_order_refund',
 				'date_created' => $range,
 				'status'       => apply_filters( 'nashenski_export_nra_refund_statuses', array( 'wc-completed', 'wc-refunded' ) ),
 			),

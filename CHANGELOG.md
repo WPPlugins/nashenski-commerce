@@ -2,6 +2,12 @@
 
 Manual: https://nashenski.com/manual/
 
+## 0.23.2 (2026-11-21)
+
+### Fixes
+- Card payments: the sales document made at checkout had no payment ID in its text and QR code, because the card gateway completes the payment after the order is placed. When the payment completes with a transaction ID, the sales document, and the invoice when it exists, are made again under the same numbers. The separate invoice copy is not emailed to the accountant a second time.
+- NRA audit file: the refunds query asks for refunds only. The file is unchanged; a month with many orders is read faster.
+
 ## 0.23.1 (2026-11-21)
 
 ### Changes

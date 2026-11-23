@@ -5,7 +5,7 @@ Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.2
 Requires Plugins: woocommerce
-Stable tag: 0.23.1
+Stable tag: 0.23.2
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -142,5 +142,5 @@ Vendor libraries: LGPL, MIT or Apache-2.0. DejaVu fonts: Bitstream Vera licence.
 
 All versions: CHANGELOG.md (Plugins screen > Changelog).
 
-= 0.23.1 =
-* Rebuilt from scratch: license.txt is the plain GPLv3 text. The import lists Bulgarisation for WooCommerce under its name alone.
+= 0.23.2 =
+* Fixes: card orders get the payment ID on the sales document and its QR code. The NRA file reads only refunds for its refund rows.
