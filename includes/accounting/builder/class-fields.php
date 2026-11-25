@@ -289,6 +289,11 @@ class Fields {
 			return $record->get_meta( '_nashenski_invoice_number' );
 		}
 
+		// Shared numbering: the credit note carries the refund's number (as Delta_File::number()).
+		if ( 'credit_note' === $kind && $record->get_meta( '_nashenski_refund_number' ) ) {
+			return $record->get_meta( '_nashenski_refund_number' );
+		}
+
 		return $record->get_meta( '_nashenski_receipt_number' );
 	}
 

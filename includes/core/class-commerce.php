@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Commerce {
 
-	const RELEASE = '0.23.5';
+	const RELEASE = '0.23.6';
 
 	/**
 	 * WP-Cron job of the 0.21.8 step that reads the order lines.
@@ -335,6 +335,10 @@ class Commerce {
 		$cvc         = $wpdb->esc_like( 'nashenski_settings_' ) . '%cvc%'; // Its 0.21 settings only: the import writes nashenski_courier_cvc and nashenski_state_account_cvc.
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name = %s', $wpdb->options, $dual_prices, 'nashenski_settings_apis_enable_multi_currency' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one-time clean-up of retired options.
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s', $wpdb->options, $cvc ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one-time clean-up of retired options.
+		// 0.23.0 to 0.23.5 saved four suggested settings as options named after their form ids; the real values live in nashenski_checkout.
+		foreach ( array( 'countries', 'courier_logos', 'latin_addresses', 'field_postcode' ) as $key ) {
+			delete_option( \Nashenski\Core\Settings::field_id( 'checkout', $key ) );
+		}
 		// The cache folder before 0.21.7, shared by every site of a network.
 		$files = Cache_Files::filesystem();
 		$files->rmdir( $files->wp_content_dir() . 'cache/nashenski', true );

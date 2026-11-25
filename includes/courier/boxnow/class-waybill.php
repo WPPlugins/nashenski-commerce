@@ -432,12 +432,40 @@ class Waybill {
 	 * Makes the label of an order from its own data (checkout, orders list, automation).
 	 *
 	 * @param int|string $order_id Order id.
-	 * @return array|null Label and reply, or a message; null without an order.
+	 * @return array|null Label and reply, or a message; null without an order, a BOX NOW line or a locker.
 	 */
 	public static function create_waybill( $order_id = '' ) {
-		$order = $order_id ? wc_get_order( $order_id ) : false;
+		$order  = $order_id ? wc_get_order( $order_id ) : false;
+		$choice = $order && self::line( $order ) ? self::locker_choice( $order ) : null;
 
-		return $order ? self::submit_waybill( self::waybill_payload( $order->get_id() ), $order ) : null;
+		// The checkout calls every courier that makes labels, whatever the order ships with.
+		if ( empty( $choice['selectedApm'] ) ) {
+			return null;
+		}
+
+		$label = self::waybill_payload( $order->get_id() );
+		$sent  = $order->get_meta( '_nashenski_waybill_boxnow' );
+
+		// A checkout run again (a declined card, then cash on delivery or another locker): submit_waybill() refuses a second label, so the staff hear of the old one.
+		if ( self::parcels( $order->get_meta( '_nashenski_tracking_boxnow' ) ) && is_array( $sent ) && self::sends( $sent ) !== self::sends( $label ) ) {
+			$order->add_order_note( __( 'The BOX NOW label was made before the order changed (payment or locker). Check it on the order screen: cancel it and make a new one.', 'nashenski-commerce' ) );
+		}
+
+		return self::submit_waybill( $label, $order );
+	}
+
+	/**
+	 * What a label means for the shopper: the locker, cash on delivery or not, and the amount.
+	 *
+	 * @param array $label Label.
+	 * @return array
+	 */
+	private static function sends( $label ) {
+		return array(
+			(string) ( $label['destination']['locationId'] ?? '' ),
+			(string) ( $label['paymentMode'] ?? '' ),
+			number_format( (float) ( $label['amountToBeCollected'] ?? 0 ), 2, '.', '' ),
+		);
 	}
 
 	/**
@@ -589,6 +617,11 @@ class Waybill {
 	 * @return array Label, reply and other labels; or a message.
 	 */
 	public static function submit_waybill( $label, $order ) {
+		// No second parcel from a checkout run again (retried card payment) or a stale page; a cancel leaves only live parcels here.
+		if ( self::parcels( $order->get_meta( '_nashenski_tracking_boxnow' ) ) ) {
+			return array( 'message' => __( 'This order already has a BOX NOW label. Cancel it to make a new one.', 'nashenski-commerce' ) );
+		}
+
 		$label = apply_filters( 'nashenski_waybill_request', $label, $order, 'boxnow' );
 		$boxes = array_values( (array) ( $label['items'] ?? array() ) );
 

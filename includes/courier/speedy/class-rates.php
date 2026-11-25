@@ -1253,16 +1253,17 @@ class Rates extends \WC_Shipping_Method {
 			array_push( $emails, 'customer_processing_order', 'customer_on_hold_order' );
 		}
 
-		$label = $order->get_meta( '_nashenski_waybill_speedy' );
+		// The status, not the label: a cancelled shipment loses its status and keeps its label.
+		$status = $order->get_meta( '_nashenski_tracking_speedy' );
 
-		if ( empty( $label['id'] ) || ! in_array( $email->id ?? '', apply_filters( 'nashenski_tracking_email_ids', $emails, 'speedy' ), true ) ) {
+		if ( empty( $status['id'] ) || ! in_array( $email->id ?? '', apply_filters( 'nashenski_tracking_email_ids', $emails, 'speedy' ), true ) ) {
 			return;
 		}
 
-		$url  = Automation::tracking_url( 'speedy', $label['id'] );
+		$url  = Automation::tracking_url( 'speedy', $status['id'] );
 		$link = '<a href="' . esc_url( $url ) . '" target="_blank">' . esc_html__( 'See where your parcel is.', 'nashenski-commerce' ) . '</a>';
 		/* translators: 1: parcel number, 2: link to the courier's tracking page. */
-		$text = sprintf( __( 'Your parcel number is %1$s. %2$s', 'nashenski-commerce' ), $label['id'], $link );
+		$text = sprintf( __( 'Your parcel number is %1$s. %2$s', 'nashenski-commerce' ), $status['id'], $link );
 		$text = apply_filters( 'nashenski_tracking_email_text', $text, $order, $url, 'speedy' );
 
 		if ( $plain_text ) {

@@ -2,6 +2,46 @@
 
 Manual: https://nashenski.com/manual/
 
+## 0.23.6 (2026-11-25)
+
+A full review of the plugin. The fixes below come from it.
+
+### Changes
+- Documents and the Delta file use the site's time zone. An order placed at 01:30 Sofia time on 1 December is dated 01.12 on its order document, invoice, credit note and in the Delta file, like its QR code and the NRA audit file already were. Before, these used the UTC day (30.11).
+- The Delta file and the invoice ZIP take each document by its own date: an invoice in the month it was issued, a credit note in the month of its refund. Before, an invoice issued in December for a November order went into November's files.
+- The NRA audit file keeps a sale that was paid in the month and refunded later, also when the order was cancelled. A cancelled order with no refund, such as a refused cash on delivery parcel, stays out. Making an older month's file again now gives the same totals as the first time.
+- BOX NOW and Pigeon Express refuse a second label while the order has a live one. Cancel the label to make a new one.
+- The "Customer countries" setting is always shown under Checkout, also with no courier turned on.
+- Speedy and Pigeon Express address searches start at the second typed character.
+
+### Fixes
+- Labels made from the orders list or by the status automation follow the order's current payment method: cash on delivery is added when the order was switched to it and removed when it was switched away. Econt and Speedy.
+- Speedy fiscal receipt: the delivery row uses the delivery's real VAT rate, not always 20%.
+- Econt labels for companies: the company and VAT numbers are read correctly when the customer typed the VAT number without the country prefix or with spaces.
+- Speedy offices in the label box are looked up in the order's country. Before, a Greek or Romanian order could get Bulgarian offices, and the checkout could show the wrong list for that town.
+- Customer emails no longer print the number of an Econt or Speedy waybill that was cancelled.
+- BOX NOW: the print link in the orders list works again. A label is made after checkout only for orders that ship with BOX NOW. An error reply from BOX NOW is no longer taken as a made or cancelled label.
+- A new label on an order clears its old delivered or returned state, so the hourly check follows the new parcel.
+- The courier tiles above the orders list are not rebuilt on every order status change.
+- A failed data-update check tries again by itself, up to three times an hour apart, and its notice says that document numbers and exports wait.
+- Credit notes: a refund by amount with no reason shows its total. The custom export shows the credit note number with shared numbering.
+- A waiting refund document whose refund or order was deleted no longer retries forever.
+- The custom documents export no longer reads every older order on stores without HPOS.
+- Customer checks: "Hide these payment methods" also applies when the classic checkout is submitted, the hourly lookup limit counts per visitor and keeps cash on delivery hidden once reached, and a failed nekorekten answer is not asked again on every order screen view.
+- Block checkout: the VAT number is checked (format and VIES) and the EU VAT exemption applies, as in the classic checkout. Extra email and phone fields are checked too.
+- Block checkout with "Bulgaria only": the hidden country is Bulgaria for every shopper. Before, a store based abroad, a geolocated visitor outside Bulgaria or "No location by default" left it empty, and the order could not be placed.
+- Classic checkout: the company EIK is checked, as in the block checkout.
+- Quick order from the cart keeps the cart's coupons and the chosen variation.
+- Abandoned carts: a reminder is no longer delayed by older carts waiting for their next reminder.
+- Suggested settings and the setup wizard change the real transliteration, postcode, countries and courier logo settings. Leftover options from 0.23.0 to 0.23.5 are removed.
+- Connectix and NepoStop start at the intended warning levels.
+- Tooltips and descriptions are back on courier profile, automatic label, insurance, locker size, ship-from and the NRA payment fields.
+- Checkout pickers: a slow reply for an earlier town no longer replaces the list for the current one, a failed reply can be tried again, and the focus stays in place after Change or a choice.
+- Order screen pickers start empty for each order instead of the last office chosen in this browser.
+- Label boxes: a second click while a request runs is ignored, the focus stays on the control you used, and errors are read out by screen readers. Speedy street search shows the results of the latest typing.
+- Quick order: the side panel opens as a dialog (focus inside, Escape closes it), and a failed send shows an error.
+- Custom export: a refused delete keeps the saved templates.
+
 ## 0.23.5 (2026-11-23)
 
 ### Fixes

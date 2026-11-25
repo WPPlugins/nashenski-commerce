@@ -214,32 +214,29 @@ class Builder {
 	private static function query_ids( $config ) {
 		$from = strtotime( $config['from'] . ' 00:00:00 ' . wp_timezone_string() );
 		$to   = strtotime( $config['to'] . ' 23:59:59 ' . wp_timezone_string() );
+
+		// Documents are filtered on their own date in rows(). Only an invoice is dated after its order's
+		// day (a bank transfer order is invoiced when paid), so the query is bounded by the order date and
+		// the invoice date, on both order storages.
+		if ( 'documents' === $config['source'] ) {
+			return \Nashenski\Accounting\Month::document_ids( $from, $to, 'ASC' );
+		}
+
 		$args = array(
 			'limit'   => -1,
 			'return'  => 'ids',
 			'orderby' => 'date',
 			'order'   => 'ASC',
-			'type'    => 'documents' === $config['source'] ? array( 'shop_order', 'shop_order_refund' ) : 'shop_order',
+			'type'    => 'shop_order',
 		);
 
-		// Documents are filtered on their own date in rows(); a document is never dated before its order.
-		// With HPOS, saving a document also moves the order's last change, so older orders can be skipped;
-		// in the posts table a meta-only save keeps post_modified, so there every order up to $to is read.
-		if ( 'documents' === $config['source'] ) {
-			$args['date_created'] = '<=' . $to;
+		$args[ 'date_' . $config['date_field'] ] = $from . '...' . $to;
 
-			if ( \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled() ) {
-				$args['date_modified'] = '>=' . $from;
-			}
-		} else {
-			$args[ 'date_' . $config['date_field'] ] = $from . '...' . $to;
-		}
-
-		if ( $config['statuses'] && 'documents' !== $config['source'] ) {
+		if ( $config['statuses'] ) {
 			$args['status'] = $config['statuses'];
 		}
 
-		if ( $config['payments'] && 'documents' !== $config['source'] ) {
+		if ( $config['payments'] ) {
 			$args['payment_method'] = $config['payments'];
 		}
 

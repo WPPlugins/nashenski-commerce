@@ -284,7 +284,7 @@ class Waybill {
 		$place   = self::place( $order );
 		$country = Places::of( 'countries' )->country_id( $place['country'] );
 		$town    = '300' === (string) $country ? 0 : self::town( $place['city'], $place['state'], $country, $place['postcode'] );
-		$found   = null === $town ? null : Places::of( 'offices' )->offices( $town );
+		$found   = null === $town ? null : Places::of( 'offices' )->offices( $town, $country );
 
 		return isset( $found['offices'] ) && is_array( $found['offices'] ) ? $found['offices'] : array();
 	}
@@ -801,10 +801,12 @@ class Waybill {
 		$delivery = self::delivery( $order );
 
 		if ( $delivery > 0 ) {
+			// The checkout's delivery has its own tax; a fixed price splits like the order line it becomes.
+			$rate   = Fee::from_checkout( $order ) ? \Nashenski\Core\Vat::delivery_rate( $order ) : apply_filters( 'nashenski_rate_flat_vat', \Nashenski\Core\Vat::order_delivery_percent( $order ), $order->get_shipping_country(), 'speedy' );
 			$rows[] = array(
 				'description'   => \Nashenski\Core\Text::for_label( 'Доставка', 49 ),
-				'vatGroup'      => \Nashenski\Core\Vat::group_letter( wc_tax_enabled() ? 20 : 0 ),
-				'amount'        => \Nashenski\Core\Vat::net_price( $delivery ),
+				'vatGroup'      => \Nashenski\Core\Vat::group_letter( $rate ),
+				'amount'        => \Nashenski\Core\Vat::net_price( $delivery, $rate ),
 				'amountWithVat' => self::money( $delivery ),
 			);
 		}
@@ -1037,6 +1039,28 @@ class Waybill {
 	}
 
 	/**
+	 * Cash on delivery as the order is paid now, since staff may change the payment after checkout:
+	 * the amount of repair_cod() when the label has none, nothing to collect for another payment.
+	 *
+	 * @param array     $label Label.
+	 * @param \WC_Order $order Order.
+	 * @return array
+	 */
+	private static function order_cod( $label, $order ) {
+		if ( 'cod' === $order->get_payment_method() ) {
+			return isset( $label['service']['additionalServices']['cod'] ) ? $label : self::repair_cod( $label, $order );
+		}
+
+		unset( $label['service']['additionalServices']['cod'] );
+
+		if ( empty( $label['service']['additionalServices'] ) ) {
+			unset( $label['service']['additionalServices'] );
+		}
+
+		return $label;
+	}
+
+	/**
 	 * Makes or changes the shipment of an order from the label saved at checkout (checkout, orders
 	 * list, automation).
 	 *
@@ -1052,7 +1076,7 @@ class Waybill {
 		}
 
 		try {
-			$label = self::change_cod( self::change_note( self::change_sender( $label ), $order ), $order );
+			$label = self::change_cod( self::change_note( self::change_sender( self::order_cod( $label, $order ) ), $order ), $order );
 
 			return self::submit_waybill( self::change_fiscal_lines( $label, $order ), $order );
 		} catch ( \Throwable $error ) {

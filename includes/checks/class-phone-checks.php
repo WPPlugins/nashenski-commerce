@@ -34,9 +34,14 @@ class Phone_Checks {
 	const ACTION = 'nashenski_checks_refresh';
 
 	/**
-	 * Checkout lookups one visitor (IP address) may cause per hour.
+	 * Checkout lookups one visitor (IP address and session) may cause per hour.
 	 */
 	const LOOKUPS_PER_HOUR = 20;
+
+	/**
+	 * Checkout lookups one IP address may cause per hour, whatever the session (a call without a cookie gets a new one).
+	 */
+	const LOOKUPS_PER_ADDRESS = 60;
 
 	/**
 	 * Service slug => array( login name in 0.21 (the checks key is {slug}_token or {slug}_key), provider class ).
@@ -384,12 +389,18 @@ class Phone_Checks {
 	}
 
 	/**
-	 * The phone typed at checkout: the classic form, else the customer during a Store API request.
+	 * The phone typed at checkout: the classic form ("update order review", then the placed order), else
+	 * the customer during a Store API request.
 	 *
 	 * @return string
 	 */
 	public static function checkout_phone() {
 		$phone = \Nashenski\Core\Request::review_form( array( 'billing_phone' ) )['billing_phone'] ?? '';
+
+		// Placing a classic order sends the form itself, not through "update order review".
+		if ( empty( $phone ) ) {
+			$phone = \Nashenski\Core\Request::checkout( 'billing_phone' );
+		}
 
 		if ( empty( $phone ) && method_exists( WC(), 'is_store_api_request' ) && WC()->is_store_api_request() && WC()->customer ) {
 			$phone = WC()->customer->get_billing_phone();
@@ -500,7 +511,9 @@ class Phone_Checks {
 
 	/**
 	 * One service's report texts for a phone, kept in the session so a price update does not ask
-	 * again. A new lookup counts against the hourly limit per IP; over it nothing is asked or kept.
+	 * again. A number that is not a full phone number yet is not asked. A new lookup counts against the
+	 * hourly limits per visitor (address and session) and per address; over one nothing is asked or kept,
+	 * and the phone counts as reported, so the limit cannot open cash on delivery.
 	 *
 	 * @param Service $provider Provider.
 	 * @param string  $phone    Phone number.
@@ -516,15 +529,26 @@ class Phone_Checks {
 			return $found[ $phone_k ][ $class ];
 		}
 
-		// shortcut: read and write of the counter are not atomic, so parallel requests can pass the limit by a few; a real lock if that matters.
-		$counter = 'nashenski_lookups_' . md5( \WC_Geolocation::get_ip_address() );
-		$used    = (int) get_transient( $counter );
-
-		if ( $used >= self::LOOKUPS_PER_HOUR ) {
+		// The block checkout sends the phone while it is typed ("0888"): those do not use up lookups.
+		if ( '' === \Nashenski\Checkout\Quick_Order::normalize_phone( $phone ) ) {
 			return array();
 		}
 
-		set_transient( $counter, $used + 1, HOUR_IN_SECONDS );
+		// The session is part of the visitor key, so shoppers behind one shared address do not use up each other's lookups;
+		// the address cap stops calls that start a new session each time.
+		// shortcut: read and write of the counters are not atomic, so parallel requests can pass the limit by a few; a real lock if that matters.
+		$ip           = \Nashenski\Checkout\Quick_Order::client_ip();
+		$visitor      = 'nashenski_lookups_' . md5( $ip . '|' . ( $session ? $session->get_customer_id() : '' ) );
+		$address      = 'nashenski_lookups_ip_' . md5( $ip );
+		$used_visitor = (int) get_transient( $visitor );
+		$used_address = (int) get_transient( $address );
+
+		if ( $used_visitor >= self::LOOKUPS_PER_HOUR || $used_address >= self::LOOKUPS_PER_ADDRESS ) {
+			return array( 'lookup limit reached' );
+		}
+
+		set_transient( $visitor, $used_visitor + 1, HOUR_IN_SECONDS );
+		set_transient( $address, $used_address + 1, HOUR_IN_SECONDS );
 
 		$texts                       = (array) $provider::screen_checkout_phone( $phone );
 		$found[ $phone_k ][ $class ] = $texts;

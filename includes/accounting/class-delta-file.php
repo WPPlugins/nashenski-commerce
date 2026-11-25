@@ -40,7 +40,7 @@ class Delta_File {
 	public $woo_orders = array();
 
 	/**
-	 * Ids of the month's orders and refunds, newest first.
+	 * Ids of the orders and refunds that may hold a document of the month, newest first (Month::order_ids()).
 	 *
 	 * @var int[]
 	 */
@@ -82,8 +82,10 @@ class Delta_File {
 				$buyer = $document instanceof \WC_Order_Refund ? wc_get_order( $document->get_parent_id() ) : $document;
 
 				foreach ( $buyer ? self::KINDS : array() as $meta => $kind ) {
-					if ( $document->get_meta( $meta ) ) {
-						$this->rows[] = apply_filters( 'nashenski_export_microinvest_row', self::row( $document, $buyer, $kind ), $document, $buyer );
+					$issued = $document->get_meta( $meta ) ? Month::issued( $document, $meta ) : null;
+
+					if ( $issued && $issued->format( 'Y-m' ) === $this->date ) {
+						$this->rows[] = apply_filters( 'nashenski_export_microinvest_row', self::row( $document, $buyer, $kind, $issued ), $document, $buyer );
 					}
 				}
 			}
@@ -115,9 +117,10 @@ class Delta_File {
 	 * @param \WC_Order|\WC_Order_Refund $document Order (invoice) or refund (credit note).
 	 * @param \WC_Order                  $buyer    Order with the buyer's data.
 	 * @param string                     $kind     Ф-ра or КИ.
+	 * @param \DateTimeImmutable         $issued   The document's date (Month::issued()).
 	 * @return array
 	 */
-	private static function row( $document, $buyer, $kind ) {
+	private static function row( $document, $buyer, $kind, $issued ) {
 		$company = '1' === (string) $buyer->get_meta( '_billing_nashenski_is_company' );
 		$names   = array_map(
 			function ( $item ) {
@@ -128,8 +131,7 @@ class Delta_File {
 
 		return array(
 			'2',
-			// The day of the creation time in UTC, as the file has always shown it.
-			gmdate( 'd.m.Y', $document->get_date_created()->getTimestamp() ),
+			$issued->format( 'd.m.Y' ),
 			self::number( $document, $kind ),
 			$kind,
 			$document->get_total(),

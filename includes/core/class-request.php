@@ -28,6 +28,8 @@ class Request {
 	const OLD_LABEL_FIELDS = array(
 		'waybill_order' => array( 'orderId', 'order-id' ),
 		'door_street'   => array( 'street' ),
+		// Print links of BOX NOW parcels saved in emails or exports before 0.23.6.
+		'parcel_id'     => array( 'parcel' ),
 	);
 
 	/**

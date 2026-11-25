@@ -47,6 +47,11 @@ class Checkout {
 	public static function send_address_matches() {
 		Picker_Lists::verify();
 
+		// Each text is a request to Speedy and a cache file: two letters at least, as the picker asks.
+		if ( mb_strlen( trim( (string) Picker_Lists::field( 'query' ) ) ) < 2 ) {
+			wp_send_json_success( array( 'streets' => array() ) );
+		}
+
 		$country = Places::of( 'countries' )->country_id( Picker_Lists::field( 'country' ) );
 		$query   = Picker_Lists::typed_street( Picker_Lists::field( 'query' ), '100' === (string) $country );
 		$found   = self::find_town( $country );

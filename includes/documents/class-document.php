@@ -595,7 +595,11 @@ class Document {
 	 * @return string
 	 */
 	public function format_date( $date ) {
-		$time = $date instanceof \WC_DateTime ? $date->getTimestamp() : strtotime( (string) $date );
+		if ( $date instanceof \WC_DateTime ) {
+			return $date->date_i18n( Pdf_Style::get()['date_format'] ); // The day in the site time zone.
+		}
+
+		$time = strtotime( (string) $date );
 
 		return $time ? date_i18n( Pdf_Style::get()['date_format'], $time ) : (string) $date;
 	}

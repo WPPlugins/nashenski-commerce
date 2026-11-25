@@ -157,13 +157,20 @@ class Company_Billing {
 	}
 
 	/**
-	 * With the box unticked, the company fields may stay empty: their "required" errors go.
+	 * With the box unticked, the company fields may stay empty: their "required" errors go. With it
+	 * ticked, the EIK is checked as in the block checkout.
 	 *
 	 * @param array     $data   Posted checkout data.
 	 * @param \WP_Error $errors Checkout errors.
 	 */
 	public static function check_company_fields( $data, $errors ) {
 		if ( ! empty( $data['billing_nashenski_is_company'] ) ) {
+			$eik = Company_Fields::validate_eik( $data['billing_nashenski_company_id'] ?? '' );
+
+			if ( is_wp_error( $eik ) ) {
+				$errors->add( 'billing_nashenski_company_id_validation', $eik->get_error_message(), array( 'id' => 'billing_nashenski_company_id' ) );
+			}
+
 			return;
 		}
 

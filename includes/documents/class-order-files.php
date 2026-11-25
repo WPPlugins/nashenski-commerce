@@ -309,14 +309,29 @@ class Order_Files {
 	 * @param int    $order_id Order id of the refund.
 	 */
 	public static function after_update( $step, $id, $order_id = 0 ) {
+		$option = Storage::WAIT_OPTION . implode( '_', array_filter( array( $step, absint( $id ), absint( $order_id ) ) ) );
+
+		// An order or refund deleted meanwhile has nothing to make: its step stops waiting.
+		if ( ! wc_get_order( $id ) || ( $order_id && ! wc_get_order( $order_id ) ) ) {
+			wc_get_logger()->error( sprintf( 'Documents step %s for #%s dropped: the order or refund no longer exists.', $step, $id ), array( 'source' => 'nashenski' ) );
+			delete_option( $option );
+			return;
+		}
+
 		if ( 'make_refund_documents' === $step ) {
-			self::make_refund_documents( (int) $id, (int) $order_id );
+			self::guarded(
+				(int) $order_id,
+				'Refund documents for order #%1$s were not generated: %2$s',
+				function () use ( $id, $order_id ) {
+					self::make_refund_documents( (int) $id, (int) $order_id );
+				}
+			);
 		} elseif ( in_array( $step, array( 'make_documents', 'generate_invoice_when_paid', 'refresh_when_paid' ), true ) ) {
 			self::$step( (int) $id );
 		}
 		// The step has run; one that waited again keeps its option (waits()).
 		if ( \Nashenski\Upgrade\Upgrade::ready() ) {
-			delete_option( Storage::WAIT_OPTION . implode( '_', array_filter( array( $step, absint( $id ), absint( $order_id ) ) ) ) );
+			delete_option( $option );
 		}
 	}
 

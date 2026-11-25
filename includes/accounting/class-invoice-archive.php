@@ -31,7 +31,7 @@ class Invoice_Archive {
 	public $woo_orders = array();
 
 	/**
-	 * Ids of the month's orders and refunds, newest first.
+	 * Ids of the orders and refunds that may hold a document of the month, newest first (Month::order_ids()).
 	 *
 	 * @var int[]
 	 */
@@ -126,6 +126,8 @@ class Invoice_Archive {
 
 				foreach ( $names as $meta => $file_name ) {
 					$attachment = $document->get_meta( $meta );
+					// A document dated in another month (an invoice made when a bank transfer was paid) goes in that month's ZIP.
+					$attachment = $attachment && Month::issued( $document, $meta )->format( 'Y-m' ) === $this->date ? $attachment : 0;
 					$url        = $attachment ? wp_get_attachment_url( $attachment ) : false;
 					$path       = $attachment ? get_attached_file( $attachment ) : false;
 

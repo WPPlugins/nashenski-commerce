@@ -97,7 +97,8 @@ class Waybill {
 			'nashenski-waybill-pigeon',
 			'nashenskiWaybillPigeon',
 			array(
-				'waybill'     => $start['label'],
+				// A made label shows what was sent, not the amount the order would collect now.
+				'waybill'     => '' !== self::shipment( $order ) && is_array( $saved ) ? $saved : $start['label'],
 				'tracking'    => $order->get_meta( '_nashenski_tracking_pigeon' ),
 				'trackingLog' => $order->get_meta( '_nashenski_tracking_log_pigeon' ),
 				'pickup'      => $choice,
@@ -632,6 +633,12 @@ class Waybill {
 			return null;
 		}
 
+		$made = self::made_already( $order );
+
+		if ( '' !== $made ) {
+			return array( 'message' => $made );
+		}
+
 		try {
 			$label = self::change_note( self::change_services( self::change_sender( $label ) ), $order );
 
@@ -657,6 +664,7 @@ class Waybill {
 			$stop = $refused->getMessage();
 		}
 
+		$stop = '' !== $stop ? $stop : self::made_already( $order );
 		$stop = '' !== $stop ? $stop : self::missing_choice();
 
 		if ( '' !== $stop ) {
@@ -693,6 +701,66 @@ class Waybill {
 		}
 
 		wp_send_json_success( $data );
+	}
+
+	/**
+	 * After checkout: saves the label the checkout prepared. A checkout run again on an order that
+	 * has a shipment (a declined card, then another payment or place) keeps the label that was sent,
+	 * so the box shows the real shipment, and notes it when the new checkout would send another one.
+	 *
+	 * @param int $order_id Order id.
+	 */
+	public static function keep_checkout_label( $order_id ) {
+		$order = wc_get_order( $order_id );
+		$sent  = $order && '' !== self::shipment( $order ) ? $order->get_meta( '_nashenski_waybill_pigeon' ) : null;
+
+		\Nashenski\Core\Cart::keep_checkout_label( $order_id, 'pigeon' );
+
+		if ( ! is_array( $sent ) ) {
+			return;
+		}
+
+		$order = wc_get_order( $order_id );
+		$new   = $order->get_meta( '_nashenski_waybill_pigeon' );
+
+		try {
+			$same = self::sends( $sent ) === self::sends( Payment::label( is_array( $new ) ? $new : $sent, $order ) );
+		} catch ( \InvalidArgumentException $refused ) {
+			$same = false;
+		}
+
+		$order->update_meta_data( '_nashenski_waybill_pigeon', $sent );
+		$order->save();
+
+		if ( ! $same ) {
+			$order->add_order_note( __( 'The Pigeon Express label was made before the order changed (payment or delivery place). Check it on the order screen: cancel it and make a new one.', 'nashenski-commerce' ) );
+		}
+	}
+
+	/**
+	 * What a label means for the shopper: where it goes and the cash on delivery amount.
+	 *
+	 * @param array $label Label.
+	 * @return string[]
+	 */
+	private static function sends( $label ) {
+		$to = (array) ( $label['delivery_address'] ?? array() );
+
+		return array_map(
+			'strval',
+			array( $label['delivery_type'] ?? '', $label['delivery_office_id'] ?? '', $to['city_id'] ?? '', $to['street_id'] ?? '', $to['additional_info'] ?? '', $label['service_codes']['cod_amount'] ?? '' )
+		);
+	}
+
+	/**
+	 * The refusal for an order that has a shipment: Pigeon only makes new ones, so a second label
+	 * (another tab, the orders list) would book a second parcel. '' when the order has none.
+	 *
+	 * @param \WC_Order $order Order.
+	 * @return string
+	 */
+	private static function made_already( $order ) {
+		return '' === self::shipment( $order ) ? '' : __( 'This order already has a Pigeon Express waybill. Cancel it before you make a new one.', 'nashenski-commerce' );
 	}
 
 	/**

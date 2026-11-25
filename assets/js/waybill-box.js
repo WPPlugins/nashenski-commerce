@@ -262,7 +262,7 @@ window.nashenskiWaybillBox = ( function ( $ ) {
 	}
 
 	function errorNotice( message ) {
-		return message ? el( 'div', { class: 'notice notice-error notice-alt inline' }, [ el( 'p', { text: message } ) ] ) : null;
+		return message ? el( 'div', { class: 'notice notice-error notice-alt inline', role: 'alert' }, [ el( 'p', { text: message } ) ] ) : null;
 	}
 
 	// The rows of the shipment history (time, details), or null when there are none.
@@ -525,14 +525,59 @@ window.nashenskiWaybillBox = ( function ( $ ) {
 		pill.hidden = ! pill.textContent;
 	}
 
+	var CONTROLS = 'a[href], button, input, select, textarea, summary';
+
+	// A control's name that its new copy keeps after a redraw: its kind and its label, field name or text.
+	function controlName( node ) {
+		return node.tagName + '|' + ( node.getAttribute( 'aria-label' ) || node.getAttribute( 'name' ) || node.textContent );
+	}
+
+	function namesakes( wrap, name ) {
+		return [].filter.call( wrap.querySelectorAll( CONTROLS ), function ( node ) {
+			return controlName( node ) === name;
+		} );
+	}
+
+	// The focused control of the box as [ name, place among its namesakes ], or null.
+	function focusOf( wrap ) {
+		var node = document.activeElement;
+		var combo = node && node.closest ? node.closest( '.select2-container' ) : null;
+
+		// selectWoo's box stands for the select before it.
+		node = combo ? combo.previousElementSibling : node;
+
+		if ( ! node || node === wrap || ! wrap.contains( node ) ) {
+			return null;
+		}
+
+		return [ controlName( node ), namesakes( wrap, controlName( node ) ).indexOf( node ) ];
+	}
+
+	// Focuses the new copy of that control, else the first control of the box (the old one is gone).
+	function refocus( wrap, focus ) {
+		var same = namesakes( wrap, focus[ 0 ] );
+		var node = same[ Math.max( 0, Math.min( focus[ 1 ], same.length - 1 ) ) ] || wrap.querySelector( CONTROLS );
+		var combo = node && node.nextElementSibling;
+
+		if ( combo && combo.classList.contains( 'select2' ) && combo.querySelector( '.select2-selection' ) ) {
+			node = combo.querySelector( '.select2-selection' );
+		}
+
+		if ( node ) {
+			node.focus();
+		}
+	}
+
 	/**
 	 * Puts a box into node and draws view() in it. redraw() builds the view again, so a view keeps
-	 * its state outside the page; loading( on ) switches the veil of the box.
+	 * its state outside the page, and the focus stays on the same control; loading( on ) switches
+	 * the veil of the box, and box.busy says a request runs.
 	 */
 	function mount( node, courier, view ) {
 		var wrap = el( 'div', { class: 'nashenski-waybill nashenski-waybill--' + courier + ' ajax-container' } );
 		var box = {
 			redraw: function () {
+				var focus = focusOf( wrap );
 				var drawn = view();
 
 				while ( wrap.firstChild ) {
@@ -546,8 +591,14 @@ window.nashenskiWaybillBox = ( function ( $ ) {
 						list.nashenskiEnhance();
 					}
 				} );
+
+				if ( focus ) {
+					refocus( wrap, focus );
+				}
 			},
 			loading: function ( on ) {
+				// The veil stops the mouse only: the couriers check busy so Enter pressed twice posts once.
+				box.busy = on;
 				wrap.setAttribute( 'data-loading', on ? 'true' : 'false' );
 			},
 		};

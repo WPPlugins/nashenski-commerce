@@ -595,7 +595,8 @@ class Quick_Order {
 			}
 
 			foreach ( WC()->cart->get_cart() as $item ) {
-				$items[] = array( $item['data'], (int) $item['quantity'] );
+				// The variation's chosen attributes too: an "Any ..." attribute lives only in the cart line.
+				$items[] = array( $item['data'], (int) $item['quantity'], (array) ( $item['variation'] ?? array() ) );
 			}
 		} else {
 			$product = $product_id ? wc_get_product( $product_id ) : false;
@@ -607,7 +608,9 @@ class Quick_Order {
 			$items[] = array( $product, $quantity );
 		}
 
-		$order = self::create_order( $items, $post, compact( 'name', 'phone', 'email' ) );
+		// shortcut: the cart's fees are left out (they follow a payment and shipping choice the quick order does not have yet, such as the cash on delivery fee), copy them when a shop needs that.
+		$coupons = 'cart' === $context ? WC()->cart->get_applied_coupons() : array();
+		$order   = self::create_order( $items, $post, compact( 'name', 'phone', 'email' ), $coupons );
 
 		if ( ! $order ) {
 			wp_send_json_error( array( 'message' => __( 'The order could not be saved. Please try again.', 'nashenski-commerce' ) ) );
@@ -717,12 +720,13 @@ class Quick_Order {
 	/**
 	 * Create order.
 	 *
-	 * @param mixed $items Items.
-	 * @param mixed $post Post.
-	 * @param mixed $contact Contact.
+	 * @param mixed    $items   Items: product, quantity and the cart line's variation attributes.
+	 * @param mixed    $post    Post.
+	 * @param mixed    $contact Contact.
+	 * @param string[] $coupons Coupon codes of the cart.
 	 * @return bool|mixed Result.
 	 */
-	private static function create_order( $items, $post, $contact ) {
+	private static function create_order( $items, $post, $contact, $coupons = array() ) {
 		$order = wc_create_order(
 			array(
 				'status'      => self::STATUS,
@@ -749,7 +753,12 @@ class Quick_Order {
 		}
 
 		foreach ( $items as $item ) {
-			$order->add_product( $item[0], $item[1] );
+			$order->add_product( $item[0], $item[1], empty( $item[2] ) ? array() : array( 'variation' => $item[2] ) );
+		}
+
+		// The cart's coupons (a reminder coupon among them); one the order refuses is left out.
+		foreach ( $coupons as $code ) {
+			$order->apply_coupon( $code );
 		}
 
 		$order->calculate_totals();
@@ -819,11 +828,11 @@ class Quick_Order {
 	}
 
 	/**
-	 * Client ip.
+	 * The visitor's address for rate limits (also the checkout's customer checks).
 	 *
-	 * @return mixed Result.
+	 * @return string
 	 */
-	private static function client_ip() {
+	public static function client_ip() {
 		// Not WC_Geolocation: it trusts X-Forwarded-For, which a bot can spoof to dodge the limit.
 		$ip = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' ) );
 

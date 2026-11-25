@@ -153,7 +153,18 @@
 		refreshTimer = window.setTimeout( flush, 300 );
 	}
 
+	/*
+	 * cfg.fresh (the order screen, pickers-admin.js): choices are kept for this page only, so one
+	 * order's office never opens the next order and the owner's own shopping never reaches an order.
+	 */
+	var page = {};
+
 	function remember( key, value ) {
+		if ( cfg.fresh ) {
+			page[ key ] = JSON.stringify( value );
+			return;
+		}
+
 		try {
 			window.localStorage.setItem( 'nashenski-picker-' + key, JSON.stringify( value ) );
 		} catch ( e ) {}
@@ -161,7 +172,7 @@
 
 	function recall( key ) {
 		try {
-			return JSON.parse( window.localStorage.getItem( 'nashenski-picker-' + key ) || 'null' );
+			return JSON.parse( ( cfg.fresh ? page[ key ] : window.localStorage.getItem( 'nashenski-picker-' + key ) ) || 'null' );
 		} catch ( e ) {
 			return null;
 		}
@@ -190,6 +201,11 @@
 				return response.json();
 			} )
 			.then( function ( json ) {
+				// A refusal or a list the courier could not give is asked again next time, not kept for the page.
+				if ( ! json || false === json.success || ( json.data && json.data.error ) ) {
+					delete cache[ id ];
+				}
+
 				return json && json.data ? json.data : {};
 			} )
 			.catch( function ( error ) {
@@ -332,6 +348,7 @@
 				'aria-expanded': showList ? 'true' : 'false',
 				'aria-controls': id + '-list',
 				'aria-activedescendant': showList && options[ active ] ? id + '-opt-' + active : undefined,
+				autoFocus: props.autoFocus,
 				placeholder: props.placeholder,
 				value: props.query,
 				onChange: function ( e ) {
@@ -474,12 +491,20 @@
 		var _map = useState( false ), map = _map[ 0 ], setMap = _map[ 1 ];
 		var _attempt = useState( 0 ), attempt = _attempt[ 0 ], setAttempt = _attempt[ 1 ];
 		var _mapNote = useState( '' ), mapNote = _mapNote[ 0 ], setMapNote = _mapNote[ 1 ];
+		// What takes the focus in the next render ('input' after Change, 'change' after a choice): the pressed control is gone.
+		var focusNext = useRef( '' );
+
+		useEffect( function () {
+			focusNext.current = '';
+		} );
 
 		useEffect( function () {
 			setSelected( recall( storeKey ) );
 		}, [ storeKey ] );
 
 		useEffect( function () {
+			var live = true;
+
 			if ( mapOnly || ( 'apm' !== props.type && ! address.city ) ) {
 				setStatus( 'idle' );
 				setItems( [] );
@@ -487,18 +512,33 @@
 			}
 
 			setStatus( 'loading' );
-			ajax( list[ 0 ], { delivery_type: props.type, city: address.city || '', state: address.state || '', country: address.country || 'BG', postcode: postcode } )
-				.then( function ( response ) {
-					var found = response[ list[ 1 ] ] || [];
 
-					setItems( Array.isArray( found ) ? found : Object.values( found ) );
-					setCityId( response.cityId || '' );
-					setMessage( response.error || ( found.length ? '' : t.none ) );
-					setStatus( 'ready' );
-				} )
-				.catch( function () {
-					setStatus( 'error' );
-				} );
+			// The block checkout sends every key typed in the town: ask once it settles, and only the last answer counts.
+			var timer = window.setTimeout( function () {
+				ajax( list[ 0 ], { delivery_type: props.type, city: address.city || '', state: address.state || '', country: address.country || 'BG', postcode: postcode } )
+					.then( function ( response ) {
+						var found = response[ list[ 1 ] ] || [];
+
+						if ( ! live ) {
+							return;
+						}
+
+						setItems( Array.isArray( found ) ? found : Object.values( found ) );
+						setCityId( response.cityId || '' );
+						setMessage( response.error || ( found.length ? '' : t.none ) );
+						setStatus( 'ready' );
+					} )
+					.catch( function () {
+						if ( live ) {
+							setStatus( 'error' );
+						}
+					} );
+			}, 300 );
+
+			return function () {
+				live = false;
+				window.clearTimeout( timer );
+			};
 		}, [ props.courier, props.type, address.city, address.state, address.country, postcode, attempt ] );
 
 		// Keep the cookie in step with the choice, the name, phone, company and payment method.
@@ -526,15 +566,26 @@
 			var keep = { id: item.id, code: item.code || '', name: nameOf( item ), address: addressOf( item ), type: item.type || '', isAPS: !! item.isAPS };
 
 			remember( storeKey, keep );
+			focusNext.current = 'change';
 			setSelected( keep );
 			setEditing( false );
 			setQuery( '' );
 			setMap( false );
 		}
 
+		var retry = h( 'button', {
+			type: 'button',
+			className: 'nashenski-picker__change',
+			onClick: function () {
+				setAttempt( attempt + 1 );
+			},
+		}, t.retry );
+
 		var mapButton = courier.map ? h( 'button', {
 			type: 'button',
 			className: 'nashenski-picker__map-button',
+			// Without a list the map is the way to choose: Change hands it the focus.
+			autoFocus: mapOnly && 'input' === focusNext.current,
 			onClick: function () {
 				setMap( true );
 			},
@@ -587,7 +638,9 @@
 					h( 'button', {
 						type: 'button',
 						className: 'nashenski-picker__change',
+						autoFocus: 'change' === focusNext.current,
 						onClick: function () {
+							focusNext.current = 'input';
 							setEditing( true );
 						},
 					}, t.change )
@@ -615,13 +668,7 @@
 		if ( 'error' === status ) {
 			return h( 'div', { className: 'nashenski-picker' },
 				h( 'p', { className: 'nashenski-picker__note' }, t.error ),
-				h( 'button', {
-					type: 'button',
-					className: 'nashenski-picker__change',
-					onClick: function () {
-						setAttempt( attempt + 1 );
-					},
-				}, t.retry )
+				retry
 			);
 		}
 
@@ -633,8 +680,11 @@
 
 		return h( 'div', { className: 'nashenski-picker' },
 			message && ! items.length ? h( 'p', { className: 'nashenski-picker__note' }, message ) : null,
+			// The server's own text (no list from the courier, an expired page): it is asked again on Retry.
+			message && ! items.length && message !== t.none ? retry : null,
 			items.length ? h( Combobox, {
 				label: t[ props.type ] || t.office,
+				autoFocus: 'input' === focusNext.current,
 				placeholder: t.searchOffice,
 				query: query,
 				options: options,
@@ -676,43 +726,51 @@
 
 		// Streets of the town: the whole list at once, or a search as the customer types.
 		useEffect( function () {
-			if ( freeText || ! address.city || ! courier.streets ) {
+			var live = true;
+			var search = 'search' === mode;
+
+			// Nothing to ask: an answer still on its way was dropped with the last run, so nothing is loading.
+			if ( freeText || ! address.city || ! courier.streets || ( search && ( normalize( query ).length < 2 || ( form.selectedAddress && form.selectedAddress.label === query ) ) ) ) {
+				setStatus( 'idle' );
 				return;
 			}
 
-			if ( 'search' === mode ) {
-				if ( normalize( query ).length < 2 || ( form.selectedAddress && form.selectedAddress.label === query ) ) {
-					return;
-				}
-
-				var timer = window.setTimeout( function () {
-					setStatus( 'loading' );
-					ajax( courier.streets[ 0 ], { query: query, city: address.city, state: address.state || '', country: address.country || 'BG', postcode: postcode } )
-						.then( function ( response ) {
-							setStreets( response.streets || [] );
-							// has_any false: the town has no street at all (or the courier did not answer), so it is typed in.
-							setStatus( ( response.cities && ! response.streets ) || false === response.has_any ? 'invalid' : 'ready' );
-						} )
-						.catch( function () {
-							setStatus( 'error' );
-						} );
-				}, 300 );
-
-				return function () {
-					window.clearTimeout( timer );
-				};
+			if ( ! search ) {
+				setStatus( 'loading' );
 			}
 
-			setStatus( 'loading' );
-			ajax( courier.streets[ 0 ], { city: address.city, state: address.state || '', country: address.country || 'BG', postcode: postcode } )
-				.then( function ( response ) {
-					setStreets( response.streets || [] );
-					// A town with no street list (abroad, small villages) takes the street typed in, like an unknown town.
-					setStatus( 'invalid-city' === response.status || ! ( response.streets || [] ).length ? 'invalid' : 'ready' );
-				} )
-				.catch( function () {
-					setStatus( 'error' );
-				} );
+			// Ask once the typing settles (the town in the block checkout too); only the last answer counts.
+			var timer = window.setTimeout( function () {
+				if ( search ) {
+					setStatus( 'loading' );
+				}
+
+				ajax( courier.streets[ 0 ], search
+					? { query: query, city: address.city, state: address.state || '', country: address.country || 'BG', postcode: postcode }
+					: { city: address.city, state: address.state || '', country: address.country || 'BG', postcode: postcode } )
+					.then( function ( response ) {
+						if ( ! live ) {
+							return;
+						}
+
+						setStreets( response.streets || [] );
+						// Search: has_any false means the town has no street at all (or the courier did not answer).
+						// List: a town with no street list (abroad, small villages). Either way the street is typed in.
+						setStatus( search
+							? ( ( response.cities && ! response.streets ) || false === response.has_any ? 'invalid' : 'ready' )
+							: ( 'invalid-city' === response.status || ! ( response.streets || [] ).length ? 'invalid' : 'ready' ) );
+					} )
+					.catch( function () {
+						if ( live ) {
+							setStatus( 'error' );
+						}
+					} );
+			}, 300 );
+
+			return function () {
+				live = false;
+				window.clearTimeout( timer );
+			};
 		}, [ props.courier, address.city, address.state, address.country, postcode, 'search' === mode ? query : '' ] );
 
 		function update( changes ) {
@@ -882,7 +940,11 @@
 		}, [ address.city ] );
 
 		useEffect( function () {
+			var live = true;
+
+			// Nothing to ask: an answer still on its way was dropped with the last run, so nothing is loading.
 			if ( ( known && ! editing ) || normalize( query ).length < 2 ) {
+				setStatus( 'idle' );
 				return;
 			}
 
@@ -895,6 +957,11 @@
 							return 0 === town.rank;
 						} );
 
+						// Only the answer to the last query counts.
+						if ( ! live ) {
+							return;
+						}
+
 						setTowns( found );
 						setStatus( 'ready' );
 
@@ -904,11 +971,14 @@
 						}
 					} )
 					.catch( function () {
-						setStatus( 'error' );
+						if ( live ) {
+							setStatus( 'error' );
+						}
 					} );
 			}, 250 );
 
 			return function () {
+				live = false;
 				window.clearTimeout( timer );
 			};
 		}, [ query, known, editing ] );
@@ -934,6 +1004,8 @@
 		return h( 'div', { className: 'nashenski-picker nashenski-picker--town' },
 			h( Combobox, {
 				label: t.town,
+				// Change mounts the search box: it takes the focus of the button that is gone.
+				autoFocus: editing,
 				placeholder: t.townSearch,
 				query: query,
 				options: towns.map( function ( town ) {

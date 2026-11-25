@@ -45,11 +45,12 @@ class Checks_Nepostop_Schema extends Area_Schema {
 				'desc'  => __( 'The API key you got from nepostop.com.', 'nashenski-commerce' ),
 			),
 			'nepostop_warn_level'     => array(
-				'type'  => 'number',
-				'title' => __( 'Alert threshold', 'nashenski-commerce' ),
-				'help'  => __( 'Percent of unclaimed parcels', 'nashenski-commerce' ),
-				'rules' => 'required',
-				'desc'  => __( 'From this percent on, you get a warning or cash on delivery is turned off.', 'nashenski-commerce' ),
+				'type'    => 'number',
+				'title'   => __( 'Alert threshold', 'nashenski-commerce' ),
+				'help'    => __( 'Percent of unclaimed parcels', 'nashenski-commerce' ),
+				'rules'   => 'required',
+				'desc'    => __( 'From this percent on, you get a warning or cash on delivery is turned off.', 'nashenski-commerce' ),
+				'default' => '20',
 			),
 			'nepostop_block_gateways' => array(
 				'type'    => 'methods',

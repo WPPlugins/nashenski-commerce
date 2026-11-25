@@ -67,6 +67,7 @@ class Automation {
 		add_action( 'wp_enqueue_scripts', array( Tracking_Steps::class, 'enqueue_card_style' ) );
 		add_action( 'admin_init', array( __CLASS__, 'schedule' ) );
 		add_action( self::CHECK, array( __CLASS__, 'check_shipments' ) );
+		add_action( 'nashenski_waybill_created', array( __CLASS__, 'forget_state' ), 10, 2 );
 
 		add_filter( 'woocommerce_order_actions', array( __CLASS__, 'order_actions' ), 10, 2 );
 
@@ -400,6 +401,23 @@ class Automation {
 		}
 
 		return count( $dates );
+	}
+
+	/**
+	 * A label the courier took starts a new shipment: the state of the old one goes, so the hourly
+	 * check reads the new one and its steps start again.
+	 *
+	 * @param array     $data  What the courier's submit_waybill() returned (a message when refused).
+	 * @param \WC_Order $order Order.
+	 */
+	public static function forget_state( $data, $order ) {
+		// The courier may have saved a newer copy (the delivery price); saving this one would bring its old totals back.
+		$fresh = empty( $data['message'] ) && $order instanceof \WC_Order ? wc_get_order( $order->get_id() ) : false;
+
+		if ( $fresh && $fresh->get_meta( self::STATE_META ) ) {
+			$fresh->delete_meta_data( self::STATE_META );
+			$fresh->save();
+		}
 	}
 
 	/**

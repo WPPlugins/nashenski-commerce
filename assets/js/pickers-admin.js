@@ -14,6 +14,9 @@
 		return;
 	}
 
+	// The pickers start empty here: a choice saved in the browser belongs to another order or to the owner's own shopping.
+	P.fresh = true;
+
 	var h = wp.element.createElement;
 	var select = box.querySelector( 'select[name="nashenski_delivery_rate"]' );
 	var holder = box.querySelector( '.nashenski-delivery-picker' );

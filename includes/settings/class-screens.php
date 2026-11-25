@@ -99,7 +99,8 @@ class Screens {
 			\Nashenski\Settings\Schema\Modules_Schema::class => true,
 			\Nashenski\Settings\Schema\Documents_Schema::class => $documents,
 			\Nashenski\Accounting\Export_Screen::class     => $documents,
-			\Nashenski\Settings\Schema\Shipping_Schema::class => \Nashenski\Core\Settings::any_courier(),
+			// Customer countries applies with or without a courier, so its screen is always there.
+			\Nashenski\Settings\Schema\Shipping_Schema::class => true,
 			\Nashenski\Settings\Schema\Checkout_Schema::class => true,
 			\Nashenski\Settings\Schema\Econt_Schema::class => 'yes' === \Nashenski\Core\Settings::get( 'modules', 'econt' ),
 			\Nashenski\Settings\Schema\Speedy_Schema::class => 'yes' === \Nashenski\Core\Settings::get( 'modules', 'speedy' ),

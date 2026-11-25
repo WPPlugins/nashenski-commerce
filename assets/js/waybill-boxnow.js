@@ -129,6 +129,10 @@
 
 	// Sends a request; the box is veiled until the answer is handled.
 	function send( action, fields, done ) {
+		if ( box.busy ) {
+			return;
+		}
+
 		box.loading( true );
 		state.notice = '';
 

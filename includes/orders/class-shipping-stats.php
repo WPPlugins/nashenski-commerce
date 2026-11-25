@@ -24,7 +24,7 @@ class Shipping_Stats {
 	const FILTER_ARG = 'nashenski_shipping';
 
 	/**
-	 * Cached tiles of the orders list; cleared when a waybill or an order status changes.
+	 * Cached tiles of the orders list, for five minutes; cleared when a label is made in wp-admin.
 	 */
 	const CACHE_KEY = 'nashenski_shipping_tiles';
 
@@ -51,9 +51,11 @@ class Shipping_Stats {
 		add_filter( 'views_edit-shop_order', array( __CLASS__, 'print_tiles' ), 5 );
 		add_filter( 'woocommerce_order_list_table_prepare_items_query_args', array( __CLASS__, 'filter_hpos_list' ) );
 		add_action( 'pre_get_posts', array( __CLASS__, 'filter_posts_list' ) );
-		add_action( 'nashenski_waybill_created', array( __CLASS__, 'forget' ) );
-		// Not on every order save (checkouts, the tracking job): the five minutes cover a tracking state.
-		add_action( 'woocommerce_order_status_changed', array( __CLASS__, 'on_status_changed' ), 10, 4 );
+		// Only a label the owner makes; checkouts, auto labels, status changes and the tracking job
+		// wait for the five minutes, or a busy shop would read 30 days of orders on almost every list view.
+		if ( is_admin() ) {
+			add_action( 'nashenski_waybill_created', array( __CLASS__, 'forget' ) );
+		}
 	}
 
 	/**
@@ -61,21 +63,6 @@ class Shipping_Stats {
 	 */
 	public static function forget() {
 		delete_transient( self::CACHE_KEY );
-	}
-
-	/**
-	 * Clears the cached tiles when an order that ships with one of the plugin's couriers changes status.
-	 *
-	 * @param int            $order_id Order id.
-	 * @param string         $from     Old status.
-	 * @param string         $to       New status.
-	 * @param \WC_Order|null $order    Order.
-	 */
-	public static function on_status_changed( $order_id, $from = '', $to = '', $order = null ) {
-		$order = is_object( $order ) ? $order : wc_get_order( $order_id );
-		if ( $order && self::order_rows( $order ) ) {
-			self::forget();
-		}
 	}
 
 	/**

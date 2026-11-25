@@ -21,6 +21,7 @@ class Upgrade {
 	const ACTION      = 'nashenski_upgrade';
 	const SECONDS     = 20;
 	const KEEP_DAYS   = 30;
+	const RETRIES     = 3; // Copies started again by themselves after the first failed check, an hour apart (four checks in all); then only `wp nashenski upgrade run`.
 
 	/**
 	 * The gate, cached for the request.
@@ -79,16 +80,21 @@ class Upgrade {
 
 	/**
 	 * On admin and cron requests, once Action Scheduler is ready: restarts a stopped update (its jobs deleted on
-	 * deactivation, a job that died, a sync step that threw), a clean-up job that is gone and the retry jobs of
-	 * the document steps that wait for the update.
+	 * deactivation, a job that died, a sync step that threw), a failed check (an hour later, RETRIES times at
+	 * most; run() copies again from the start), a clean-up job that is gone and the retry jobs of the document
+	 * steps that wait for the update.
 	 */
 	public static function resume() {
 		if ( ! is_admin() && ! wp_doing_cron() ) {
 			return;
 		}
-		$phase = self::phase();
+		$state = self::state();
+		$phase = $state['phase'];
 		if ( in_array( $phase, array( 'sync', 'batches' ), true ) && ! as_has_scheduled_action( self::JOB_BATCH ) ) {
 			self::schedule( self::JOB_BATCH, time(), false );
+		} elseif ( 'failed' === $phase && (int) $state['retries'] <= self::RETRIES && ! as_has_scheduled_action( self::JOB_BATCH ) ) {
+			// retries counts the failed checks, the first one too.
+			self::schedule( self::JOB_BATCH, time() + HOUR_IN_SECONDS, false );
 		} elseif ( 'verified' === $phase && ! as_has_scheduled_action( self::JOB_CLEANUP ) ) {
 			try {
 				self::cleanup( false );
@@ -211,6 +217,7 @@ class Upgrade {
 			'start'    => 0,
 			'verified' => 0,
 			'errors'   => array(),
+			'retries'  => 0,
 		);
 	}
 
@@ -383,6 +390,7 @@ class Upgrade {
 		if ( $bad ) {
 			$state['phase']  = 'failed';
 			$state['errors'] = array_slice( $bad, 0, 20 );
+			++$state['retries'];
 			self::save( $state );
 			foreach ( $state['errors'] as $line ) {
 				Engine::log( "Verify: $line", 'error' );
@@ -627,7 +635,7 @@ class Upgrade {
 			$text = sprintf( __( 'Nashenski Commerce is updating its stored data in the background (%d batches done). Document numbers and exports wait until it finishes.', 'nashenski-commerce' ), (int) $state['batches'] );
 			echo '<div class="notice notice-info"><p>' . esc_html( $text ) . '</p></div>';
 		} elseif ( 'failed' === $state['phase'] ) {
-			echo '<div class="notice notice-error"><p>' . esc_html__( 'Nashenski Commerce could not verify its data update. The old data is kept and still used. Details are in WooCommerce > Status > Logs (nashenski-upgrade).', 'nashenski-commerce' ) . '</p></div>';
+			echo '<div class="notice notice-error"><p>' . esc_html__( 'Nashenski Commerce could not verify its data update. Document numbers and exports wait until it passes. It tries again by itself up to three times, an hour apart; after that, run "wp nashenski upgrade run". Details are in WooCommerce > Status > Logs (nashenski-upgrade).', 'nashenski-commerce' ) . '</p></div>';
 		} elseif ( 'verified' === $state['phase'] && 'tools' === $screen && current_user_can( 'activate_plugins' ) ) {
 			/* translators: 1: date of the update, 2: date the old data is removed */
 			$text = sprintf( __( 'Nashenski Commerce updated its stored data on %1$s. The old data is removed on %2$s.', 'nashenski-commerce' ), wp_date( get_option( 'date_format' ), (int) $state['verified'] ), wp_date( get_option( 'date_format' ), (int) $state['verified'] + self::KEEP_DAYS * DAY_IN_SECONDS ) );

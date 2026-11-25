@@ -62,6 +62,7 @@ class Checks_Connectix_Schema extends Area_Schema {
 					'high'       => __( 'Likely', 'nashenski-commerce' ),
 					'ultra_high' => __( 'Very likely', 'nashenski-commerce' ),
 				),
+				'default' => 'high',
 			),
 			'connectix_share_waybills' => array( 'check', __( 'Share tracking numbers', 'nashenski-commerce' ), __( 'Sends your Speedy and Econt tracking numbers to Connectix.bg, which helps the service.', 'nashenski-commerce' ) ),
 		);

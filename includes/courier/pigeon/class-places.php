@@ -222,7 +222,13 @@ class Places {
 	 */
 	public function locate_town( $query ) {
 		$text = mb_substr( (string) $query, 0, 64 );
-		$ask  = function () use ( $text ) {
+
+		// A town has two letters at least: a shorter text asks nothing and leaves no file or marker.
+		if ( mb_strlen( trim( $text ) ) < 2 ) {
+			return null;
+		}
+
+		$ask = function () use ( $text ) {
 			$reply = $this->fetch_page( 'towns', 1, array( 'page' => 1 ) + array( 'name' => $text ) );
 			$towns = empty( $reply['success'] ) || ! isset( $reply['data'] ) || ! is_array( $reply['data'] ) ? array() : $reply['data'];
 			return array( $towns ? $towns : null, true );

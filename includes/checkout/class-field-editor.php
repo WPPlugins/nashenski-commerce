@@ -710,6 +710,13 @@ class Field_Editor {
 				$args['required'] = false;
 			}
 
+			// The classic checkout checks these through 'validate'; false gives WooCommerce's own "Please provide a valid" text.
+			if ( 'email' === $row['type'] ) {
+				$args['validate_callback'] = static fn( $value ) => '' === (string) $value || (bool) is_email( $value );
+			} elseif ( 'tel' === $row['type'] ) {
+				$args['validate_callback'] = static fn( $value ) => '' === (string) $value || \WC_Validation::is_phone( $value );
+			}
+
 			if ( 'select' === $args['type'] ) {
 				$args['options'] = array_map(
 					function ( $choice ) {

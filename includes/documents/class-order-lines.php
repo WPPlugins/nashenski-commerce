@@ -100,7 +100,8 @@ class Order_Lines {
 		$discount = (float) $record->get_total_discount();
 		$rows     = array();
 
-		if ( $refund && 0.0 === $subtotal && $record->get_reason() ) {
+		// An amount-only refund has no lines: its total is the subtotal, with or without a reason.
+		if ( $refund && 0.0 === $subtotal ) {
 			$subtotal = abs( (float) $record->get_total() );
 		}
 

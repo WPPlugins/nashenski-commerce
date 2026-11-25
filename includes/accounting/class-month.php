@@ -37,19 +37,80 @@ class Month {
 	}
 
 	/**
-	 * Ids of every order and refund made in the month (any status but trash), newest first.
+	 * Ids of the orders and refunds that may hold an invoice or credit note of the month, newest first
+	 * (see document_ids()).
 	 *
 	 * @param string $period YYYY-MM.
 	 * @return int[]
 	 */
 	public static function order_ids( $period ) {
-		return wc_get_orders(
-			array(
-				'date_created' => self::range( $period ),
-				'limit'        => -1,
-				'return'       => 'ids',
+		list( $from, $to ) = array_map( 'intval', explode( '...', self::range( $period ) ) );
+
+		return self::document_ids( $from, $to );
+	}
+
+	/**
+	 * Ids of the orders and refunds that may hold a document dated from $from to $to (any status but
+	 * trash): every one made in that time, then the older orders whose invoice date falls in it (a bank
+	 * transfer order is invoiced when it is paid). The caller checks each document's own date (issued()).
+	 *
+	 * @param int    $from  First second, Unix time.
+	 * @param int    $to    Last second, Unix time.
+	 * @param string $order DESC (newest first) or ASC.
+	 * @return int[]
+	 */
+	public static function document_ids( $from, $to, $order = 'DESC' ) {
+		if ( ! $from || $to < $from ) {
+			return array(); // A date that did not parse, or a period that ends before it starts.
+		}
+
+		$days = array();
+		$end  = new \DateTimeImmutable( '@' . $to );
+
+		// Tax_Invoice saves the invoice date as d-m-Y in site time: the query lists each day of the period.
+		for ( $day = ( new \DateTimeImmutable( '@' . $from ) )->setTimezone( wp_timezone() ); $day <= $end; $day = $day->modify( '+1 day' ) ) {
+			$days[] = $day->format( 'd-m-Y' );
+		}
+
+		$query = array(
+			'type'    => array( 'shop_order', 'shop_order_refund' ),
+			'limit'   => -1,
+			'return'  => 'ids',
+			'orderby' => 'date',
+			'order'   => $order,
+		);
+		$made  = wc_get_orders( $query + array( 'date_created' => $from . '...' . $to ) );
+		$older = wc_get_orders(
+			$query + array(
+				'date_created' => '<' . $from,
+				'meta_query'   => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- one key, the period's days: bounded where the date alone cannot be.
+					array(
+						'key'     => '_nashenski_invoice_date',
+						'value'   => $days,
+						'compare' => 'IN',
+					),
+				),
 			)
 		);
+
+		// Every older order was made before the period: appended on the right side, the list keeps its date order.
+		return 'ASC' === $order ? array_merge( $older, $made ) : array_merge( $made, $older );
+	}
+
+	/**
+	 * The day an invoice or credit note is dated, in the site time zone: its saved date, else the day its
+	 * order or refund was made (as Builder\Fields::documents()).
+	 *
+	 * @param \WC_Order|\WC_Order_Refund $record    Order or refund.
+	 * @param string                     $file_meta _nashenski_invoice_file or _nashenski_credit_note_file.
+	 * @return \DateTimeImmutable
+	 */
+	public static function issued( $record, $file_meta ) {
+		$key   = '_nashenski_credit_note_file' === $file_meta ? '_nashenski_credit_note_date' : '_nashenski_invoice_date';
+		$saved = (string) $record->get_meta( $key );
+		$day   = '' !== $saved ? date_create_immutable( $saved, wp_timezone() ) : false;
+
+		return $day ? $day : ( new \DateTimeImmutable( '@' . $record->get_date_created()->getTimestamp() ) )->setTimezone( wp_timezone() );
 	}
 
 	/**

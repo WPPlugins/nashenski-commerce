@@ -55,10 +55,13 @@ class Vat_Number {
 	private static $geo_country = null;
 
 	/**
-	 * Hooks into the classic checkout, orders, refunds, taxes and the REST API.
+	 * Hooks into the classic and block checkouts, orders, refunds, taxes and the REST API.
 	 */
 	public function __construct() {
 		add_action( 'woocommerce_checkout_process', array( __CLASS__, 'check_vat_at_checkout' ) );
+		add_action( 'woocommerce_store_api_checkout_update_customer_from_request', array( __CLASS__, 'check_block_order' ), 10, 2 );
+		add_action( 'woocommerce_store_api_checkout_update_draft', array( __CLASS__, 'refresh_block_totals' ) );
+		add_action( 'woocommerce_store_api_checkout_update_order_from_request', array( __CLASS__, 'store_block_vat' ), 10, 2 );
 		add_action( 'woocommerce_checkout_update_order_review', array( __CLASS__, 'flag_totals_refresh' ) );
 		add_action( 'woocommerce_checkout_create_order', array( __CLASS__, 'store_vat_on_order' ) );
 		add_filter( 'woocommerce_checkout_fields', array( __CLASS__, 'vat_field' ) );
@@ -320,39 +323,143 @@ class Vat_Number {
 	}
 
 	/**
-	 * Place order: a company order with a wrong number, or a check that could not run, stops with a
-	 * notice. A number VIES confirms takes the VAT off again (clear_vat_state() put it back on); when
-	 * VIES does not answer the order goes through with VAT and Vies_Recheck asks again later.
-	 * Nothing is reported while the check is switched off ("no").
+	 * Classic place order: the checks of check_order_number() on the posted form; a refused number
+	 * stops the order with a notice.
 	 */
 	public static function check_vat_at_checkout() {
+		$country  = \Nashenski\Core\Request::checkout( 'billing_country' );
+		$shipping = \Nashenski\Core\Request::checkout( 'ship_to_different_address' ) ? (string) \Nashenski\Core\Request::checkout( 'shipping_country' ) : '';
+		$error    = self::check_order_number( \Nashenski\Core\Request::checkout( 'billing_vat_number' ), $country, (bool) \Nashenski\Core\Request::checkout( 'billing_nashenski_is_company' ), '' === $shipping ? $country : $shipping );
+
+		if ( '' !== $error ) {
+			wc_add_notice( $error, 'error' );
+		}
+	}
+
+	/**
+	 * Place order, both checkouts: a company order with a wrong number, or a check that could not run,
+	 * gets the reason back. A number VIES confirms takes the VAT off again (clear_vat_state() put it back
+	 * on); when VIES does not answer the order goes through with VAT and Vies_Recheck asks again later.
+	 * Nothing is reported while the check is switched off ("no").
+	 *
+	 * @param string $number   Number as typed.
+	 * @param string $country  Billing country.
+	 * @param bool   $company  The "invoice for a company" box is ticked.
+	 * @param string $shipping Shipping country.
+	 * @return string Why the order stops, or ''.
+	 */
+	private static function check_order_number( $number, $country, $company, $shipping ) {
 		self::clear_vat_state();
-
-		$country = \Nashenski\Core\Request::checkout( 'billing_country' );
-		$number  = \Nashenski\Core\Request::checkout( 'billing_vat_number' );
-
 		self::check_number( $number, $country );
 
-		if ( 'no' === \Nashenski\Core\Settings::get( 'documents', 'vies_check' ) || ! \Nashenski\Core\Request::checkout( 'billing_nashenski_is_company' ) || '' === $number ) {
+		if ( 'no' === \Nashenski\Core\Settings::get( 'documents', 'vies_check' ) || ! $company || '' === $number ) {
 			// A private buyer's hidden field is still posted: no refund to promise.
 			self::$checked['down'] = false;
-			return;
+			return '';
 		}
 
 		$result = self::$checked['validation'];
 
 		if ( false === $result['valid'] ) {
-			wc_add_notice( self::refused_text( $number, $country ), 'error' );
-		} elseif ( self::$checked['down'] ) {
+			return self::refused_text( $number, $country );
+		}
+
+		if ( self::$checked['down'] ) {
 			// The thank-you page and the emails tell the shopper (Vies_Recheck); a notice here would show on a later page.
 			// A company of the shop's own country pays VAT anyway: nothing to check again.
 			self::$checked['down'] = self::may_exempt( $country );
 		} elseif ( $result['error'] ) {
-			wc_add_notice( $result['error'], 'error' );
+			return $result['error'];
 		} elseif ( true === $result['valid'] && self::may_exempt( $country ) ) {
-			$shipping = \Nashenski\Core\Request::checkout( 'ship_to_different_address' ) ? (string) \Nashenski\Core\Request::checkout( 'shipping_country' ) : '';
-			self::apply_vat_exemption( true, $country, '' === $shipping ? $country : $shipping );
+			self::apply_vat_exemption( true, $country, $shipping );
 		}
+
+		return '';
+	}
+
+	/**
+	 * Block checkout, place order: the classic check on the order's company fields. It runs before the
+	 * totals are calculated, so the order is made without the VAT a confirmed number takes off; a
+	 * refused number stops the order. Paying an order placed earlier (checkout/{id}) keeps its VAT data.
+	 *
+	 * @param \WC_Customer     $customer Customer.
+	 * @param \WP_REST_Request $request  Store API request.
+	 * @throws \Automattic\WooCommerce\StoreApi\Exceptions\RouteException When the number is refused or cannot be checked.
+	 */
+	public static function check_block_order( $customer, $request ) {
+		if ( isset( $request->get_url_params()['id'] ) ) {
+			return;
+		}
+
+		$error = self::check_block_request( $request );
+
+		if ( '' !== $error ) {
+			throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'nashenski_vat_number', esc_html( $error ), 400 );
+		}
+	}
+
+	/**
+	 * Block checkout, a form update: the same check sets the VAT exemption and the cart is calculated
+	 * again, so the totals shown are the order's. Nothing is reported here; placing the order does.
+	 *
+	 * @param \WP_REST_Request $request Store API request.
+	 * @param \WC_Order|null   $order   The order the update reached, or null when it only updated the customer.
+	 */
+	public static function refresh_block_totals( $request, $order = null ) {
+		if ( ! WC()->customer || ! WC()->cart ) {
+			return;
+		}
+
+		self::check_block_request( $request, $order ? $order : WC()->customer );
+		// The exemption stays in the session, so the next cart update shows the same totals.
+		WC()->customer->save();
+		WC()->cart->calculate_totals();
+	}
+
+	/**
+	 * Block checkout: the order's VAT data as in the classic checkout. A form update that reaches an
+	 * order (WooCommerce before 10.8, or an unpaid order paid again) only refreshes the totals.
+	 *
+	 * @param \WC_Order        $order   Order.
+	 * @param \WP_REST_Request $request Store API request.
+	 */
+	public static function store_block_vat( $order, $request ) {
+		if ( 'POST' !== $request->get_method() ) {
+			self::refresh_block_totals( $request, $order );
+		} elseif ( null !== self::$checked ) {
+			self::store_vat_on_order( $order );
+		}
+	}
+
+	/**
+	 * The place order check on a Store API request: the company box and VAT number among its additional
+	 * fields, the countries from the customer it updated.
+	 *
+	 * @param \WP_REST_Request            $request Store API request.
+	 * @param \WC_Customer|\WC_Order|null $saved   Where WooCommerce saved the fields a form update leaves out.
+	 * @return string Why the order stops, or ''.
+	 */
+	private static function check_block_request( $request, $saved = null ) {
+		$fields = (array) ( $request['additional_fields'] ?? array() );
+
+		// A form update sends only the fields that changed; the others are as WooCommerce saved them.
+		if ( $saved && 'POST' !== $request->get_method() ) {
+			$checkout_fields = \Automattic\WooCommerce\Blocks\Package::container()->get( \Automattic\WooCommerce\Blocks\Domain\Services\CheckoutFields::class );
+
+			foreach ( array( 'nashenski/to-company', 'nashenski/company-vat' ) as $key ) {
+				if ( ! array_key_exists( $key, $fields ) ) {
+					$fields[ $key ] = $checkout_fields->get_field_from_object( $key, $saved, 'other' );
+				}
+			}
+		}
+
+		$company  = ! empty( $fields['nashenski/to-company'] );
+		$country  = (string) WC()->customer->get_billing_country();
+		$shipping = (string) WC()->customer->get_shipping_country();
+		// A hidden field may still be posted; WooCommerce saves it empty, so the check reads it empty too.
+		$number = $company ? sanitize_text_field( (string) ( $fields['nashenski/company-vat'] ?? '' ) ) : '';
+
+		return self::check_order_number( $number, $country, $company, '' === $shipping ? $country : $shipping );
 	}
 
 	/**

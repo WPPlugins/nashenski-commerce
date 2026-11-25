@@ -18,6 +18,12 @@ class Nekorekten_Api {
 	const REPORTS_ENDPOINT = 'reports';
 	const USAGE_ENDPOINT   = 'api-keys/current/usage';
 	const CACHE_SECONDS    = 600;
+	const MISS_SECONDS     = 300;
+
+	/**
+	 * Cached in place of an answer when the service did not answer.
+	 */
+	const MISS = 'no answer';
 
 	/**
 	 * API key.
@@ -91,6 +97,10 @@ class Nekorekten_Api {
 		$cache_key = 'nashenski_nk_' . md5( $phone );
 		$cached    = $force ? false : get_transient( $cache_key );
 
+		if ( self::MISS === $cached ) {
+			return null;
+		}
+
 		if ( false !== $cached ) {
 			return $cached;
 		}
@@ -98,6 +108,11 @@ class Nekorekten_Api {
 		$data = $this->get( self::REPORTS_ENDPOINT, array( 'phone' => $phone ) );
 
 		if ( null === $data ) {
+			// A service that is down is not asked again by every order screen view (two 10 s waits each).
+			if ( '' !== $this->api_key ) {
+				set_transient( $cache_key, self::MISS, self::MISS_SECONDS );
+			}
+
 			return null;
 		}
 

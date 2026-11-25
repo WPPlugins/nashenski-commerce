@@ -151,7 +151,7 @@ class Recommended {
 	 * @param mixed $item Item.
 	 */
 	public static function current( $item ) {
-		$value = get_option( $item['option'], null );
+		$value = \Nashenski\Core\Settings::by_id( $item['option'], null );
 
 		// Nashenski options that were never saved behave like their default.
 		if ( null === $value || false === $value ) {
@@ -203,7 +203,12 @@ class Recommended {
 
 		foreach ( self::items() as $key => $item ) {
 			if ( in_array( $key, $chosen, true ) && self::current( $item ) !== (string) $item['value'] ) {
-				update_option( $item['option'], $item['value'] );
+				$place = Catalog::place( $item['option'] );
+				if ( $place && '' !== $place[0] ) {
+					\Nashenski\Core\Settings::set( $place[0], $place[1], $item['value'] );
+				} else {
+					update_option( $item['option'], $item['value'] );
+				}
 				++$applied;
 			}
 		}

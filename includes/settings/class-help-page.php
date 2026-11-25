@@ -179,6 +179,7 @@ class Help_Page {
 			__( 'Waybills, couriers and order statuses', 'nashenski-commerce' ) => array(
 				esc_html__( 'Under the shipping address of every order, one line shows the courier, the delivery type and the chosen office, locker or address.', 'nashenski-commerce' ),
 				esc_html__( 'Open an order to create, update, print or cancel its waybill in the courier box.', 'nashenski-commerce' ),
+				esc_html__( 'BOX NOW and Pigeon Express keep one live label per order: cancel it to make a new one. A label made from the orders list or when the order is placed takes cash on delivery from the order\'s current payment method.', 'nashenski-commerce' ),
 				esc_html__( 'In the "Order actions" box of an order, and in the bulk actions of the orders list: "Create waybill" makes the waybill from the customer\'s choices, "Request a courier" books a pickup with Econt or Speedy for all the chosen waybills, "Check the shipment now" reads the status from the courier.', 'nashenski-commerce' ),
 				esc_html__( 'Print the label from the order or from the orders list. Where a courier offers several print sizes, such as A4 or A6 for Speedy, choose one first.', 'nashenski-commerce' ),
 				esc_html__( 'Econt courier requests skip weekends and holidays by themselves. Speedy picks the next possible day.', 'nashenski-commerce' ),
@@ -225,6 +226,7 @@ class Help_Page {
 				/* translators: %s: link to the Exports section */
 				sprintf( esc_html__( '%s has the NRA audit file (Ordinance N-18), the invoice archive and the Microinvest Delta file for a chosen month. The audit file is checked against the NRA schema and has no order limit.', 'nashenski-commerce' ), $exports ),
 				esc_html__( 'Choose the month and press "Create XML file" for the NRA, "Download archive" for the invoices or "Create file" for Delta.', 'nashenski-commerce' ),
+				esc_html__( 'Dates follow your site\'s time zone. In Delta and the invoice archive, each document goes into the month of its own date: an invoice in the month it was issued, a credit note in the month of its refund. A sale paid in a month stays in that month\'s NRA file even when it is refunded later.', 'nashenski-commerce' ),
 				esc_html__( 'The created files are kept for 7 days, then deleted. Download them when you create them.', 'nashenski-commerce' ),
 				esc_html__( 'The custom export takes orders, products sold or documents, with your filters, columns and order, as CSV, Excel, JSON or XML. Save an export to run it again next month.', 'nashenski-commerce' ),
 			),
@@ -272,7 +274,7 @@ class Help_Page {
 			__( 'Updates', 'nashenski-commerce' )         => array(
 				esc_html__( 'New versions show up in Dashboard > Updates and on the Plugins screen, like any other plugin update. Automatic updates can be turned on there too.', 'nashenski-commerce' ),
 				esc_html__( 'Back up the database before you update. When a new version renames the stored data, the plugin copies it in the background, in batches. A notice shows the progress. Document numbers and exports wait until the copy is checked.', 'nashenski-commerce' ),
-				esc_html__( 'If the check fails, the old data stays in use. The reason is in WooCommerce > Status > Logs (nashenski-upgrade).', 'nashenski-commerce' ),
+				esc_html__( 'If the check fails, document numbers and exports wait, and the plugin tries again up to three times, an hour apart. The reason is in WooCommerce > Status > Logs (nashenski-upgrade).', 'nashenski-commerce' ),
 				esc_html__( 'The old data is kept for 30 days, then removed. Until then, Tools has "Roll back the data update": it puts the data back under the old names, so the previous version can be installed again. After that, only your backup can take you back.', 'nashenski-commerce' ),
 			),
 			__( 'When something does not work', 'nashenski-commerce' ) => array(

@@ -170,16 +170,24 @@ class Audit_File {
 		$paid  = array();
 		$back  = array();
 
+		// A sale paid this month stays in its file after a later refund (the refund goes in the refund's month).
 		$this->each_order(
 			array(
 				'date_paid' => $range,
-				'status'    => apply_filters( 'nashenski_export_nra_statuses', array( 'wc-completed', 'wc-processing' ) ),
+				'status'    => apply_filters( 'nashenski_export_nra_statuses', array( 'wc-completed', 'wc-processing', 'wc-refunded', 'wc-cancelled' ) ),
 			),
 			false,
 			function ( $order ) use ( &$paid ) {
-				if ( ! $order instanceof \WC_Order_Refund && ! Mode::out_of_nra( $order ) ) {
-					$paid[] = $order->get_id();
+				if ( $order instanceof \WC_Order_Refund || Mode::out_of_nra( $order ) ) {
+					return;
 				}
+
+				// COD gets date_paid at checkout, so a cancelled order is a sale only when a refund shows money came in.
+				if ( 'cancelled' === $order->get_status() && ! $order->get_refunds() ) {
+					return;
+				}
+
+				$paid[] = $order->get_id();
 			}
 		);
 

@@ -244,7 +244,7 @@ class Waybills {
 		}
 		$fields = $extra ? array( 'other_labels' => $extra ) : array();
 		if ( $parcels ) {
-			$fields['items'] = array_map( fn( $parcel ) => array_combine( array( 'number', 'link' ), array( $parcel['id'], $print_link . 'nashenski_waybill_print_boxnow&parcel=' . $parcel['id'] ) ), array_values( $parcels ) );
+			$fields['items'] = array_map( fn( $parcel ) => array_combine( array( 'number', 'link' ), array( $parcel['id'], $print_link . 'nashenski_waybill_print_boxnow&parcel_id=' . $parcel['id'] ) ), array_values( $parcels ) );
 		}
 
 		return $fields;

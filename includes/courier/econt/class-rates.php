@@ -685,10 +685,8 @@ class Rates extends \WC_Shipping_Method {
 			}
 			$vat = (string) $this->chosen( 'billing_vat_number' );
 			if ( $vat ) {
-				// "BG123456789": Econt wants the country letters apart from the number.
-				$client['ein']          = substr( $vat, 2 );
-				$client['ddsEin']       = $client['ein'];
-				$client['ddsEinPrefix'] = str_replace( $client['ein'], '', $vat );
+				$country = WC()->session->get( 'customer' )['country'] ?? '';
+				$client  = array_merge( $client, Waybill::company_numbers( $vat, $country ? $country : $this->label_country() ) );
 			}
 		}
 
@@ -1061,8 +1059,9 @@ class Rates extends \WC_Shipping_Method {
 			array_push( $emails, 'customer_processing_order', 'customer_on_hold_order' );
 		}
 		$emails = apply_filters( 'nashenski_tracking_email_ids', $emails, 'econt' );
-		$label  = $order->get_meta( '_nashenski_waybill_econt' );
-		$number = is_array( $label ) ? ( $label['label']['shipmentNumber'] ?? '' ) : '';
+		// The status, not the label: a deleted label loses its status and keeps its saved body.
+		$status = $order->get_meta( '_nashenski_tracking_econt' );
+		$number = is_array( $status ) ? ( $status['label']['shipmentNumber'] ?? '' ) : '';
 
 		if ( ! $number || ! in_array( $email->id ?? '', (array) $emails, true ) ) {
 			return;

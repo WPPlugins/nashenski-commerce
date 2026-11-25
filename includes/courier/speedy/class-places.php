@@ -361,7 +361,8 @@ class Places extends Place_List {
 	public function offices( $city_id, $country_id = 100 ) {
 		list( $path, $key ) = self::LISTS['offices'];
 
-		$file = self::of( 'api', $this->services )::cache_folder() . 'office-list-' . $city_id . '.json';
+		// Greece is town 0 of country 300: the country keeps its list apart from any other.
+		$file = self::of( 'api', $this->services )::cache_folder() . self::office_file( $city_id, $country_id );
 
 		return $this->place_list(
 			$file,
@@ -392,9 +393,20 @@ class Places extends Place_List {
 				return 'APT' === $office['type'];
 			}
 		);
-		$this->forget( 'office-list-' . $city_id . '.json' );
+		$this->forget( self::office_file( $city_id, $country_id ) );
 
 		return $choices;
+	}
+
+	/**
+	 * The cache file of a town's offices.
+	 *
+	 * @param int|string $city_id    Speedy site id.
+	 * @param int|string $country_id Speedy country id.
+	 * @return string
+	 */
+	private static function office_file( $city_id, $country_id ) {
+		return 'office-list-' . $country_id . '-' . $city_id . '.json';
 	}
 
 	/**

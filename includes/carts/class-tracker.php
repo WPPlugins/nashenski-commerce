@@ -499,7 +499,8 @@ class Tracker {
 		global $wpdb;
 		$table = self::table();
 		$steps = self::steps();
-		$until = gmdate( 'Y-m-d H:i:s', time() - min( $steps ) * HOUR_IN_SECONDS );
+		// The last change before which each reminder (first, second, third) is due; only due rows fill the batch.
+		$until = array_map( fn( $hours ) => gmdate( 'Y-m-d H:i:s', (int) ( time() - $hours * HOUR_IN_SECONDS ) ), array_pad( $steps, 3, max( $steps ) ) );
 		$cache = self::cache_key( 'due', count( $steps ), $until );
 		$rows  = wp_cache_get( $cache, self::CACHE_GROUP );
 
@@ -507,13 +508,16 @@ class Tracker {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own carts table; WordPress has no API for it.
 			$rows = $wpdb->get_results(
 				$wpdb->prepare(
-					'SELECT * FROM %i WHERE status = %s AND email <> %s AND emails_sent < %d AND last_activity <= %s
+					'SELECT * FROM %i WHERE status = %s AND email <> %s AND emails_sent < %d
+				AND last_activity <= CASE emails_sent WHEN 0 THEN %s WHEN 1 THEN %s ELSE %s END
 				AND email NOT IN (SELECT email FROM %i WHERE status = %s) ORDER BY last_activity LIMIT %d',
 					$table,
 					'open',
 					'',
 					count( $steps ),
-					$until,
+					$until[0],
+					$until[1],
+					$until[2],
 					$table,
 					'unsubscribed',
 					self::BATCH

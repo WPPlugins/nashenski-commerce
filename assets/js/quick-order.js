@@ -18,10 +18,6 @@
 			box.close();
 		}
 
-		if ( box._backdrop ) {
-			box._backdrop.remove();
-		}
-
 		box.remove();
 		box = null;
 	}
@@ -84,26 +80,30 @@
 	function show( html, trigger ) {
 		close();
 
-		if ( 'modal' === cfg.appearance ) {
+		// The side panel is a dialog too: it takes the focus, keeps it inside and closes on Escape.
+		if ( 'modal' === cfg.appearance || 'side' === cfg.appearance ) {
 			box = document.createElement( 'dialog' );
 			box.className = 'nashenski-quick-order';
+			if ( 'side' === cfg.appearance ) {
+				box.classList.add( 'nashenski-quick-order--side' );
+			}
+			// Only a click on the backdrop closes it: the empty part of the panel is the dialog too.
 			box.addEventListener( 'click', function ( e ) {
-				if ( e.target === box ) {
+				var rect = box.getBoundingClientRect();
+
+				if ( e.target === box && ( e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom ) ) {
 					close();
 				}
 			} );
 			document.body.appendChild( box );
 			fill( html );
-			box.showModal();
-		} else if ( 'side' === cfg.appearance ) {
-			box = document.createElement( 'div' );
-			box.className = 'nashenski-quick-order nashenski-quick-order--side';
-			box._backdrop = document.createElement( 'div' );
-			box._backdrop.className = 'nashenski-quick-order__backdrop';
-			box._backdrop.addEventListener( 'click', close );
-			document.body.appendChild( box._backdrop );
-			document.body.appendChild( box );
-			fill( html );
+
+			// A browser without modal dialogs shows it open in the page.
+			if ( 'function' === typeof box.showModal ) {
+				box.showModal();
+			} else {
+				box.setAttribute( 'open', '' );
+			}
 		} else {
 			box = document.createElement( 'div' );
 			box.className = 'nashenski-quick-order nashenski-quick-order--inline';
@@ -211,6 +211,19 @@
 			button.disabled = true;
 		}
 
+		// The order was not placed: the button works again and the form says why.
+		function fail( message ) {
+			var note = form.querySelector( '.nashenski-quick-order-error' );
+
+			if ( button ) {
+				button.disabled = false;
+			}
+
+			if ( note ) {
+				note.textContent = message;
+			}
+		}
+
 		post( new FormData( form ) ).then( function ( reply ) {
 			return reply.json();
 		} ).then( function ( result ) {
@@ -228,19 +241,9 @@
 				return;
 			}
 
-			if ( button ) {
-				button.disabled = false;
-			}
-
-			var note = form.querySelector( '.nashenski-quick-order-error' );
-
-			if ( note ) {
-				note.textContent = message;
-			}
+			fail( message );
 		} ).catch( function () {
-			if ( button ) {
-				button.disabled = false;
-			}
+			fail( cfg.errorText );
 		} );
 	} );
 } )();

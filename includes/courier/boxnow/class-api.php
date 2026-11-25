@@ -216,9 +216,10 @@ class Api extends \Nashenski\Courier\Json_Api {
 	}
 
 	/**
-	 * The decoded reply. A failing status without JSON becomes the code "HTTP <status>"; a reply with a
-	 * code gets its message. Anything else comes back as decoded (null for no JSON, as a good cancel
-	 * answers); false when BOX NOW did not answer at all (timeout, DNS, refused connection).
+	 * The decoded reply. A failing status without a code gets the code "HTTP <status>" (any JSON body
+	 * kept for its message); a reply with a code gets its message. Anything else comes back as decoded
+	 * (null for no JSON, as a good cancel answers); false when BOX NOW did not answer at all (timeout,
+	 * DNS, refused connection).
 	 *
 	 * @param array|\WP_Error $response Answer.
 	 * @return mixed
@@ -229,8 +230,8 @@ class Api extends \Nashenski\Courier\Json_Api {
 		if ( 0 === $status ) {
 			return false;
 		}
-		if ( ! is_array( $reply ) && $status >= 400 ) {
-			$reply = array( 'code' => 'HTTP ' . $status );
+		if ( $status >= 400 && ! isset( $reply['code'] ) ) {
+			$reply = array( 'code' => 'HTTP ' . $status ) + ( is_array( $reply ) ? $reply : array() );
 		}
 
 		return is_array( $reply ) && isset( $reply['code'] ) ? self::with_message( $reply ) : $reply;

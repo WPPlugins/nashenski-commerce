@@ -470,6 +470,10 @@
 
 	// One request: the spinner, the reply or the general text when it failed, then a redraw.
 	function ask( action, fields, onReply ) {
+		if ( box.busy ) {
+			return;
+		}
+
 		state.message = '';
 		box.loading( true );
 

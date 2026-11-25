@@ -566,7 +566,13 @@
 		busy( true );
 		post( 'nashenski_export_delete', { key: currentKey } ).then( function ( json ) {
 			busy( false );
-			data.templates = ( json && json.data && json.data.templates ) || {};
+
+			if ( ! json || ! json.success ) {
+				message( ( json && json.data && json.data.message ) || t.failed, true );
+				return;
+			}
+
+			data.templates = json.data.templates || {};
 			currentKey = '';
 			fillTemplates();
 			// The pressed button is hidden now: focus goes back to the picker.

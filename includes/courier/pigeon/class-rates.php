@@ -844,7 +844,7 @@ class Rates extends \WC_Shipping_Method {
 	 * @param int $order_id Order id.
 	 */
 	public static function store_waybill_draft( $order_id ) {
-		\Nashenski\Core\Cart::keep_checkout_label( $order_id, 'pigeon' );
+		Waybill::keep_checkout_label( $order_id );
 	}
 
 	/**

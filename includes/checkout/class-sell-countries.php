@@ -45,7 +45,35 @@ class Sell_Countries {
 			add_filter( 'woocommerce_default_address_fields', array( __CLASS__, 'hide_country_field' ), 1000 );
 			add_filter( 'woocommerce_get_country_locale', array( __CLASS__, 'hide_country_locale' ), 1001 );
 			add_filter( 'woocommerce_checkout_posted_data', array( __CLASS__, 'force_posted_country' ), 1000 );
+			// The block checkout reads the country from the customer, and its field is hidden: a location outside Bulgaria (store base, geolocation, none) would leave it empty.
+			add_filter( 'woocommerce_customer_default_location_array', array( __CLASS__, 'bulgaria_location' ), 1000 );
+			add_filter( 'woocommerce_customer_get_billing_country', array( __CLASS__, 'customer_country' ), 1000 );
+			add_filter( 'woocommerce_customer_get_shipping_country', array( __CLASS__, 'customer_country' ), 1000 );
 		}
+	}
+
+	/**
+	 * New customers start in Bulgaria.
+	 *
+	 * @param array $location Country and state.
+	 * @return array
+	 */
+	public static function bulgaria_location( $location ) {
+		return 'BG' === ( $location['country'] ?? '' ) ? $location : array(
+			'country' => 'BG',
+			'state'   => '',
+		);
+	}
+
+	/**
+	 * A shopper's saved country outside Bulgaria reads as Bulgaria on the shop, as the classic checkout posts it.
+	 * The admin screens and their requests keep the saved value; the shop's own requests (wc-ajax, Store API) are not admin.
+	 *
+	 * @param string $country Saved country.
+	 * @return string
+	 */
+	public static function customer_country( $country ) {
+		return is_admin() ? $country : 'BG';
 	}
 
 	/**

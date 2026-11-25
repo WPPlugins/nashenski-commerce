@@ -135,15 +135,21 @@ class Waybill {
 	}
 
 	/**
-	 * Whether the order is paid on delivery: what the saved choice says, else the payment method.
+	 * Whether the order is paid on delivery: its payment method (staff may change it after checkout),
+	 * else what the saved choice says.
 	 *
 	 * @param \WC_Order $order Order.
 	 * @return bool
 	 */
 	private static function pays_on_delivery( $order ) {
-		$choice = self::saved_choice( $order );
+		$method = (string) $order->get_payment_method();
 
-		return 'cod' === ( is_array( $choice ) && isset( $choice['payment'] ) ? $choice['payment'] : $order->get_payment_method() );
+		if ( '' === $method ) {
+			$choice = self::saved_choice( $order );
+			$method = is_array( $choice ) && isset( $choice['payment'] ) ? $choice['payment'] : '';
+		}
+
+		return 'cod' === $method;
 	}
 
 	/**
@@ -1030,21 +1036,43 @@ class Waybill {
 		$label['receiverClient'] = $person;
 
 		if ( $order->get_meta( '_billing_nashenski_is_company' ) ) {
-			$vat = (string) $order->get_meta( '_billing_vat_number' );
-
 			$label['receiverClient']['juridicalEntity'] = true;
 			$label['receiverClient']['molName']         = $order->get_meta( '_billing_nashenski_manager' );
 			$label['receiverClient']['name']            = $order->get_billing_company();
-
-			if ( '' !== $vat ) {
-				// A VAT number is its country prefix and the company number: BG123456789.
-				$label['receiverClient']['ein']          = substr( $vat, 2 );
-				$label['receiverClient']['ddsEin']       = substr( $vat, 2 );
-				$label['receiverClient']['ddsEinPrefix'] = str_replace( substr( $vat, 2 ), '', $vat );
-			}
+			$label['receiverClient']                    = array_merge(
+				$label['receiverClient'],
+				self::company_numbers( (string) $order->get_meta( '_billing_vat_number' ), $order->get_billing_country(), (string) $order->get_meta( '_billing_nashenski_company_id' ) )
+			);
 		}
 
 		return $label;
+	}
+
+	/**
+	 * A company's numbers as Econt takes them: the VAT number apart from its country letters, with the
+	 * letters the customer typed (GR as EL), else those of the billing country. Without a VAT number,
+	 * the EIK alone.
+	 *
+	 * @param string $vat     VAT number as typed.
+	 * @param string $country Billing country.
+	 * @param string $eik     EIK (company id), used without a VAT number.
+	 * @return array ein, ddsEin and ddsEinPrefix; only ein, or nothing, without a VAT number.
+	 */
+	public static function company_numbers( $vat, $country, $eik = '' ) {
+		$typed  = str_replace( array( ' ', '-', '_', '.' ), '', strtoupper( (string) $vat ) );
+		$number = \Nashenski\Checkout\Vat_Number::clean_vat_number( $typed );
+
+		if ( '' === $number ) {
+			$eik = trim( (string) $eik );
+
+			return '' === $eik ? array() : array( 'ein' => $eik );
+		}
+
+		return array(
+			'ein'          => $number,
+			'ddsEin'       => $number,
+			'ddsEinPrefix' => \Nashenski\Checkout\Vat_Number::vat_prefix( $number === $typed ? (string) $country : substr( $typed, 0, 2 ) ),
+		);
 	}
 
 	/**
@@ -1061,6 +1089,34 @@ class Waybill {
 		if ( is_numeric( $value ) && (float) $value > 0 ) {
 			$label['services']['declaredValueAmount']   = (float) $value;
 			$label['services']['declaredValueCurrency'] = get_woocommerce_currency();
+		}
+
+		return $label;
+	}
+
+	/**
+	 * Cash on delivery as the order is paid now, since staff may change the payment after checkout:
+	 * the order's amount when the label has none, nothing to collect for another payment.
+	 *
+	 * @param array     $label Label.
+	 * @param \WC_Order $order Order.
+	 * @return array
+	 */
+	private static function change_cod( $label, $order ) {
+		$services = isset( $label['services'] ) && is_array( $label['services'] ) ? $label['services'] : array();
+
+		if ( ! self::pays_on_delivery( $order ) ) {
+			unset( $services['cdType'], $services['cdAmount'], $services['cdCurrency'] );
+		} elseif ( ! isset( $services['cdAmount'] ) ) {
+			$services = array(
+				'cdType'     => 'get',
+				'cdAmount'   => self::order_cod_amount( $order ),
+				'cdCurrency' => $order->get_currency(),
+			) + $services;
+		}
+
+		if ( $services || isset( $label['services'] ) ) {
+			$label['services'] = $services;
 		}
 
 		return $label;
@@ -1119,7 +1175,7 @@ class Waybill {
 
 		// Who sends it and how heavy it is, then how the money comes back and who receives it.
 		$label = self::change_kg( self::change_sender( $label ) );
-		$label = self::change_contact( self::change_pay_options( $label, $order_id ), $order_id );
+		$label = self::change_contact( self::change_pay_options( self::change_cod( $label, $order ), $order_id ), $order_id );
 
 		// The service rules repair a new label only: a label Econt already has keeps what staff set.
 		if ( empty( $order->get_meta( self::STATUS_META ) ) ) {

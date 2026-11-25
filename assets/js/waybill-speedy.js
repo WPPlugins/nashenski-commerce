@@ -40,6 +40,7 @@
 	];
 	var box;
 	var waiting;
+	var wanted;
 	var streetHolder;
 
 	function listOf( value ) {
@@ -199,6 +200,7 @@
 		var typed = event.target.value;
 
 		clearTimeout( waiting );
+		wanted = typed;
 
 		if ( typed === '' ) {
 			return;
@@ -208,8 +210,8 @@
 			L.post( 'nashenski_places_search_speedy', { query: typed, country: choice.country, state: choice.state, city: choice.city, postcode: choice.postcode }, page.nonce ).then( function ( reply ) {
 				var found = ( reply && reply.data ) || {};
 
-				// Towns are the answer for a town Speedy does not know: they are no streets, and the town of an order is not changed here.
-				if ( ! found.cities && found.streets ) {
+				// Only the latest search counts. Towns are the answer for a town Speedy does not know: they are no streets, and the town of an order is not changed here.
+				if ( typed === wanted && ! found.cities && found.streets ) {
 					state.places = listOf( found.streets );
 					showStreets();
 				}
@@ -500,6 +502,10 @@
 
 	// Posts an action with the spinner on; a request that fails shows the general text.
 	function ask( action, fields, onReply ) {
+		if ( box.busy ) {
+			return;
+		}
+
 		box.loading( true );
 		state.message = '';
 
