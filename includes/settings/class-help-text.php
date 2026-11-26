@@ -35,6 +35,7 @@ class Help_Text {
 		return array(
 			// Overview.
 			'nashenski_modules[documents]'                 => array( '', __( 'Turns on invoices, credit notes, the PDF look and the NRA audit file. The order document is made for every order either way.', 'nashenski-commerce' ) ),
+			'nashenski_modules[language]'                  => array( '', __( 'Auto uses the language of the site, or of your user profile in wp-admin. The PDF documents are still made in Bulgarian and in English.', 'nashenski-commerce' ) ),
 			'nashenski_shipping[reference]'                => array( '', __( 'The courier prints it on the waybill, so whoever packs or delivers the parcel knows which order it is.', 'nashenski-commerce' ) ),
 			'nashenski_shipping[status_delivered]'         => array( __( 'The status an order gets when the courier reports the parcel delivered.', 'nashenski-commerce' ), __( 'Usually Completed. "Do not change" only adds a note to the order.', 'nashenski-commerce' ) ),
 			'nashenski_shipping[status_returned]'          => array( '', __( 'For example Cancelled or On hold. The note on the order says what the courier reported.', 'nashenski-commerce' ) ),
@@ -81,6 +82,7 @@ class Help_Text {
 			'nashenski_checkout[latin_addresses]'          => array( '', __( 'Couriers search addresses in Cyrillic, so Latin addresses are converted. Each order also has a "Transliterate addresses" action.', 'nashenski-commerce' ) ),
 			'nashenski_checkout[latin_names]'              => array( '', __( 'Names on the waybill then match the customer\'s ID card.', 'nashenski-commerce' ) ),
 			'nashenski_checkout[classic_order_comments]'   => array( '', __( 'Hidden: customers cannot leave a note with the order.', 'nashenski-commerce' ) ),
+			'nashenski_checkout[minimum_order]'            => array( '', __( 'In the shop currency, for example 30. The order cannot be placed until the products reach it.', 'nashenski-commerce' ) ),
 			'nashenski_checkout[look_layout]'              => array( __( 'Cards with a border, buttons side by side, or the plain list of your theme.', 'nashenski-commerce' ), __( 'Cards make the chosen courier stand out. Side by side saves space when there are few options.', 'nashenski-commerce' ) ),
 			'nashenski_checkout[look_delivery_kind]'       => array( '', __( 'Shows "To an office", "To a parcel locker" or "To your address" under each option.', 'nashenski-commerce' ) ),
 			'nashenski_checkout[look_free_label]'          => array( '', __( 'Uses the "Free delivery for orders over" total of each shipping method. Customers see what they need to spend to ship for free.', 'nashenski-commerce' ) ),

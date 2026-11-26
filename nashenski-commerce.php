@@ -12,7 +12,7 @@ Description:  WooCommerce for Bulgaria: Econt, Speedy, BOX NOW and Pigeon shippi
 Requires Plugins: woocommerce
 Author:       PristaDigital
 Author URI:   https://pristadigital.com/
-Version:      0.23.6
+Version:      0.24.0
 Requires at least: 6.5
 Requires PHP: 8.2
 WC requires at least: 9.4.0
@@ -25,6 +25,31 @@ License URI:  https://www.gnu.org/licenses/gpl-3.0.html
 
 // This file loads before any version check, so it keeps to PHP 7.0 syntax: the "too old" notice must show.
 defined( 'ABSPATH' ) || exit;
+
+// A second copy in another folder (an upload that did not replace the installed plugin, or the other
+// build) stays off: two copies would run every hook twice. The copy that loaded first runs.
+if ( function_exists( 'nashenski' ) ) {
+	$nashenski_copies = array( dirname( plugin_basename( ( new ReflectionFunction( 'nashenski' ) )->getFileName() ) ), dirname( plugin_basename( __FILE__ ) ) );
+	$nashenski_twice  = function () use ( $nashenski_copies ) {
+		/* translators: 1: folder of the copy that runs, 2: folder of the other copy */
+		return sprintf( __( 'Nashenski Commerce is installed twice, in the folders "%1$s" and "%2$s". Only the copy in "%1$s" runs. Deactivate and delete the other copy.', 'nashenski-commerce' ), $nashenski_copies[0], $nashenski_copies[1] );
+	};
+	register_activation_hook(
+		__FILE__,
+		function () use ( $nashenski_twice ) {
+			wp_die( esc_html( $nashenski_twice() ), '', array( 'back_link' => true ) );
+		}
+	);
+	add_action(
+		'admin_notices',
+		function () use ( $nashenski_twice ) {
+			if ( current_user_can( 'activate_plugins' ) ) {
+				echo '<div class="notice notice-error"><p>' . esc_html( $nashenski_twice() ) . '</p></div>';
+			}
+		}
+	);
+	return;
+}
 
 defined( 'NASHENSKI_PHP_MINIMUM_VERSION' ) || define( 'NASHENSKI_PHP_MINIMUM_VERSION', '8.2' );
 defined( 'NASHENSKI_WP_MINIMUM_VERSION' ) || define( 'NASHENSKI_WP_MINIMUM_VERSION', '6.5' );
@@ -79,15 +104,19 @@ add_action(
 	}
 );
 
-/**
- * The plugin; it starts when it has not yet (null when it cannot start).
- *
- * @return mixed
- */
-function nashenski() {
-	try {
-		return \Nashenski\Core\Commerce::app();
-	} catch ( \Exception $not_started ) {
-		return \Nashenski\Core\Commerce::start();
+// Inside an if, so PHP declares it when this line runs: a top-level function would fail to compile in a
+// second copy before the check at the top could stop it.
+if ( ! function_exists( 'nashenski' ) ) {
+	/**
+	 * The plugin; it starts when it has not yet (null when it cannot start).
+	 *
+	 * @return mixed
+	 */
+	function nashenski() {
+		try {
+			return \Nashenski\Core\Commerce::app();
+		} catch ( \Exception $not_started ) {
+			return \Nashenski\Core\Commerce::start();
+		}
 	}
 }

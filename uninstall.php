@@ -24,6 +24,26 @@
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
+// A second copy of the plugin is still active (the "installed twice" notice): it keeps using all of this.
+// On a network every site's own list counts: a copy active on one subsite only still uses its data.
+$nashenski_lists = array( (array) get_option( 'active_plugins', array() ) );
+if ( is_multisite() ) {
+	$nashenski_lists[] = array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) );
+	foreach ( get_sites(
+		array(
+			'fields' => 'ids',
+			'number' => 0,
+		)
+	) as $nashenski_site_id ) {
+		$nashenski_lists[] = (array) get_blog_option( $nashenski_site_id, 'active_plugins', array() );
+	}
+}
+foreach ( array_merge( ...$nashenski_lists ) as $nashenski_active ) {
+	if ( 'nashenski-commerce.php' === basename( (string) $nashenski_active ) ) {
+		return;
+	}
+}
+
 global $wpdb;
 
 // The 0.21 names (generated from docs/rewrite/16a-map.json by tests/upgrade/legacy-names-build.php; do not edit by hand).
@@ -485,6 +505,8 @@ foreach ( $nashenski_sites as $nashenski_site ) {
 		'nashenski_public_price_used_econt',
 		'nashenski_public_price_used_speedy',
 		'nashenski_public_price_used_pigeon',
+		// The couriers' last price errors (label box, courier page).
+		'nashenski_quote_errors',
 		'nashenski_setup_done',
 		'nashenski_setup_dismissed',
 		'nashenski_state_notice_pro',

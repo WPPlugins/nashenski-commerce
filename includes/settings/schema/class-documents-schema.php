@@ -27,6 +27,9 @@ class Documents_Schema extends Area_Schema {
 	 */
 	public function __construct() {
 		$this->name_tab( __( 'Sales documents', 'nashenski-commerce' ), 'documents' );
+
+		add_action( 'update_option_nashenski_documents', array( Pdf_Style::class, 'note_color_change' ), 10, 2 );
+		add_action( 'nashenski_settings_saved', array( Pdf_Style::class, 'stop_following_on_own_color' ) );
 	}
 
 	/**
@@ -98,7 +101,7 @@ class Documents_Schema extends Area_Schema {
 			'company_id'          => array(
 				'title' => __( 'EIK', 'nashenski-commerce' ),
 				'help'  => __( 'The company\'s EIK from the register.', 'nashenski-commerce' ),
-				'rules' => 'required',
+				'rules' => 'required|eik',
 			),
 			'vat_exempt_113_9'    => array( 'check', __( 'The company is registered under Art. 113(9) of the VAT Act', 'nashenski-commerce' ) ),
 			'vat_number'          => array(

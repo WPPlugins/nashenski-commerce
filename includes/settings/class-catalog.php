@@ -185,6 +185,11 @@ class Catalog {
 			case 'color':
 				$setting['type']    = 'color';
 				$setting['default'] = (string) $field->get_default();
+				// Documents that follow TokenForge print its palette: the field shows that colour.
+				$shown = 'documents' === $field->area() ? \Nashenski\Documents\Pdf_Style::shown_color( $field->field_name() ) : null;
+				if ( null !== $shown ) {
+					$setting['value'] = $shown;
+				}
 				break;
 
 			case 'image':
@@ -242,7 +247,7 @@ class Catalog {
 	}
 
 	/**
-	 * Whether a value passes the rules its setting declares: "required", "email" and "digits", and a
+	 * Whether a value passes the rules its setting declares: "required", "email", "digits" and "eik", and a
 	 * number field is never negative. A required setting that was never filled in may stay empty;
 	 * only wiping a saved value fails, unless it is a secret (a login or key can be cleared on purpose).
 	 *
@@ -274,6 +279,7 @@ class Catalog {
 
 		return ( ! in_array( 'email', $rules, true ) || is_email( $text ) )
 			&& ( ! in_array( 'digits', $rules, true ) || ctype_digit( $text ) )
+			&& ( ! in_array( 'eik', $rules, true ) || \Nashenski\Checkout\Company_Fields::is_eik( str_replace( ' ', '', $text ) ) )
 			&& ( ! in_array( 'amount', $rules, true ) || '' !== \Nashenski\Pricing\Price_Lists::non_negative( $text ) );
 	}
 

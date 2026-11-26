@@ -192,6 +192,7 @@ class Waybill {
 		$label  = is_array( $saved ) && ! empty( $saved['label'] ) ? $saved['label'] : self::draft_label( $order, is_array( $choice ) ? $choice : array() );
 		$place  = self::receiver_place( $order );
 
+		\Nashenski\Courier\Waybills::print_notes( $order, 'econt' );
 		echo '<div id="nashenski-waybill-econt"></div>';
 
 		wp_localize_script(
@@ -1194,10 +1195,23 @@ class Waybill {
 	 * @return array shipmentStatus and label, or message.
 	 */
 	public static function submit_waybill( $label, $order_id ) {
-		$order   = wc_get_order( $order_id );
-		$client  = Places::of( 'api' );
-		$exists  = ! empty( $order->get_meta( self::STATUS_META ) );
-		$request = array( 'label' => $label );
+		$order = wc_get_order( $order_id );
+
+		return \Nashenski\Courier\Waybills::send_once( $order, 'econt', fn() => self::send_label( $label, $order ) );
+	}
+
+	/**
+	 * The work of submit_waybill(), under its lock.
+	 *
+	 * @param array     $label Label.
+	 * @param \WC_Order $order Order.
+	 * @return array shipmentStatus and label, or message.
+	 */
+	private static function send_label( $label, $order ) {
+		$order_id = $order->get_id();
+		$client   = Places::of( 'api' );
+		$exists   = ! empty( $order->get_meta( self::STATUS_META ) );
+		$request  = array( 'label' => $label );
 
 		$request['label']['holidayDeliveryDay'] = 'workday';
 

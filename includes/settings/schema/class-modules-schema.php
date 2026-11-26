@@ -55,12 +55,27 @@ class Modules_Schema extends Area_Schema {
 			__( 'Check the phone number at checkout and hide cash on delivery when reports are found', 'nashenski-commerce' ) . '<br><small>' . __( 'nekorekten.com answers at most 10 checks a minute; Nashenski Commerce remembers answers for 10 minutes.', 'nashenski-commerce' ) . '</small>',
 		);
 
+		// The first choice is the unsaved default (Core\Text::load_bundled() reads anything else as auto).
+		$language = array(
+			'language' => array(
+				'type'    => 'select',
+				'title'   => __( 'Plugin language', 'nashenski-commerce' ),
+				'desc'    => __( 'The language of this plugin\'s texts in wp-admin, at checkout, in emails and on pages. WordPress and WooCommerce texts do not change.', 'nashenski-commerce' ),
+				'choices' => array(
+					'auto' => __( 'Auto (the site language)', 'nashenski-commerce' ),
+					'bg'   => __( 'Bulgarian', 'nashenski-commerce' ),
+					'en'   => __( 'English', 'nashenski-commerce' ),
+				),
+			),
+		);
+
 		$this->fields = apply_filters(
 			'nashenski_settings_schema',
 			self::build(
 				array(
-					'apis'    => $features,
-					'reports' => self::in_area( 'checks', $checks ),
+					'apis'     => $features,
+					'reports'  => self::in_area( 'checks', $checks ),
+					'language' => $language,
 				)
 			),
 			'modules'
@@ -68,7 +83,7 @@ class Modules_Schema extends Area_Schema {
 	}
 
 	/**
-	 * Box titles of the two groups.
+	 * Box titles of the groups.
 	 *
 	 * @return array
 	 */
@@ -76,13 +91,16 @@ class Modules_Schema extends Area_Schema {
 		return apply_filters(
 			'nashenski_settings_sections',
 			array(
-				'apis'    => array(
+				'apis'     => array(
 					'title' => __( 'What Nashenski Commerce does in this store', 'nashenski-commerce' ),
 					'desc'  => __( 'Turn on the couriers you work with and the documents you need. Each one adds its own settings: couriers in the Couriers section, documents in the Documents section. Quick order and abandoned carts each have their own section, with the on/off switch.', 'nashenski-commerce' ),
 				),
-				'reports' => array(
+				'reports'  => array(
 					'title' => __( 'Customer checks', 'nashenski-commerce' ),
 					'desc'  => __( 'Find out before shipping whether a customer tends to refuse parcels. Turn on a service, save, and enter its API key below.', 'nashenski-commerce' ),
+				),
+				'language' => array(
+					'title' => __( 'Language', 'nashenski-commerce' ),
 				),
 			),
 			'modules'

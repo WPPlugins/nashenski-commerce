@@ -118,13 +118,15 @@ class Invoice_Archive {
 		Month::load_each(
 			$this->order_ids,
 			function ( $document ) use ( &$files ) {
+				// Readable names (faktura-0000000123-poruchka-4567.pdf); the ids only when a name cannot be made.
 				$names = array(
 					'_nashenski_invoice_file'     => $document->get_id() . '.pdf',
-					// Named after the refunded order, so it sorts next to its invoice.
 					'_nashenski_credit_note_file' => $document->get_parent_id() . '-refund-' . $document->get_id() . '.pdf',
 				);
 
 				foreach ( $names as $meta => $file_name ) {
+					$readable   = \Nashenski\Documents\File_Name::for_record( $document, $meta );
+					$file_name  = $readable ? $readable : $file_name;
 					$attachment = $document->get_meta( $meta );
 					// A document dated in another month (an invoice made when a bank transfer was paid) goes in that month's ZIP.
 					$attachment = $attachment && Month::issued( $document, $meta )->format( 'Y-m' ) === $this->date ? $attachment : 0;

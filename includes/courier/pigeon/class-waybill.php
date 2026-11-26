@@ -91,6 +91,7 @@ class Waybill {
 		// The town of the order decides the offices and streets, whatever the checkout cookie held.
 		$choice = array_merge( Payment::cookie( $choice ? $choice : $line->get_meta( '_nashenski_pickup' ) ), self::receiver_place( $order ) );
 
+		\Nashenski\Courier\Waybills::print_notes( $order, 'pigeon' );
 		echo '<div id="nashenski-waybill-pigeon"></div>';
 
 		wp_localize_script(
@@ -588,6 +589,17 @@ class Waybill {
 	 * @return array Label and reply, or a message.
 	 */
 	public static function submit_waybill( $label, $order ) {
+		return \Nashenski\Courier\Waybills::send_once( $order, 'pigeon', fn() => self::send_label( $label, $order ) );
+	}
+
+	/**
+	 * The work of submit_waybill(), under its lock.
+	 *
+	 * @param array     $label Label.
+	 * @param \WC_Order $order Order.
+	 * @return array Label and reply, or a message.
+	 */
+	private static function send_label( $label, $order ) {
 		$label = apply_filters( 'nashenski_waybill_request', $label, $order, 'pigeon' );
 
 		if ( isset( $label['service_codes']['cod_amount'] ) ) {

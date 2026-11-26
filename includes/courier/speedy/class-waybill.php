@@ -122,6 +122,7 @@ class Waybill {
 			$label['payment']['courierServicePayer'] = 'SENDER';
 		}
 
+		\Nashenski\Courier\Waybills::print_notes( $order, 'speedy' );
 		echo '<div id="nashenski-waybill-speedy"></div>';
 
 		wp_localize_script(
@@ -1002,6 +1003,17 @@ class Waybill {
 	 * @return array Label and reply, or a message.
 	 */
 	public static function submit_waybill( $label, $order ) {
+		return \Nashenski\Courier\Waybills::send_once( $order, 'speedy', fn() => self::send_label( $label, $order ) );
+	}
+
+	/**
+	 * The work of submit_waybill(), under its lock.
+	 *
+	 * @param array     $label Label.
+	 * @param \WC_Order $order Order.
+	 * @return array Label and reply, or a message.
+	 */
+	private static function send_label( $label, $order ) {
 		$number = self::shipment( $order );
 		$change = '' !== $number;
 

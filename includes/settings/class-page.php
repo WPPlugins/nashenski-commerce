@@ -155,7 +155,7 @@ class Page extends \WC_Settings_Page {
 		$layout = array(
 			''                => array(
 				'label' => __( 'Overview', 'nashenski-commerce' ),
-				'parts' => array( array( 'settings', array( 'apis' ) ) ),
+				'parts' => array( array( 'settings', array( 'apis', 'language' ) ) ),
 			),
 			'couriers'        => array(
 				'label' => __( 'Couriers', 'nashenski-commerce' ),
@@ -766,6 +766,9 @@ class Page extends \WC_Settings_Page {
 		}
 
 		if ( $is_courier ) {
+			\Nashenski\Courier\Quote_Errors::print_notice( $slug );
+			\Nashenski\Courier\Default_Weight::print_notice();
+
 			$url = wp_nonce_url( add_query_arg( self::RELOAD, 1, Page_Links::courier_url( $slug ) ), self::RELOAD );
 
 			printf(

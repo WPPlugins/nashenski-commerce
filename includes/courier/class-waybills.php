@@ -31,6 +31,183 @@ class Waybills {
 	);
 
 	/**
+	 * Order meta: a label request that went out and got no clear answer (courier and time). New
+	 * labels wait until staff check the courier and confirm in the label box.
+	 */
+	const UNCERTAIN_META = '_nashenski_label_uncertain';
+
+	/**
+	 * The last HTTP answer of this request (hear()), null when none came since send_once() started.
+	 *
+	 * @var array|\WP_Error|null
+	 */
+	private static $reply = null;
+
+	/**
+	 * Action http_api_debug: keeps how the last HTTP request ended, for send_once().
+	 *
+	 * @param array|\WP_Error $response Answer, or the error of a request with none.
+	 */
+	public static function hear( $response ) {
+		// An unclear answer stays: a later request of another plugin in the same send must not hide it.
+		if ( ! self::unclear( self::$reply ) ) {
+			self::$reply = $response;
+		}
+	}
+
+	/**
+	 * Sends a label of an order, one request at a time. Every path that makes a label (the boxes, the
+	 * checkout, the orders list, the status automation) comes here through the courier's
+	 * submit_waybill(). A second request while one runs is refused at once, never kept waiting.
+	 *
+	 * @param \WC_Order $order   Order.
+	 * @param string    $courier Courier slug.
+	 * @param callable  $send    Sends the label and saves it on the order; returns what submit_waybill() returns.
+	 * @return array What $send returned, or a message.
+	 */
+	public static function send_once( $order, $courier, callable $send ) {
+		global $wpdb;
+
+		// A MySQL lock is server-wide: the database and table prefix keep two shops apart. The name stays under 64 characters.
+		$lock = 'nashenski_label_' . substr( md5( DB_NAME . $wpdb->prefix ), 0, 8 ) . '_' . absint( $order->get_id() );
+		// 1 taken, 0 held by another request, NULL an error or a database without named locks (labels still go out then).
+		$taken = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, 0 )', $lock ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a lock, not data.
+
+		if ( '0' === (string) $taken ) {
+			return array( 'message' => __( 'A label for this order is being made right now. Wait a moment, then reload the page.', 'nashenski-commerce' ) );
+		}
+
+		$data        = array();
+		self::$reply = null;
+
+		try {
+			$stop = self::stop_reason( $order, $courier );
+			$data = '' === $stop ? $send() : array( 'message' => $stop );
+		} finally {
+			// Saved before the lock goes, so the next request already sees it. A label made with a later box
+			// refused (BOX NOW, 'warning') is unsure too: that box may exist at the courier.
+			$unsure = ( empty( $data['shipmentStatus'] ) || ! empty( $data['warning'] ) ) && self::unclear( self::$reply );
+			try {
+				if ( $unsure ) {
+					$order->update_meta_data(
+						self::UNCERTAIN_META,
+						array(
+							'courier' => $courier,
+							'time'    => time(),
+						)
+					);
+					$order->save();
+					$order->add_order_note( self::uncertain_text( $courier ) );
+				}
+			} finally {
+				// Released even when a save or note hook of another plugin throws (long CLI or Action Scheduler runs).
+				if ( null !== $taken ) {
+					$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $lock ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a lock, not data.
+				}
+			}
+		}
+
+		if ( $unsure ) {
+			$data['message'] = trim( ( $data['message'] ?? '' ) . ' ' . self::uncertain_text( $courier ) );
+		}
+
+		return $data;
+	}
+
+	/**
+	 * Why no label may go out now, '' when it may: an earlier request with no clear answer, or a label
+	 * another request saved after this one read the order. Read from the database, because the order
+	 * object may be older than the lock.
+	 *
+	 * @param \WC_Order $order   Order.
+	 * @param string    $courier Courier slug.
+	 * @return string
+	 */
+	private static function stop_reason( $order, $courier ) {
+		$tracking = '_nashenski_tracking_' . $courier;
+		$stored   = array();
+
+		foreach ( (array) $order->get_data_store()->read_meta( $order ) as $row ) {
+			$stored[ $row->meta_key ] = $row->meta_value;
+		}
+
+		if ( ! empty( $stored[ self::UNCERTAIN_META ] ) ) {
+			return self::uncertain_text( $courier );
+		}
+
+		return ! empty( $stored[ $tracking ] ) && empty( $order->get_meta( $tracking ) ) ? __( 'This order got a label a moment ago. Reload the page to see it.', 'nashenski-commerce' ) : '';
+	}
+
+	/**
+	 * Whether an HTTP answer leaves open whether the courier made the label: a request that went out
+	 * and timed out or broke off, or a server error with no readable reply. A host not found, a
+	 * refused connection or a blocked request sent nothing.
+	 *
+	 * @param array|\WP_Error|null $reply The last answer during the send, null when nothing was sent.
+	 * @return bool
+	 */
+	private static function unclear( $reply ) {
+		if ( is_wp_error( $reply ) ) {
+			return 'http_request_not_executed' !== $reply->get_error_code() && ! preg_match( '/cURL error (6|7):/', $reply->get_error_message() );
+		}
+
+		return is_array( $reply ) && (int) wp_remote_retrieve_response_code( $reply ) >= 500 && ! is_array( json_decode( (string) wp_remote_retrieve_body( $reply ), true ) );
+	}
+
+	/**
+	 * What staff read about a label request with no clear answer: in the order note, the label box
+	 * and every refused label.
+	 *
+	 * @param string $courier Courier slug.
+	 * @return string
+	 */
+	private static function uncertain_text( $courier ) {
+		return sprintf(
+			/* translators: %s: courier name */
+			__( '%s gave no clear answer to the last label request, so the label may exist anyway. Check your account with the courier first. New labels wait until you confirm in the label box.', 'nashenski-commerce' ),
+			\Nashenski\Core\Lists::couriers()[ $courier ] ?? $courier
+		);
+	}
+
+	/**
+	 * Prints what staff should know above a label box: a label request with no clear answer, with the
+	 * button that allows new labels again, and the courier's recent price errors.
+	 *
+	 * @param \WC_Order $order   Order.
+	 * @param string    $courier Courier slug.
+	 */
+	public static function print_notes( $order, $courier ) {
+		$unsure = $order->get_meta( self::UNCERTAIN_META );
+
+		if ( $unsure ) {
+			printf(
+				'<div class="notice notice-warning inline"><p>%1$s</p><p><button type="button" class="button" data-nashenski-checked="%2$d" data-nonce="%3$s">%4$s</button></p></div>',
+				esc_html( self::uncertain_text( is_array( $unsure ) && is_string( $unsure['courier'] ?? null ) ? $unsure['courier'] : $courier ) ),
+				absint( $order->get_id() ),
+				esc_attr( wp_create_nonce( Waybill_Box::NONCE ) ),
+				esc_html__( 'I checked, allow new labels', 'nashenski-commerce' )
+			);
+		}
+
+		Quote_Errors::print_notice( $courier );
+	}
+
+	/**
+	 * Box request: staff checked the courier after a label request with no clear answer, so labels
+	 * may go out again.
+	 */
+	public static function confirm_checked() {
+		Waybill_Box::check_ajax( current_user_can( 'manage_woocommerce' ) );
+
+		$order = \Nashenski\Core\Request::label_order();
+		$order->delete_meta_data( self::UNCERTAIN_META );
+		$order->save();
+		$order->add_order_note( __( 'The courier account was checked. New labels may be made again.', 'nashenski-commerce' ), 0, true );
+
+		wp_send_json_success();
+	}
+
+	/**
 	 * Adds the courier's label box to the order screen when the order ships with that courier.
 	 *
 	 * @param string   $slug     Courier slug.

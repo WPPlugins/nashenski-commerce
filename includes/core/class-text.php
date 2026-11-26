@@ -196,15 +196,33 @@ class Text {
 	 * there is one, else the file in /languages. While Bulgarian is loaded, document texts a pack lacks
 	 * come from the Bulgarian table (Ordinance N-18 documents are always in Bulgarian).
 	 *
+	 * With no locale, and on a locale switch, the "Plugin language" setting (modules.language) decides:
+	 * auto follows the current language, bg loads Bulgarian, en loads nothing. A locale given by a caller
+	 * (in_locale(): documents, customer emails) always wins.
+	 *
 	 * @param string|null $locale Locale; the current one when empty.
 	 */
 	public static function load_bundled( $locale = null ) {
-		$locale = is_string( $locale ) && '' !== $locale ? $locale : determine_locale();
-		$pack   = WP_LANG_DIR . '/plugins/nashenski-commerce-' . $locale;
-		$file   = file_exists( $pack . '.mo' ) || file_exists( $pack . '.l10n.php' ) ? $pack . '.mo' : dirname( __DIR__, 2 ) . '/languages/nashenski-commerce-' . $locale . '.mo';
+		$given = is_string( $locale ) && '' !== $locale;
+		// The change_locale hook passes a locale too, but there the setting decides, as with none.
+		$language = $given && ! doing_action( 'change_locale' ) ? 'auto' : (string) Settings::get( 'modules', 'language' );
+		$locale   = $given ? $locale : determine_locale();
 		unload_textdomain( 'nashenski-commerce' );
-		load_textdomain( 'nashenski-commerce', $file, $locale );
 		remove_filter( 'gettext_nashenski-commerce', 'Nashenski\\Core\\Text::document_bg' );
+		if ( 'en' === $language ) {
+			// Also when nothing was loaded yet, so WordPress does not load the texts just in time: what unload_textdomain() sets.
+			$GLOBALS['l10n_unloaded']['nashenski-commerce'] = true; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- WordPress's own list of unloaded text domains.
+			return;
+		}
+		$key = $locale;
+		if ( 'bg' === $language ) {
+			// Kept under the language WordPress translates in now: a load under bg_BG would switch every other plugin's texts too.
+			$key    = \WP_Translation_Controller::get_instance()->get_locale();
+			$locale = 'bg_BG';
+		}
+		$pack = WP_LANG_DIR . '/plugins/nashenski-commerce-' . $locale;
+		$file = file_exists( $pack . '.mo' ) || file_exists( $pack . '.l10n.php' ) ? $pack . '.mo' : dirname( __DIR__, 2 ) . '/languages/nashenski-commerce-' . $locale . '.mo';
+		load_textdomain( 'nashenski-commerce', $file, $key );
 		if ( 'bg_BG' === $locale ) {
 			add_filter( 'gettext_nashenski-commerce', 'Nashenski\\Core\\Text::document_bg', 10, 2 );
 		}

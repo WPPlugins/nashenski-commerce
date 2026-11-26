@@ -2,6 +2,26 @@
 
 Manual: https://nashenski.com/manual/
 
+## 0.24.0 (2026-11-26)
+
+### New
+- Import from BulCommerce 1.6.4 (Help > Moving from another plugin): the company, document, NRA, accountant and NepoStop settings, the courier logins and sender details, one Nashenski method for each BulCommerce method in your shipping zones (its title and free shipping total; the old method is turned off and cash on delivery follows the new one), and on orders the waybills (Econt, Speedy with every parcel, BOX NOW, Pigeon Express), the courier shipping lines and the company details with their VIES check. The numbers of its sales documents, invoices and credit notes go onto their orders and refunds, and both counters continue after its highest numbers, also those of its FluentCart shop. Only empty Nashenski settings are filled. Its licence key, Stripe settings, webhook key and backup token are never read. Everything else it saved stays in "From earlier plugins" on the order.
+- BulCommerce is imported only while it is off. Until then, and again if it is turned on after the import, Nashenski Commerce makes no documents while a new number could clash with one of its numbers, as for the mreja.net N-18 plugin.
+- A Nashenski Commerce item with the plugin logo in the admin menu opens WooCommerce > Settings > Nashenski Commerce.
+- Waybill labels: only one label request per order runs at a time. When a courier gives no clear answer (timeout or server error), the order is marked and new labels wait until you check the courier and confirm in the label box.
+- Courier price errors: each courier's last price errors at checkout, in the courier's own words, show in the label box and on the courier's settings tab, never to shoppers. The courier tab also counts products without a weight (priced at the default 1 kg) and links to them.
+- Second copy: a second copy of the plugin in another folder stays off and shows one notice naming both folders. Its activation is refused, and deleting it keeps the running copy's data.
+- The EIK of a company customer, the shop's own EIK in the setup and in Sales documents, and the EIK for the NRA audit file are checked with the BULSTAT check digit.
+- Help page: the Support card adds help@nashenski.com and the manual (nashenski.com/manual); a new Troubleshooting card answers ten common problems.
+- Plugin language in Overview: Auto (the site language), Bulgarian or English for the plugin's own texts. The WordPress.org zip now ships the bundled translations.
+- Minimum order amount in Checkout settings: the cart, the classic and block checkout and the quick order refuse an order whose products (with VAT, after coupons, without delivery) cost less, and say how much is missing.
+- Settings: on wide screens the cards sit in two balanced columns with a menu of the card titles; the Save button stays at the bottom of the screen and says when there are unsaved changes; help under fields takes less room.
+- Readable PDF names: a downloaded document, an email attachment and the invoice ZIP for the accountant are named by kind, number and order, for example faktura-0000000123-poruchka-4567.pdf or kreditno-izvestie-0000000124-poruchka-4567.pdf (Bulgarian words in Latin letters). The stored files keep their random names, so nobody can guess them.
+
+### Fixes
+- Documents show the logo set in Sales documents also when an image optimizer, CDN or media offload plugin removed its file from the uploads folder: the logo is then read once from its address on the site. Before, such documents had no logo.
+- Document colours with TokenForge: while "Follow TokenForge colours" is on, the colour fields show the palette colours the documents print. Saving a colour of your own turns following off, so the colour you set is the one that prints. Before, the fields showed colours the documents did not use.
+
 ## 0.23.6 (2026-11-25)
 
 A full review of the plugin. The fixes below come from it.

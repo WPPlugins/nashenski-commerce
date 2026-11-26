@@ -267,7 +267,7 @@ class Setup_Wizard {
 				$value = sanitize_email( $value );
 			} elseif ( 'company_id' === $key ) {
 				$value = preg_replace( '/\s+/', '', $value );
-				$valid = '' === $value || preg_match( '/^\d{9}(\d{4})?$/', $value );
+				$valid = '' === $value || \Nashenski\Checkout\Company_Fields::is_eik( $value );
 			} elseif ( 'vat_number' === $key ) {
 				$value = strtoupper( preg_replace( '/\s+/', '', $value ) );
 				$valid = '' === $value || preg_match( '/^BG\d{9,10}$/', $value );

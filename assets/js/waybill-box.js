@@ -230,6 +230,33 @@ window.nashenskiWaybillBox = ( function ( $ ) {
 		}
 	} );
 
+	// The button under a label request with no clear answer (Waybills::print_notes): labels again, then the page reloads.
+	document.addEventListener( 'click', function ( event ) {
+		var node = event.target && event.target.closest ? event.target.closest( 'button[data-nashenski-checked]' ) : null;
+
+		if ( ! node || node.disabled ) {
+			return;
+		}
+
+		event.preventDefault();
+		node.disabled = true;
+		post( 'nashenski_waybill_checked', { waybill_order: node.getAttribute( 'data-nashenski-checked' ) }, node.getAttribute( 'data-nonce' ) ).then( function ( reply ) {
+			var message = reply && reply.data && reply.data.message;
+
+			if ( reply && reply.success ) {
+				window.location.reload();
+				return;
+			}
+
+			node.disabled = false;
+			if ( message ) {
+				node.parentNode.appendChild( errorNotice( message ) );
+			}
+		}, function () {
+			node.disabled = false;
+		} );
+	} );
+
 	/**
 	 * A quiet link that copies getJSON() and then says so beside it: with the clipboard of a secure
 	 * page, else through a text area that is on the page only for the copy.

@@ -180,13 +180,15 @@ class Public_Price {
 
 	/**
 	 * The courier's price, or an error when asking it failed in any way (an API that changed shape
-	 * can throw), so fallback() can still price the order.
+	 * can throw), so fallback() can still price the order. The courier's errors are kept for the shop
+	 * owner (Courier\Quote_Errors).
 	 *
-	 * @param callable $ask Asks the courier, returns array( 'price' => ... ) or array( 'errors' => ... ).
+	 * @param callable $ask     Asks the courier, returns array( 'price' => ... ) or array( 'errors' => ... ).
+	 * @param string   $courier Courier slug; '' keeps no errors.
 	 * @return array
 	 * @throws \Nashenski\Packing\Limit_Exceeded When the cart cannot ship at all.
 	 */
-	public static function ask( callable $ask ) {
+	public static function ask( callable $ask, $courier = '' ) {
 		try {
 			$quote = $ask();
 		} catch ( \Nashenski\Packing\Limit_Exceeded $refusal ) {
@@ -200,7 +202,13 @@ class Public_Price {
 			$quote = null;
 		}
 
-		return is_array( $quote ) ? $quote : array( 'errors' => __( 'The delivery price could not be calculated. Try again in a minute.', 'nashenski-commerce' ) );
+		$quote = is_array( $quote ) ? $quote : array( 'errors' => __( 'The delivery price could not be calculated. Try again in a minute.', 'nashenski-commerce' ) );
+
+		if ( '' !== $courier && ! empty( $quote['errors'] ) ) {
+			\Nashenski\Courier\Quote_Errors::record( $courier, $quote['errors'] );
+		}
+
+		return $quote;
 	}
 
 	/**

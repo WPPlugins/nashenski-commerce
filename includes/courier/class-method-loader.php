@@ -79,6 +79,10 @@ class Method_Loader {
 		add_action( 'woocommerce_after_checkout_validation', array( __CLASS__, 'validate_cod_choice' ), 1, 2 );
 		add_action( 'woocommerce_checkout_process', array( __CLASS__, 'remember_shown_prices' ) );
 		add_action( 'woocommerce_after_checkout_validation', array( __CLASS__, 'validate_shown_prices' ), 2, 2 );
+		// The label lock (Waybills::send_once()) reads how each courier request ended.
+		add_action( 'http_api_debug', array( Waybills::class, 'hear' ) );
+		add_action( 'wp_ajax_nashenski_waybill_checked', array( Waybills::class, 'confirm_checked' ) );
+		add_action( 'pre_get_posts', array( Default_Weight::class, 'filter_products' ) );
 	}
 
 	/**

@@ -33,10 +33,10 @@ class Export_Screen extends \Nashenski\Settings\Schema\Area_Schema {
 
 		$eik = str_replace( ' ', '', (string) \Nashenski\Core\Settings::get( 'store', 'company_id' ) );
 
-		if ( ! preg_match( '/^(\d{9}|\d{13})$/', $eik ) ) {
+		if ( ! \Nashenski\Checkout\Company_Fields::is_eik( $eik ) ) {
 			$documents = '<a href="' . esc_url( Page_Links::url( 'documents' ) ) . '">' . esc_html__( 'Sales documents', 'nashenski-commerce' ) . '</a>';
 			/* translators: %s: link to the Documents settings */
-			wp_send_json_error( array( 'message' => sprintf( __( 'Fill in the company EIK (9 or 13 digits) in %s and save, then create the file again.', 'nashenski-commerce' ), $documents ) ) );
+			wp_send_json_error( array( 'message' => sprintf( __( 'Fill in a valid company EIK in %s and save, then create the file again.', 'nashenski-commerce' ), $documents ) ) );
 		}
 
 		$export = new \Nashenski\Accounting\Nra\Audit_File( $period, $generate_files );

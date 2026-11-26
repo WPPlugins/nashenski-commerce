@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * WooCommerce > Settings > Nashenski > Help: recommended settings, moving from another plugin,
- * getting started and how every part of the plugin is used.
+ * getting started, how every part of the plugin is used, troubleshooting and support.
  */
 class Help_Page {
 	/**
@@ -39,35 +39,76 @@ class Help_Page {
 				</div>
 			</div>
 
-			<div class="nashenski-card">
-				<h2 class="nashenski-card__head"><?php esc_html_e( 'How to use it', 'nashenski-commerce' ); ?></h2>
-				<div class="nashenski-card__body nashenski-guide__topics">
-					<?php foreach ( self::topics() as $title => $lines ) : ?>
-						<details class="nashenski-guide__topic">
-							<summary><?php echo esc_html( $title ); ?></summary>
-							<ul>
-								<?php foreach ( $lines as $line ) : ?>
-									<li><?php echo wp_kses_post( $line ); ?></li>
-								<?php endforeach; ?>
-							</ul>
-						</details>
-					<?php endforeach; ?>
-				</div>
-			</div>
+			<?php
+			self::output_topics( __( 'How to use it', 'nashenski-commerce' ), self::topics() );
+			self::output_topics( __( 'Troubleshooting', 'nashenski-commerce' ), self::troubleshooting() );
+			self::output_support();
+			?>
+		</div>
+		<?php
+	}
 
-			<div class="nashenski-card">
-				<h2 class="nashenski-card__head"><?php esc_html_e( 'Support', 'nashenski-commerce' ); ?></h2>
-				<div class="nashenski-card__body">
-					<p>
-						<?php
-						printf(
-							/* translators: %s: link to the support forum */
-							esc_html__( 'Ask questions and report problems in the %s.', 'nashenski-commerce' ),
-							'<a href="https://wordpress.org/support/plugin/nashenski-commerce/" target="_blank" rel="noopener noreferrer">' . esc_html__( 'support forum', 'nashenski-commerce' ) . '</a>'
-						);
-						?>
-					</p>
-				</div>
+	/**
+	 * A card of closed topics: title => lines.
+	 *
+	 * @param string $heading Card title.
+	 * @param array  $topics  Title => lines (HTML allowed, already escaped).
+	 */
+	private static function output_topics( $heading, $topics ) {
+		?>
+		<div class="nashenski-card">
+			<h2 class="nashenski-card__head"><?php echo esc_html( $heading ); ?></h2>
+			<div class="nashenski-card__body nashenski-guide__topics">
+				<?php foreach ( $topics as $title => $lines ) : ?>
+					<details class="nashenski-guide__topic">
+						<summary><?php echo esc_html( $title ); ?></summary>
+						<ul>
+							<?php foreach ( $lines as $line ) : ?>
+								<li><?php echo wp_kses_post( $line ); ?></li>
+							<?php endforeach; ?>
+						</ul>
+					</details>
+				<?php endforeach; ?>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Support card: the forum, the email and the manual.
+	 */
+	private static function output_support() {
+		?>
+		<div class="nashenski-card">
+			<h2 class="nashenski-card__head"><?php esc_html_e( 'Support', 'nashenski-commerce' ); ?></h2>
+			<div class="nashenski-card__body">
+				<p>
+					<?php
+					printf(
+						/* translators: %s: link to the support forum */
+						esc_html__( 'Ask questions and report problems in the %s.', 'nashenski-commerce' ),
+						'<a href="' . esc_url( 'https://wordpress.org/support/plugin/nashenski-commerce/' ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'support forum', 'nashenski-commerce' ) . '</a>'
+					);
+					?>
+				</p>
+				<p>
+					<?php
+					printf(
+						/* translators: %s: email address link */
+						esc_html__( 'Or write to %s.', 'nashenski-commerce' ),
+						'<a href="' . esc_url( 'mailto:help@nashenski.com' ) . '">' . esc_html( 'help@nashenski.com' ) . '</a>'
+					);
+					?>
+				</p>
+				<p>
+					<?php
+					printf(
+						/* translators: %s: link to the manual */
+						esc_html__( 'Every screen and setting is explained in the %s.', 'nashenski-commerce' ),
+						'<a href="' . esc_url( 'https://nashenski.com/manual/' ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'manual', 'nashenski-commerce' ) . '</a>'
+					);
+					?>
+				</p>
 			</div>
 		</div>
 		<?php
@@ -168,6 +209,8 @@ class Help_Page {
 				esc_html__( '"Shipping options look" sets cards, buttons side by side or the plain look of your theme. "Colours and sizes" holds the colours, borders, corners and spacing. Empty settings follow your design tokens or theme.', 'nashenski-commerce' ),
 				esc_html__( '"Free shipping hint" shows "Free delivery for orders over" and the total under each option that is not free yet. "Free shipping progress bar" shows above the options how much more the customer needs to buy. Both use the "Free delivery for orders over" total of the shipping methods.', 'nashenski-commerce' ),
 				esc_html__( 'Apple Pay, Google Pay and other express buttons (Stripe, WooPayments, PayPal Payments) skip the checkout form, so the customer cannot pick an office, locker or address there. When the cart ships and a courier method is on, those buttons are hidden. Carts that do not ship keep them. PayPal Payments shows its Apple Pay and Google Pay on the block cart and checkout anyway: turn them off there in PayPal Payments.', 'nashenski-commerce' ),
+				/* translators: %s: link to the Checkout section */
+				sprintf( esc_html__( 'In %s > Minimum order, set the least the products must cost, with VAT and after coupons, delivery left out. Below it, the cart, the checkout and the quick order form say how much is missing, and no order is placed.', 'nashenski-commerce' ), $checkout ),
 			),
 			__( 'VAT', 'nashenski-commerce' )             => array(
 				esc_html__( 'Registered for VAT: the setup turns WooCommerce taxes on, shows prices with VAT and adds a 20% rate for Bulgaria, shipping included.', 'nashenski-commerce' ),
@@ -180,6 +223,8 @@ class Help_Page {
 				esc_html__( 'Under the shipping address of every order, one line shows the courier, the delivery type and the chosen office, locker or address.', 'nashenski-commerce' ),
 				esc_html__( 'Open an order to create, update, print or cancel its waybill in the courier box.', 'nashenski-commerce' ),
 				esc_html__( 'BOX NOW and Pigeon Express keep one live label per order: cancel it to make a new one. A label made from the orders list or when the order is placed takes cash on delivery from the order\'s current payment method.', 'nashenski-commerce' ),
+				esc_html__( 'Only one label request per order runs at a time. When the courier gives no clear answer, the label box says so: check the order in the courier\'s own system, then confirm in the box before you make a new label.', 'nashenski-commerce' ),
+				esc_html__( 'When a courier cannot price a cart at checkout, its last errors show in the courier\'s own words in the label box and on the courier\'s settings tab. That tab also counts the products without a weight, which are priced at 1 kg, and links to them.', 'nashenski-commerce' ),
 				esc_html__( 'In the "Order actions" box of an order, and in the bulk actions of the orders list: "Create waybill" makes the waybill from the customer\'s choices, "Request a courier" books a pickup with Econt or Speedy for all the chosen waybills, "Check the shipment now" reads the status from the courier.', 'nashenski-commerce' ),
 				esc_html__( 'Print the label from the order or from the orders list. Where a courier offers several print sizes, such as A4 or A6 for Speedy, choose one first.', 'nashenski-commerce' ),
 				esc_html__( 'Econt courier requests skip weekends and holidays by themselves. Speedy picks the next possible day.', 'nashenski-commerce' ),
@@ -217,6 +262,8 @@ class Help_Page {
 				sprintf( esc_html__( 'In %s > Invoices and documents, "How to issue invoices" says whether orders with an invoice are in the NRA audit file. By default they are left out of it. "In the NRA audit file" keeps them in and needs "N-18 audit file" on.', 'nashenski-commerce' ), $documents ),
 				esc_html__( 'Copies can go to your accountant by email, and the monthly NRA audit file too.', 'nashenski-commerce' ),
 				esc_html__( 'A delivery with no VAT, on an order with no VAT at all, is printed at 0% with its full price.', 'nashenski-commerce' ),
+				esc_html__( 'Downloaded documents, email attachments and the invoice ZIP are named by kind, number and order, for example faktura-0000000123-poruchka-4567.pdf. The stored files keep random names, so nobody can guess them.', 'nashenski-commerce' ),
+				esc_html__( 'The EIK of a company customer and your own EIK are checked with the BULSTAT check digit, so a mistyped number is refused.', 'nashenski-commerce' ),
 				esc_html__( 'A delivery the customer paid to the courier is not on the documents or in the NRA audit file, because you did not collect it. Credit notes follow their order. Each order keeps what was decided at checkout; orders from before version 0.21.8 keep the old "Remove delivery from documents" rule.', 'nashenski-commerce' ),
 				esc_html__( 'Quick orders and orders made on the order screen are decided the same way once they have a shipping method and a payment method, and again when either changes, until the order has documents. A waybill made there for an order whose customer pays the courier shows its price for information only.', 'nashenski-commerce' ),
 				esc_html__( 'Shipping methods of other plugins keep "... is a courier service" in Sales documents > Shipping on documents: with cash on delivery, their delivery is left out of documents and the NRA audit file.', 'nashenski-commerce' ),
@@ -257,11 +304,12 @@ class Help_Page {
 				esc_html__( 'Press "Fix every price" to correct them. The check matters most when your prices are entered including tax.', 'nashenski-commerce' ),
 			),
 			__( 'Moving from another plugin', 'nashenski-commerce' ) => array(
-				esc_html__( 'Nashenski Commerce imports from Bulgarisation for WooCommerce, the mreja.net plugins (Econt Express, BOX NOW Delivery, Speedy shipping method, Pigeon Express shipping, Ordinance N-18), Drusoft Shipping for Econt and for Speedy, Econt Delivery and Speedy Shipping.', 'nashenski-commerce' ),
+				esc_html__( 'Nashenski Commerce imports from Bulgarisation for WooCommerce, BulCommerce, the mreja.net plugins (Econt Express, BOX NOW Delivery, Speedy shipping method, Pigeon Express shipping, Ordinance N-18), Drusoft Shipping for Econt and for Speedy, Econt Delivery and Speedy Shipping.', 'nashenski-commerce' ),
 				esc_html__( 'The order documents and invoices of Bulgarisation for WooCommerce move into the private documents folder and open from the order as before.', 'nashenski-commerce' ),
 				esc_html__( 'It takes over the courier logins, sender details, the waybill numbers of your orders, the shipping zone methods with the mreja.net free shipping totals and, from the N-18 plugin, the company details, whether invoices are on and the document numbers. Bulgarisation for WooCommerce passes its invoice settings on too. Then deactivate the old plugin on the Plugins screen. Its own data stays in the database.', 'nashenski-commerce' ),
 				esc_html__( 'While Bulgarisation for WooCommerce (4.x or 5.x) is active, Nashenski Commerce is paused. Deactivate it before the import.', 'nashenski-commerce' ),
 				esc_html__( 'Import the mreja.net Ordinance N-18 plugin while it is off. Until its documents are imported, Nashenski Commerce makes no invoices or other documents while a new number could clash with one of them. If it is turned on again after the import, it can reuse numbers Nashenski Commerce already gave out: documents pause until it is off and its import is run again. Correct the orders that import lists, then use "Rebuild PDFs" for orders without documents.', 'nashenski-commerce' ),
+				esc_html__( 'From BulCommerce it takes over the company, document, NRA and NepoStop settings, the courier logins and sender details, the shipping zone methods, and on orders the waybills, company details and the numbers of its sales documents, invoices and credit notes. Import it while it is off: like the N-18 plugin, documents pause while its numbers could clash with new ones.', 'nashenski-commerce' ),
 				esc_html__( 'Econt Delivery and Drusoft Shipping for Econt use a different Econt key: enter your Econt username and password after the import.', 'nashenski-commerce' ),
 				esc_html__( 'Only users who can manage plugins see the import button. If an old document number clashes with a number already in use, that number is skipped and the summary says "N document numbers skipped (conflict)".', 'nashenski-commerce' ),
 			),
@@ -277,12 +325,62 @@ class Help_Page {
 				esc_html__( 'If the check fails, document numbers and exports wait, and the plugin tries again up to three times, an hour apart. The reason is in WooCommerce > Status > Logs (nashenski-upgrade).', 'nashenski-commerce' ),
 				esc_html__( 'The old data is kept for 30 days, then removed. Until then, Tools has "Roll back the data update": it puts the data back under the old names, so the previous version can be installed again. After that, only your backup can take you back.', 'nashenski-commerce' ),
 			),
-			__( 'When something does not work', 'nashenski-commerce' ) => array(
-				esc_html__( '"Nothing found" under a courier: check the login on the courier page. In the BOX NOW test mode there are only two test lockers, both in Sofia.', 'nashenski-commerce' ),
-				esc_html__( 'No courier options at checkout: add the methods to the shipping zone of the customer\'s address and give your products a weight.', 'nashenski-commerce' ),
-				esc_html__( '"Complete the fields to calculate" does not go away: the customer has not chosen an office, a locker or an address yet.', 'nashenski-commerce' ),
-				esc_html__( 'No documents: turn on "Invoices and N-18" in Overview and check "Create documents" in Sales documents.', 'nashenski-commerce' ),
-				esc_html__( 'The order note "Some documents were not generated" means a document failed (the note gives the reason). The refund, renewal or checkout still went through. Fix the cause and make the document again from the order.', 'nashenski-commerce' ),
+		);
+	}
+
+	/**
+	 * Common problems => what to do (HTML allowed, already escaped).
+	 */
+	private static function troubleshooting() {
+		$overview  = self::link( '', __( 'Overview', 'nashenski-commerce' ) );
+		$couriers  = self::link( 'couriers', __( 'Couriers', 'nashenski-commerce' ) );
+		$documents = self::link( 'documents', __( 'Sales documents', 'nashenski-commerce' ) );
+		$zones     = '<a href="' . esc_url( admin_url( 'admin.php?page=wc-settings&tab=shipping' ) ) . '">' . esc_html__( 'WooCommerce > Settings > Shipping', 'nashenski-commerce' ) . '</a>';
+
+		return array(
+			__( 'No courier options at checkout', 'nashenski-commerce' ) => array(
+				/* translators: 1: link to the Overview section, 2: link to WooCommerce shipping zones */
+				sprintf( esc_html__( 'Turn the courier on in %1$s, then add its methods to the shipping zone of the customer\'s address in %2$s.', 'nashenski-commerce' ), $overview, $zones ),
+				esc_html__( '"Complete the fields to calculate" stays until the customer chooses an office, a locker or an address.', 'nashenski-commerce' ),
+			),
+			__( 'No offices or lockers, or the courier connection is unavailable', 'nashenski-commerce' ) => array(
+				/* translators: %s: link to the Couriers section */
+				sprintf( esc_html__( 'Check the login on the courier page in %s, then press "Reload offices and cities" there.', 'nashenski-commerce' ), $couriers ),
+				esc_html__( 'When the courier does not answer, deliveries in Bulgaria use its public price list, and the checkout says so.', 'nashenski-commerce' ),
+				esc_html__( '"Nothing found" means the town in the address is not in the courier\'s list.', 'nashenski-commerce' ),
+			),
+			__( 'A label is refused', 'nashenski-commerce' ) => array(
+				esc_html__( 'The courier box on the order shows the courier\'s reason. Correct the order and try again.', 'nashenski-commerce' ),
+				esc_html__( 'BOX NOW and Pigeon Express keep one live label per order: cancel it before you make a new one.', 'nashenski-commerce' ),
+			),
+			__( 'No documents or no invoice', 'nashenski-commerce' ) => array(
+				/* translators: 1: link to the Overview section, 2: link to the Documents section */
+				sprintf( esc_html__( 'Turn on "Invoices and N-18" in %1$s and check "Create documents" in %2$s.', 'nashenski-commerce' ), $overview, $documents ),
+				esc_html__( 'An invoice needs "Enable invoices" on and the customer\'s tick on "I want an invoice for a company".', 'nashenski-commerce' ),
+				esc_html__( 'The order note "Some documents were not generated" gives the reason.', 'nashenski-commerce' ),
+			),
+			__( 'Documents are paused', 'nashenski-commerce' ) => array(
+				esc_html__( 'Documents wait while the old N-18 plugin or BulCommerce could reuse their document numbers, and during a data update.', 'nashenski-commerce' ),
+				esc_html__( 'The notice says what to do: usually deactivate the old plugin and run its import on this page.', 'nashenski-commerce' ),
+			),
+			__( 'The data update notice does not go away', 'nashenski-commerce' ) => array(
+				esc_html__( 'The update runs in batches as scheduled actions: look for pending "nashenski" actions in WooCommerce > Status > Scheduled Actions.', 'nashenski-commerce' ),
+				esc_html__( 'If its check fails, the reason is in the nashenski-upgrade log, and "wp nashenski upgrade run" starts it again.', 'nashenski-commerce' ),
+			),
+			__( 'Emails come without the PDF files', 'nashenski-commerce' ) => array(
+				esc_html__( 'The files go with the "Processing order" and "Order on-hold" emails when documents are made as the order is placed, and with "Completed order" when they are made on completion.', 'nashenski-commerce' ),
+				esc_html__( 'A file missing on the server is noted in the nashenski log. If no WooCommerce email arrives at all, ask your host to check the site\'s email sending.', 'nashenski-commerce' ),
+			),
+			__( 'Problems with a cache plugin', 'nashenski-commerce' ) => array(
+				esc_html__( 'Leave the cart, checkout and My account pages out of the page cache.', 'nashenski-commerce' ),
+				esc_html__( 'A cached checkout carries an expired security code, so the office and locker lists stay empty.', 'nashenski-commerce' ),
+			),
+			__( 'Where are the logs?', 'nashenski-commerce' ) => array(
+				esc_html__( 'In WooCommerce > Status > Logs. Choose the source: nashenski for labels, documents and emails, nashenski-commerce for courier prices, nashenski-upgrade for the data update.', 'nashenski-commerce' ),
+			),
+			__( 'The plugin\'s texts are in the wrong language', 'nashenski-commerce' ) => array(
+				/* translators: %s: link to the Overview section */
+				sprintf( esc_html__( 'Set "Plugin language" in %s. Auto follows the site language, or your profile language in wp-admin.', 'nashenski-commerce' ), $overview ),
 			),
 		);
 	}
@@ -299,10 +397,11 @@ class Help_Page {
 		}
 
 		foreach ( Import_Sources::sources() as $slug => $source ) {
-			// The N-18 plugin is imported only while it is off; active again after its import, it is imported again.
-			$wait   = 'mreja_n18' === $slug && Import_Sources::n18_active();
-			$done   = ( 'mreja_n18' === $slug && 'again' === Import_Sources::n18_state() ) ? null : $source['done'];
-			$rows[] = array( $source['name'], $done, $can_import ? Import_Sources::url( $slug ) : '', $wait );
+			// The N-18 plugin and BulCommerce are imported only while off; active again after their import, they are imported again.
+			$numbering = isset( Import_Sources::NUMBERING[ $slug ] );
+			$wait      = $numbering && Import_Sources::n18_active( $slug ) ? $slug : '';
+			$done      = ( $numbering && 'again' === Import_Sources::n18_state( $slug ) ) ? null : $source['done'];
+			$rows[]    = array( $source['name'], $done, $can_import ? Import_Sources::url( $slug ) : '', $wait );
 		}
 
 		if ( ! $rows ) {
@@ -320,7 +419,7 @@ class Help_Page {
 								<td><?php echo esc_html( $name ); ?></td>
 								<td>
 									<?php if ( $wait ) : ?>
-										<?php echo wp_kses_post( Import_Sources::n18_first_html() ); ?>
+										<?php echo wp_kses_post( Import_Sources::n18_first_html( $wait ) ); ?>
 									<?php elseif ( $done ) : ?>
 										<span class="nashenski-pill nashenski-pill--done">
 											<?php

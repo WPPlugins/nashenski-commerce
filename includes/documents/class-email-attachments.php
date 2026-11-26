@@ -111,7 +111,14 @@ class Email_Attachments {
 		if ( $id && ( ! is_string( $path ) || ! file_exists( $path ) ) ) {
 			wc_get_logger()->error( sprintf( 'The %s file of order #%s is missing; the email went without it.', $key, $record->get_id() ), array( 'source' => 'nashenski' ) );
 		} elseif ( $id && ! in_array( $path, $files, true ) ) {
-			$files[] = $path;
+			// A string key is the name the attachment gets in the email (wp_mail, WordPress 6.2+).
+			$name = File_Name::for_record( $record, $key );
+
+			if ( '' !== $name && ! isset( $files[ $name ] ) ) {
+				$files[ $name ] = $path;
+			} else {
+				$files[] = $path;
+			}
 		}
 
 		return $files;

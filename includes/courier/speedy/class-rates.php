@@ -459,7 +459,7 @@ class Rates extends \WC_Shipping_Method {
 		$rate    = array( 'label' => $this->title );
 
 		if ( $this->is_chosen() && $this->has_delivery_point() ) {
-			$quote = Public_Price::ask( fn() => $this->fetch_rate() );
+			$quote = Public_Price::ask( fn() => $this->fetch_rate(), 'speedy' );
 
 			if ( 'BG' === $this->courier_country() ) {
 				$quote = Public_Price::fallback( 'speedy', $quote, $this );

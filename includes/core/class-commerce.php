@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Commerce {
 
-	const RELEASE = '0.23.6';
+	const RELEASE = '0.24.0';
 
 	/**
 	 * WP-Cron job of the 0.21.8 step that reads the order lines.
@@ -396,7 +396,7 @@ class Commerce {
 		// Documents of an earlier N-18 plugin stay on the customer's order page after the import.
 		add_action( 'woocommerce_order_details_after_customer_details', array( \Nashenski\Settings\Import_Sources::class, 'customer_documents' ), 20 );
 		if ( $admin ) {
-			self::build( array( \Nashenski\Upgrade\Bulgarisation_Import::class, \Nashenski\Settings\Import_Sources::class, \Nashenski\Settings\Import_Checkout_Fields::class, \Nashenski\Settings\Help_Text::class, \Nashenski\Settings\Changelog::class, \Nashenski\Carts\Admin_Page::class, \Nashenski\Settings\Recommended::class, \Nashenski\Settings\Setup_Wizard::class, \Nashenski\Accounting\Builder\Screen::class ) );
+			self::build( array( \Nashenski\Upgrade\Bulgarisation_Import::class, \Nashenski\Settings\Import_Sources::class, \Nashenski\Settings\Import_Checkout_Fields::class, \Nashenski\Settings\Help_Text::class, \Nashenski\Settings\Changelog::class, \Nashenski\Carts\Admin_Page::class, \Nashenski\Settings\Recommended::class, \Nashenski\Settings\Setup_Wizard::class, \Nashenski\Accounting\Builder\Screen::class, \Nashenski\Settings\Admin_Menu::class ) );
 		}
 		// The order document is made for every order, also with documents off.
 		self::build( array( \Nashenski\Documents\Storage::class, \Nashenski\Orders\Document_Actions::class, \Nashenski\Orders\Documents_Box::class ) );
@@ -416,7 +416,7 @@ class Commerce {
 			}
 		}
 		new \Nashenski\Courier\Method_Loader( $this->services );
-		self::build( array( \Nashenski\Courier\Fee::class, \Nashenski\Courier\Automation::class, \Nashenski\Accounting\Nra\Monthly_Mail::class, \Nashenski\Courier\Rate_Layout::class, \Nashenski\Checkout\Latin_Address::class, \Nashenski\Checkout\Field_Editor::class, \Nashenski\Checkout\Sell_Countries::class, \Nashenski\Checkout\Block_Checkout::class, \Nashenski\Checkout\Pickers::class, \Nashenski\Checkout\Express_Buttons::class, \Nashenski\Checkout\Withdrawal::class, \Nashenski\Checkout\Quick_Order::class ) );
+		self::build( array( \Nashenski\Courier\Fee::class, \Nashenski\Courier\Automation::class, \Nashenski\Accounting\Nra\Monthly_Mail::class, \Nashenski\Courier\Rate_Layout::class, \Nashenski\Checkout\Latin_Address::class, \Nashenski\Checkout\Field_Editor::class, \Nashenski\Checkout\Sell_Countries::class, \Nashenski\Checkout\Block_Checkout::class, \Nashenski\Checkout\Pickers::class, \Nashenski\Checkout\Express_Buttons::class, \Nashenski\Checkout\Withdrawal::class, \Nashenski\Checkout\Quick_Order::class, \Nashenski\Checkout\Minimum_Order::class ) );
 		if ( $admin ) {
 			self::build( array( \Nashenski\Orders\Delivery_Box::class, \Nashenski\Orders\Courier_Info::class ) );
 		}
@@ -481,6 +481,18 @@ class Commerce {
 				'taken'         => __( 'These prices are saved when you finish the setup.', 'nashenski-commerce' ),
 			)
 		);
+		if ( \Nashenski\Settings\Page_Links::is_current() ) {
+			// Balanced card columns, the menu of card titles and the save bar.
+			wp_enqueue_script( 'nashenski-settings-screen', $assets . 'js/settings-layout.js', array(), self::RELEASE, true );
+			wp_localize_script(
+				'nashenski-settings-screen',
+				'nashenskiLayout',
+				array(
+					'jump'    => __( 'On this screen', 'nashenski-commerce' ),
+					'unsaved' => __( 'Unsaved changes', 'nashenski-commerce' ),
+				)
+			);
+		}
 		if ( 'exports' === $current_section ) {
 			wp_enqueue_script( 'nashenski-export-builder', $assets . 'js/export-builder.js', array(), self::RELEASE, true );
 			wp_localize_script( 'nashenski-export-builder', 'nashenskiExportBuilder', \Nashenski\Accounting\Builder\Screen::script_data() );

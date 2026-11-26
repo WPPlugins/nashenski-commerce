@@ -454,7 +454,7 @@ class Rates extends \WC_Shipping_Method {
 
 		// Priced only as the method chosen for the first package.
 		if ( $this->chosen_and_complete() ) {
-			$quote = Public_Price::ask( fn() => $this->fetch_rate() );
+			$quote = Public_Price::ask( fn() => $this->fetch_rate(), 'econt' );
 			if ( 'BG' === $this->courier_country() ) {
 				$quote = Public_Price::fallback( 'econt', $quote, $this );
 			}

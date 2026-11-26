@@ -498,6 +498,7 @@ class Storage {
 		$file_id  = isset( $_GET['file'] ) ? absint( wp_unslash( $_GET['file'] ) ) : 0;
 
 		$attach_id = 0;
+		$name      = '';
 
 		if ( $order_id ) {
 			$order      = wc_get_order( $order_id );
@@ -506,6 +507,7 @@ class Storage {
 
 			if ( $main_order && self::is_document_meta( $meta ) && self::can_download( $main_order, $signed ) ) {
 				$attach_id = absint( $order->get_meta( $meta ) );
+				$name      = File_Name::for_record( $order, $meta );
 			}
 		} elseif ( $file_id && current_user_can( 'manage_woocommerce' ) ) {
 			$attach_id = $file_id;
@@ -520,7 +522,7 @@ class Storage {
 		$type = wp_check_filetype( $path, self::with_xml( get_allowed_mime_types() ) );
 
 		// A stored file stays where it is: its bytes are handed over, not its path.
-		\Nashenski\Courier\Waybills::download_send( '', basename( $path ), $type['type'] ? $type['type'] : 'application/octet-stream', 'application/pdf' === $type['type'], (string) \Nashenski\Core\Cache_Files::fetch_file( $path ) );
+		\Nashenski\Courier\Waybills::download_send( '', $name ? $name : basename( $path ), $type['type'] ? $type['type'] : 'application/octet-stream', 'application/pdf' === $type['type'], (string) \Nashenski\Core\Cache_Files::fetch_file( $path ) );
 	}
 
 	/**

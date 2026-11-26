@@ -608,6 +608,13 @@ class Quick_Order {
 			$items[] = array( $product, $quantity );
 		}
 
+		// The checkout's minimum order applies here too.
+		$short = 'cart' === $context ? Minimum_Order::for_cart( WC()->cart ) : Minimum_Order::for_product( $product, $quantity );
+
+		if ( '' !== $short ) {
+			wp_send_json_error( array( 'message' => $short ) );
+		}
+
 		// shortcut: the cart's fees are left out (they follow a payment and shipping choice the quick order does not have yet, such as the cash on delivery fee), copy them when a shop needs that.
 		$coupons = 'cart' === $context ? WC()->cart->get_applied_coupons() : array();
 		$order   = self::create_order( $items, $post, compact( 'name', 'phone', 'email' ), $coupons );

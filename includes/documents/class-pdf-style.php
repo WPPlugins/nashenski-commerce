@@ -189,6 +189,71 @@ class Pdf_Style {
 	}
 
 	/**
+	 * While the documents follow TokenForge, the palette colour a colour field shows (by its field name), so the
+	 * field shows what prints; else null.
+	 *
+	 * @param string $field_name Field name in the documents area, for example pdf_title_color.
+	 * @return string|null
+	 */
+	public static function shown_color( $field_name ) {
+		if ( ! self::follows_tokenforge() ) {
+			return null;
+		}
+
+		foreach ( self::tokenforge_colors() as $key => $hex ) {
+			if ( self::area_key( $key ) === $field_name ) {
+				return $hex;
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Whether a save of this request changed a colour (note_color_change()).
+	 *
+	 * @var bool
+	 */
+	private static $color_changed = false;
+
+	/**
+	 * Action update_option_nashenski_documents: notes a save that changed a colour, so a save of another
+	 * documents setting (also from WP-CLI) never stops following.
+	 *
+	 * @param mixed $before Stored value before.
+	 * @param mixed $after Stored value after.
+	 */
+	public static function note_color_change( $before, $after ) {
+		foreach ( array_keys( self::tokenforge_colors() ) as $key ) {
+			$field = self::area_key( $key );
+			if ( ( ( (array) $before )[ $field ] ?? null ) !== ( ( (array) $after )[ $field ] ?? null ) ) {
+				self::$color_changed = true;
+			}
+		}
+	}
+
+	/**
+	 * After the documents settings are saved: a colour that differs from the TokenForge palette was set by the
+	 * owner (the fields show the palette while following), so the documents stop following it.
+	 *
+	 * @param string $area Saved settings area.
+	 */
+	public static function stop_following_on_own_color( $area ) {
+		if ( 'documents' !== $area || ! self::$color_changed || ! self::follows_tokenforge() ) {
+			return;
+		}
+		self::$color_changed = false;
+
+		foreach ( self::tokenforge_colors() as $key => $hex ) {
+			if ( strtolower( (string) \Nashenski\Core\Settings::get( 'documents', self::area_key( $key ) ) ) !== $hex ) {
+				\Nashenski\Core\Settings::set( 'documents', 'pdf_follow_tokenforge', 'no' );
+
+				return;
+			}
+		}
+	}
+
+	/**
 	 * Default values for the settings fields: TokenForge's colours when it is active.
 	 */
 	public static function field_defaults() {

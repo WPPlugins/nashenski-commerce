@@ -623,15 +623,18 @@ class Document {
 	 * @return array src (file name in the logo folder), width and height; empty without a logo.
 	 */
 	public static function get_logo_img() {
-		$id   = self::get_logo_id();
-		$file = $id ? get_attached_file( $id ) : false;
+		$id    = self::get_logo_id();
+		$file  = $id ? get_attached_file( $id ) : false;
+		$local = $file && ( wp_is_stream( $file ) || is_readable( $file ) );
+		// An offload or CDN plugin can keep the image only at its URL (the file in uploads is gone): fetch it from there.
+		$url = $file && ! $local ? (string) wp_get_attachment_url( $id ) : '';
 
-		if ( ! $file || ( ! wp_is_stream( $file ) && ! is_readable( $file ) ) ) {
+		if ( ! $local && '' === $url ) {
 			return array();
 		}
 
 		$folder = Cache_Files::cache_folder( 'pdf-logo' );
-		$stamp  = $file . '|' . get_post_field( 'post_modified_gmt', $id ) . '|' . ( wp_is_stream( $file ) ? '' : filemtime( $file ) );
+		$stamp  = $file . '|' . get_post_field( 'post_modified_gmt', $id ) . '|' . ( $local && ! wp_is_stream( $file ) ? filemtime( $file ) : $url );
 		$ext    = strtolower( pathinfo( wp_basename( $file ), PATHINFO_EXTENSION ) );
 		$name   = md5( $stamp ) . ( preg_match( '/^[a-z0-9]{2,5}$/', $ext ) ? '.' . $ext : '' );
 		$copy   = $folder . $name;
@@ -639,7 +642,7 @@ class Document {
 
 		// A copy that is not an image (a download cut short) is made again.
 		if ( ! is_file( $copy ) || ( ! $svg && ! wp_getimagesize( $copy ) ) ) {
-			$bytes = Cache_Files::fetch_file( $file );
+			$bytes = $local ? Cache_Files::fetch_file( $file ) : self::fetch_logo_url( $url );
 
 			if ( ! is_string( $bytes ) || '' === $bytes || ! wp_mkdir_p( $folder ) || ! Cache_Files::write( $copy, $bytes ) ) {
 				return array();
@@ -670,6 +673,38 @@ class Document {
 			'width'  => (int) round( $width * $scale ),
 			'height' => (int) round( $height * $scale ),
 		);
+	}
+
+	/**
+	 * The logo from its attachment URL: the body of a 200 image reply, else ''.
+	 *
+	 * @param string $url Attachment URL.
+	 * @return string
+	 */
+	private static function fetch_logo_url( $url ) {
+		// A failed fetch waits 15 minutes, so a run of PDFs does not wait 10 seconds each.
+		$miss = 'nashenski_logo_miss_' . md5( $url );
+		if ( get_transient( $miss ) ) {
+			return '';
+		}
+
+		$limit = 2 * MB_IN_BYTES;
+		$reply = wp_safe_remote_get(
+			$url,
+			array(
+				'timeout'             => 10,
+				'limit_response_size' => $limit,
+			)
+		);
+		$body  = (string) wp_remote_retrieve_body( $reply );
+
+		// A body cut at the limit is a broken image: no logo then.
+		if ( 200 !== (int) wp_remote_retrieve_response_code( $reply ) || 0 !== strpos( (string) wp_remote_retrieve_header( $reply, 'content-type' ), 'image/' ) || strlen( $body ) >= $limit ) {
+			set_transient( $miss, 1, 15 * MINUTE_IN_SECONDS );
+			return '';
+		}
+
+		return $body;
 	}
 
 	/**

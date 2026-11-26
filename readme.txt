@@ -5,7 +5,7 @@ Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.2
 Requires Plugins: woocommerce
-Stable tag: 0.23.6
+Stable tag: 0.24.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -38,7 +38,7 @@ Nashenski Commerce adds what a Bulgarian online store needs to WooCommerce. Ever
 * Abandoned cart reminders with an optional single-use coupon (off by default).
 * The EU withdrawal function (Directive 2011/83/EU, Article 11a, from 19 June 2026).
 * Optional customer checks with nekorekten.com, Connectix and NepoStop before cash on delivery.
-* Import from Bulgarisation for WooCommerce, the mreja.net plugins, Drusoft Shipping, Econt Delivery and Speedy Shipping.
+* Import from Bulgarisation for WooCommerce, BulCommerce, the mreja.net plugins, Drusoft Shipping, Econt Delivery and Speedy Shipping.
 * English and Bulgarian.
 
 == Installation ==
@@ -142,5 +142,5 @@ Vendor libraries: LGPL, MIT or Apache-2.0. DejaVu fonts: Bitstream Vera licence.
 
 All versions: CHANGELOG.md (Plugins screen > Changelog).
 
-= 0.23.6 =
-* Fixes from a full review: labels follow the order's payment method, documents and the Delta file use site time, block checkout checks VAT numbers, one live BOX NOW or Pigeon label per order.
+= 0.24.0 =
+* New: import from BulCommerce, minimum order amount, plugin language setting, readable PDF names, one label request per order, courier price errors for the owner, EIK check digit, settings in two columns.

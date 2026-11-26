@@ -77,6 +77,7 @@ class Waybill {
 		$label  = self::waybill_payload( $order->get_id() );
 		$status = $order->get_meta( '_nashenski_tracking_boxnow' );
 
+		\Nashenski\Courier\Waybills::print_notes( $order, 'boxnow' );
 		echo '<div id="nashenski-waybill-boxnow"></div>';
 
 		if ( ! $label['items'] && ! $status ) {
@@ -617,6 +618,17 @@ class Waybill {
 	 * @return array Label, reply and other labels; or a message.
 	 */
 	public static function submit_waybill( $label, $order ) {
+		return \Nashenski\Courier\Waybills::send_once( $order, 'boxnow', fn() => self::send_label( $label, $order ) );
+	}
+
+	/**
+	 * The work of submit_waybill(), under its lock.
+	 *
+	 * @param array     $label Label with all boxes.
+	 * @param \WC_Order $order Order.
+	 * @return array Label, reply and other labels; or a message.
+	 */
+	private static function send_label( $label, $order ) {
 		// No second parcel from a checkout run again (retried card payment) or a stale page; a cancel leaves only live parcels here.
 		if ( self::parcels( $order->get_meta( '_nashenski_tracking_boxnow' ) ) ) {
 			return array( 'message' => __( 'This order already has a BOX NOW label. Cancel it to make a new one.', 'nashenski-commerce' ) );

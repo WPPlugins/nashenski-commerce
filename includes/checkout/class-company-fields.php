@@ -134,18 +134,69 @@ class Company_Fields {
 	}
 
 	/**
-	 * Bulgarian EIK: 9 or 13 digits, optionally with the BG prefix.
+	 * Bulgarian EIK: 9 or 13 digits with valid check digits, optionally with the BG prefix. Empty passes.
 	 *
 	 * @param mixed $value Value.
+	 * @return true|\WP_Error
 	 */
 	public static function validate_eik( $value ) {
 		$digits = preg_replace( '/^BG/i', '', preg_replace( '/\s+/', '', (string) $value ) );
 
-		if ( '' !== $digits && ! preg_match( '/^(\d{9}|\d{13})$/', $digits ) ) {
+		if ( '' === $digits ) {
+			return true;
+		}
+
+		if ( ! preg_match( '/^(\d{9}|\d{13})$/', $digits ) ) {
 			return new \WP_Error( 'nashenski_invalid_eik', __( 'The EIK has 9 or 13 digits.', 'nashenski-commerce' ) );
 		}
 
-		return true;
+		return self::is_eik( $digits ) ? true : new \WP_Error( 'nashenski_invalid_eik', __( 'This EIK is not valid. Please check the number.', 'nashenski-commerce' ) );
+	}
+
+	/**
+	 * Whether digits are a valid EIK (BULSTAT): 9 digits, or 13 for a branch whose first 9 are a valid
+	 * EIK themselves, each with the register's check digit. The one rule for every EIK the plugin takes.
+	 *
+	 * @param mixed $eik Digits only.
+	 * @return bool
+	 */
+	public static function is_eik( $eik ) {
+		$eik = (string) $eik;
+
+		if ( ! preg_match( '/^(\d{9}|\d{13})$/', $eik ) || 0 === (int) substr( $eik, 0, 8 ) ) {
+			return false;
+		}
+
+		$digits = array_map( 'intval', str_split( $eik ) );
+
+		if ( self::check_digit( array_slice( $digits, 0, 8 ), array( 1, 2, 3, 4, 5, 6, 7, 8 ) ) !== $digits[8] ) {
+			return false;
+		}
+
+		return 9 === count( $digits ) || self::check_digit( array_slice( $digits, 8, 4 ), array( 2, 7, 3, 5 ) ) === $digits[12];
+	}
+
+	/**
+	 * The weighted sum modulo 11. A remainder of 10 sums again with every weight 2 higher; 10 again gives 0.
+	 *
+	 * @param int[] $digits  Digits.
+	 * @param int[] $weights Weights of the first pass.
+	 * @return int
+	 */
+	private static function check_digit( array $digits, array $weights ) {
+		foreach ( array( 0, 2 ) as $shift ) {
+			$sum = 0;
+
+			foreach ( $digits as $i => $digit ) {
+				$sum += $digit * ( $weights[ $i ] + $shift );
+			}
+
+			if ( 10 !== $sum % 11 ) {
+				return $sum % 11;
+			}
+		}
+
+		return 0;
 	}
 
 	/**

@@ -4,9 +4,12 @@
  * mark.order-status) stay as they are; these only add what they lack.
  */
 
-:root {
-	/* Actions follow the admin colour scheme. */
+/* Actions follow the admin colour scheme, which WordPress sets on body (body.admin-color-*). */
+body {
 	--nk-action: var(--wp-admin-theme-color, #2271b1);
+}
+
+:root {
 	--nk-brand: #0b2545;
 	--nk-brand-text: #fff;
 	--nk-flag-white: #fff;

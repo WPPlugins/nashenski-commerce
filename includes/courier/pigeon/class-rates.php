@@ -391,7 +391,7 @@ class Rates extends \WC_Shipping_Method {
 		$country = apply_filters( 'nashenski_checkout_destination_country', $this->package['destination']['country'] ?? '', $this, 'pigeon' );
 
 		if ( $this->choice_is_complete() ) {
-			$quote = Public_Price::fallback( 'pigeon', Public_Price::ask( fn() => $this->fetch_rate() ), $this );
+			$quote = Public_Price::fallback( 'pigeon', Public_Price::ask( fn() => $this->fetch_rate(), 'pigeon' ), $this );
 
 			if ( ! empty( $quote['public_price'] ) ) {
 				$rate['meta_data']['price_source'] = 'public';
