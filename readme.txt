@@ -4,7 +4,7 @@ Tags: woocommerce, fluentcart, bulgaria, shipping, invoice
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 0.26.1
+Stable tag: 0.26.2
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -129,5 +129,5 @@ Vendor libraries: LGPL, MIT or Apache-2.0. DejaVu fonts: Bitstream Vera licence.
 
 All versions: CHANGELOG.md (Plugins screen > Changelog).
 
-= 0.26.1 =
-* Changed: deleting the plugin removes stored logins and API keys; plain notice and privacy texts.
+= 0.26.2 =
+* Fixes: FluentCart on MySQL: Waybills, shipping tiles, couriers report and the delivery filter find orders.

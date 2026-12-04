@@ -2,6 +2,12 @@
 
 Manual: https://nashenski.com/manual/
 
+## 0.26.2 (2026-12-04)
+
+### Fixed
+- FluentCart on MySQL: the Waybills screen, the shipping tiles, the Couriers report and the "Nashenski delivery" filter (Courier and Waybill) showed no orders. MySQL reads the order data back with a space after each colon, and the plugin looked only for the compact form. Both forms are found now. MariaDB was not affected.
+- FluentCart: the "not" choices of the "Nashenski delivery" filter (courier "is not", waybill not "None yet") now also list orders that have no delivery data at all.
+
 ## 0.26.1 (2026-12-04)
 
 WordPress.org review findings that were already in 0.25.2.

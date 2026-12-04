@@ -58,12 +58,6 @@ class Shipping_Stats {
 	const FLUENT_SKIPPED_STATUSES = array( 'canceled', 'failed', 'pending', 'draft' );
 
 	/**
-	 * LIKE pattern of FluentCart's orders shipped with one of the plugin's carriers (nashenski_econt and so on). FluentCart
-	 * stores the order's config as compact JSON; "_" is escaped because LIKE reads it as any one character.
-	 */
-	const FLUENT_CARRIER_LIKE = '%"shipping_carrier":"nashenski\_%';
-
-	/**
 	 * Hooks of the orders list (HPOS and the older posts screen).
 	 */
 	public function __construct() {
@@ -237,6 +231,48 @@ class Shipping_Stats {
 	}
 
 	/**
+	 * Keeps a FluentCart order query to the orders that ship with one of the plugin's carriers (nashenski_econt and so on),
+	 * or with one of $carriers; with $exclude to all other orders, those with no config included. The config column is json: MariaDB keeps the compact
+	 * text FluentCart writes, MySQL reads it back with a space after the colon, so both spellings match. "_" is escaped
+	 * because LIKE reads it as any one character.
+	 *
+	 * @param object   $query    FluentCart's order query, or a group of it.
+	 * @param string[] $carriers Carrier ids of a fixed list; empty for all of ours.
+	 * @param bool     $exclude  The order must ship with none of them.
+	 * @return object The query.
+	 */
+	public static function where_fluent_carrier( $query, array $carriers = array(), $exclude = false ) {
+		$likes = array();
+
+		foreach ( $carriers ? array_map( fn( $carrier ) => $carrier . '"', $carriers ) : array( 'nashenski_' ) as $value ) {
+			foreach ( array( '', ' ' ) as $space ) {
+				$likes[] = '%"shipping_carrier":' . $space . '"' . str_replace( '_', '\_', $value ) . '%';
+			}
+		}
+
+		return $query->where(
+			function ( $group ) use ( $likes, $exclude ) {
+				if ( $exclude ) {
+					// A NULL config is no carrier of ours, but NOT LIKE on NULL is never true.
+					$group->whereNull( 'config' )->orWhere(
+						function ( $none ) use ( $likes ) {
+							foreach ( $likes as $like ) {
+								$none->where( 'config', 'not like', $like );
+							}
+						}
+					);
+
+					return;
+				}
+
+				foreach ( $likes as $at => $like ) {
+					$group->{ $at ? 'orWhere' : 'where' }( 'config', 'like', $like );
+				}
+			}
+		);
+	}
+
+	/**
 	 * The rows of rows() for FluentCart's orders of the period that ship with one of the plugin's carriers (config.shipping_carrier),
 	 * read in pages by id. order_id is FluentCart's own number, so the ids never meet WooCommerce's. FluentCart makes every
 	 * checkout order on-hold with the payment pending and moves it to processing when it is paid, so an order whose payment is
@@ -252,8 +288,7 @@ class Shipping_Stats {
 		$currency = strtoupper( (string) Helper::shopConfig( 'currency' ) );
 		// shortcut: each order is read whole (its meta and lines), as the list tiles keep the result 5 minutes; a shop with thousands of courier orders a month may want a grouped read.
 		do {
-			$models = Order::query()
-				->where( 'config', 'like', self::FLUENT_CARRIER_LIKE )
+			$models = self::where_fluent_carrier( Order::query() )
 				->where( 'created_at', '>=', $since )
 				->where( 'created_at', '<', $until ?? '9999-12-31 23:59:59' )
 				->whereNotIn( 'status', self::FLUENT_SKIPPED_STATUSES )

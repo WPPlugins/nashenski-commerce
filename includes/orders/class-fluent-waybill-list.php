@@ -146,7 +146,7 @@ class Fluent_Waybill_List {
 	 * @return \FluentCart\Framework\Database\Orm\Builder
 	 */
 	private static function query( $ids, $search ) {
-		$query = Order::query()->where( 'config', 'like', Shipping_Stats::FLUENT_CARRIER_LIKE );
+		$query = Shipping_Stats::where_fluent_carrier( Order::query() );
 
 		if ( null !== $ids ) {
 			$query->whereIn( 'id', $ids );

@@ -153,9 +153,7 @@ class Fluent_Delivery_Filter {
 		}
 
 		if ( self::excludes( $item ) ) {
-			foreach ( $carriers as $carrier ) {
-				$query->where( 'config', 'not like', self::like( $carrier ) );
-			}
+			Shipping_Stats::where_fluent_carrier( $query, $carriers, true );
 
 			return;
 		}
@@ -166,23 +164,7 @@ class Fluent_Delivery_Filter {
 			return;
 		}
 
-		$query->where(
-			function ( $any ) use ( $carriers ) {
-				foreach ( $carriers as $carrier ) {
-					$any->orWhere( 'config', 'like', self::like( $carrier ) );
-				}
-			}
-		);
-	}
-
-	/**
-	 * The LIKE pattern of one carrier id in the order's JSON config ("_" escaped, as in Shipping_Stats).
-	 *
-	 * @param string $carrier Carrier id of the fixed list.
-	 * @return string
-	 */
-	private static function like( $carrier ) {
-		return '%"shipping_carrier":"' . str_replace( '_', '\_', $carrier ) . '"%';
+		Shipping_Stats::where_fluent_carrier( $query, $carriers );
 	}
 
 	/**
@@ -231,9 +213,9 @@ class Fluent_Delivery_Filter {
 		if ( 'none' === $state ) {
 			// Not "none yet" is an order of another carrier or one with a label.
 			if ( $exclude ) {
-				$query->where( 'config', 'not like', Shipping_Stats::FLUENT_CARRIER_LIKE )->orWhereHas( 'orderMeta', $label );
+				Shipping_Stats::where_fluent_carrier( $query, array(), true )->orWhereHas( 'orderMeta', $label );
 			} else {
-				$query->where( 'config', 'like', Shipping_Stats::FLUENT_CARRIER_LIKE )->whereDoesntHave( 'orderMeta', $label );
+				Shipping_Stats::where_fluent_carrier( $query )->whereDoesntHave( 'orderMeta', $label );
 			}
 
 			return;
