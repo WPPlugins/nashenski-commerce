@@ -98,18 +98,19 @@ class Email_Attachments {
 
 	/**
 	 * Adds the file a meta names, when it exists and is not in the list yet; a missing file is logged.
+	 * Fluent_Customer uses it for FluentCart's emails.
 	 *
 	 * @param array  $files  Files.
 	 * @param object $record Order or refund.
 	 * @param string $key    File meta.
 	 * @return array
 	 */
-	private static function attach( $files, $record, $key ) {
+	public static function attach( $files, $record, $key ) {
 		$id   = $record->get_meta( $key );
 		$path = $id ? get_attached_file( $id ) : '';
 
 		if ( $id && ( ! is_string( $path ) || ! file_exists( $path ) ) ) {
-			wc_get_logger()->error( sprintf( 'The %s file of order #%s is missing; the email went without it.', $key, $record->get_id() ), array( 'source' => 'nashenski' ) );
+			\Nashenski\Store\Shop::log( sprintf( 'The %s file of order #%s is missing; the email went without it.', $key, $record->get_id() ) );
 		} elseif ( $id && ! in_array( $path, $files, true ) ) {
 			// A string key is the name the attachment gets in the email (wp_mail, WordPress 6.2+).
 			$name = File_Name::for_record( $record, $key );

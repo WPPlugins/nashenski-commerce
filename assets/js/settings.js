@@ -818,17 +818,23 @@
 		var spinner = form.querySelector( '.spinner' );
 		var month = form.querySelector( '[data-field="year"]' );
 		var files = form.querySelector( '[data-field="generate_files"]' );
+		var orders = form.querySelector( '[data-field="orders"]' );
 		var data = new FormData();
 
-		if ( ! month.value ) {
+		if ( ! orders && ! month.value ) {
 			month.reportValidity();
 			return;
 		}
 
 		data.append( 'action', form.getAttribute( 'data-action' ) );
 		data.append( 'nonce', form.getAttribute( 'data-nonce' ) );
-		data.append( 'period', month.value );
-		data.append( 'make_files', files && files.checked ? 'true' : 'false' );
+
+		if ( orders ) {
+			data.append( 'nashenski_order_numbers', orders.value );
+		} else {
+			data.append( 'period', month.value );
+			data.append( 'make_files', files && files.checked ? 'true' : 'false' );
+		}
 
 		button.disabled = true;
 		spinner.classList.add( 'is-active' );

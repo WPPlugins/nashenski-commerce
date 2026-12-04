@@ -29,7 +29,13 @@ class Carts_Schema extends Area_Schema {
 	 * Reminder times, the automatic or manual coupon, and how long carts are kept.
 	 */
 	public function build_fields() {
-		$carts = array(
+		$coupon_help = array(
+			'woo'    => __( 'Optional. Used only when the automatic coupon is off. The reminder names this code; create the coupon in WooCommerce yourself.', 'nashenski-commerce' ),
+			'both'   => __( 'Optional. The reminder names this code; create the coupon in your shop yourself. FluentCart carts always get this code, as the automatic coupon is made in WooCommerce.', 'nashenski-commerce' ),
+			'fluent' => __( 'Optional. The reminder names this code; create the coupon in FluentCart yourself.', 'nashenski-commerce' ),
+		);
+		$shop        = \Nashenski\Store\Shops::fluent_only() ? 'fluent' : ( \Nashenski\Store\Shops::has_fluent() ? 'both' : 'woo' );
+		$carts       = array(
 			'remind_after_hours' => array(
 				'title'   => __( 'Reminder times', 'nashenski-commerce' ),
 				'help'    => __( 'Hours after the last change to the cart. Up to three, separated by commas.', 'nashenski-commerce' ),
@@ -62,7 +68,7 @@ class Carts_Schema extends Area_Schema {
 			),
 			'coupon_code'        => array(
 				'title' => __( 'Manual coupon code', 'nashenski-commerce' ),
-				'help'  => __( 'Optional. Used only when the automatic coupon is off. The reminder names this code; create the coupon in WooCommerce yourself.', 'nashenski-commerce' ),
+				'help'  => $coupon_help[ $shop ],
 			),
 			'keep_days'          => array(
 				'type'    => 'number',
@@ -84,7 +90,9 @@ class Carts_Schema extends Area_Schema {
 		return array(
 			'abandoned_carts' => array(
 				'title' => __( 'Abandoned carts', 'nashenski-commerce' ),
-				'desc'  => __( 'Keeps the carts that were not ordered and sends reminders to shoppers who typed an email, even a logged-out shopper at checkout. Reminders go out between 08:00 and 22:00 site time. The subject and the body are edited under WooCommerce > Settings > Emails > Abandoned cart reminder. The list is under WooCommerce > Abandoned carts.', 'nashenski-commerce' ),
+				'desc'  => \Nashenski\Store\Shops::fluent_only()
+					? __( 'Keeps the FluentCart carts that were not ordered and sends reminders to shoppers who typed an email at checkout. Reminders go out between 08:00 and 22:00 site time. The list is under FluentCart > Abandoned carts.', 'nashenski-commerce' )
+					: __( 'Keeps the carts that were not ordered and sends reminders to shoppers who typed an email, even a logged-out shopper at checkout. Reminders go out between 08:00 and 22:00 site time. The subject and the body are edited under WooCommerce > Settings > Emails > Abandoned cart reminder. The list is under WooCommerce > Abandoned carts.', 'nashenski-commerce' ),
 			),
 		);
 	}

@@ -234,7 +234,7 @@ class List_Table extends \WP_List_Table {
 				}
 				return esc_html( implode( ', ', $names ) );
 			case 'total':
-				return wp_kses_post( wc_price( (float) $item->cart_total, array( 'currency' => $item->currency ) ) );
+				return esc_html( Tracker::price( $item->cart_total, $item->currency ) );
 			case 'coupon':
 				return esc_html( $item->coupon_code );
 			case 'step':

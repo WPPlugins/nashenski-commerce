@@ -108,9 +108,9 @@ class Econt_Schema extends Area_Schema {
 			$settings['sender_pay_method'] = array(
 				'type'    => 'select',
 				'title'   => __( 'How you pay for shipping', 'nashenski-commerce' ),
-				'desc'    => __( 'Pay the courier on credit or in cash.', 'nashenski-commerce' ),
+				'desc'    => __( 'Pay the courier in cash, or on credit if you have a credit agreement with Econt. A cash on delivery agreement alone is not enough.', 'nashenski-commerce' ),
 				'choices' => array(
-					'credit' => __( 'On credit', 'nashenski-commerce' ),
+					'credit' => __( 'On a credit agreement with Econt', 'nashenski-commerce' ),
 					'cash'   => __( 'In cash', 'nashenski-commerce' ),
 				),
 			);

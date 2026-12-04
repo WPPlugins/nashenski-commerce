@@ -143,7 +143,7 @@ class On_Request {
 	/**
 	 * The reason of a quote that still has errors after the public price list: in Bulgaria the list
 	 * has no price for the parcel, abroad the courier could not price it. The shopper no longer
-	 * reads the courier's words, so the shop finds them in the WooCommerce log.
+	 * reads the courier's words, so the shop finds them in the WooCommerce log (FluentCart's log on a shop without WooCommerce).
 	 *
 	 * @param string $courier econt, speedy or pigeon.
 	 * @param string $country Country the courier prices for.
@@ -151,8 +151,13 @@ class On_Request {
 	 * @return string SIZE or ABROAD.
 	 */
 	public static function failed( $courier, $country, $errors ) {
+		$text = sprintf( '%s could not price a delivery to %s: %s', $courier, $country, wp_json_encode( $errors ) );
+
 		if ( function_exists( 'wc_get_logger' ) ) {
-			wc_get_logger()->warning( sprintf( '%s could not price a delivery to %s: %s', $courier, $country, wp_json_encode( $errors ) ), array( 'source' => 'nashenski-commerce' ) );
+			wc_get_logger()->warning( $text, array( 'source' => 'nashenski-commerce' ) );
+		} else {
+			// A FluentCart-only shop: FluentCart's log.
+			\Nashenski\Store\Shop::log( $text );
 		}
 
 		return 'BG' === $country ? self::SIZE : self::ABROAD;

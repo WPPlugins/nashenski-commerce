@@ -73,7 +73,7 @@ class Refund {
 		return array(
 			'order_id'      => apply_filters( 'nashenski_export_nra_refund_number', $this->wc_order->get_order_number(), $this->wc_order ),
 			'total'         => abs( $sum ),
-			'date'          => $oldest ? $oldest->get_date_created()->format( 'Y-m-d' ) : '',
+			'date'          => $oldest ? Sale::day( $oldest->get_date_created() ) : '',
 			'return_method' => \Nashenski\Core\Settings::choice( 'nra', 'refund_method', \Nashenski\Core\Lists::refund_ways() ),
 		);
 	}

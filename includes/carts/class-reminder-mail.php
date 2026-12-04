@@ -67,8 +67,7 @@ class Reminder_Mail extends \WC_Email {
 	 * @return string
 	 */
 	public function get_default_subject() {
-		/* translators: %s: site name (the {site_title} placeholder) */
-		return __( 'You left items in your cart at {site_title}', 'nashenski-commerce' );
+		return Tracker::reminder_texts()['subject'];
 	}
 
 	/**
@@ -77,7 +76,7 @@ class Reminder_Mail extends \WC_Email {
 	 * @return string
 	 */
 	public function get_default_heading() {
-		return __( 'You left something in your cart', 'nashenski-commerce' );
+		return Tracker::reminder_texts()['heading'];
 	}
 
 	/**
@@ -86,12 +85,7 @@ class Reminder_Mail extends \WC_Email {
 	 * @return string
 	 */
 	public function get_default_message() {
-		return sprintf(
-			/* translators: 1: link back to the cart, 2: link that stops the emails. The words in braces are filled in when the email is sent. */
-			__( "Hello {name},\n\nYou left these items in your cart:\n\n{items}\n\nTotal: {cart_total}\n\n{coupon_line}\n\n%1\$s\n\nDo not want these emails? %2\$s", 'nashenski-commerce' ),
-			'<a href="{resume_link}">' . esc_html__( 'Go back to your cart', 'nashenski-commerce' ) . '</a>',
-			'<a href="{unsubscribe_link}">' . esc_html__( 'Unsubscribe here', 'nashenski-commerce' ) . '</a>'
-		);
+		return Tracker::reminder_texts()['message'];
 	}
 
 	/**

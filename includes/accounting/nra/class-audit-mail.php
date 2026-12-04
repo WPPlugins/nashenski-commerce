@@ -24,6 +24,13 @@ class Audit_Mail extends \WC_Email {
 	private $notes = array();
 
 	/**
+	 * Whether the audit file goes with the email (a month with no file gets the notes alone).
+	 *
+	 * @var bool
+	 */
+	private $attached = true;
+
+	/**
 	 * Sets the email up; the recipient is the accountant address of the documents settings.
 	 */
 	public function __construct() {
@@ -41,19 +48,20 @@ class Audit_Mail extends \WC_Email {
 	 * Sends the file of a month.
 	 *
 	 * @param string   $month Month as Y-m.
-	 * @param string   $path  File path of the audit file.
+	 * @param string   $path  File path of the audit file, or '' when no file was made.
 	 * @param string[] $notes Problems found while the file was made.
 	 * @return bool Whether the mailer took it.
 	 */
 	public function trigger( $month, $path, $notes = array() ) {
 		$this->placeholders['{month}'] = (string) $month;
 		$this->notes                   = array_map( 'wp_strip_all_tags', (array) $notes );
+		$this->attached                = (bool) $path;
 
 		if ( ! $this->is_enabled() || ! $this->get_recipient() ) {
 			return false;
 		}
 
-		return (bool) $this->send( $this->get_recipient(), $this->get_subject(), $this->get_content(), $this->get_headers(), array( $path ) );
+		return (bool) $this->send( $this->get_recipient(), $this->get_subject(), $this->get_content(), $this->get_headers(), $path ? array( $path ) : array() );
 	}
 
 	/**
@@ -80,7 +88,7 @@ class Audit_Mail extends \WC_Email {
 	 * @return string
 	 */
 	private function sentence() {
-		return $this->format_string( __( 'The audit file (Ordinance N-18) of {site_title} for {month} is attached.', 'nashenski-commerce' ) );
+		return $this->format_string( $this->attached ? __( 'The audit file (Ordinance N-18) of {site_title} for {month} is attached.', 'nashenski-commerce' ) : __( 'The audit file (Ordinance N-18) of {site_title} for {month} was not made.', 'nashenski-commerce' ) );
 	}
 
 	/**

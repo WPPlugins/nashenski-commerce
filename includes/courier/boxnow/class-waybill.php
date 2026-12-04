@@ -8,8 +8,9 @@
 namespace Nashenski\Courier\Boxnow;
 
 use Nashenski\Core\Registry;
-use Nashenski\Courier\Boxnow\Rates;
 use Nashenski\Packing\Limit_Exceeded;
+use Nashenski\Store\Orders;
+use Nashenski\Store\Shop;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -32,6 +33,19 @@ class Waybill {
 	 * Volume of the largest compartment, in cm3.
 	 */
 	private const LARGEST_VOLUME = 89320;
+
+	/**
+	 * Locker compartments, smallest first: size => height, width, length in cm. Here and not on Rates, a
+	 * WooCommerce shipping method, so FluentCart orders read it too (Rates keeps it as an alias).
+	 */
+	const LOCKERS = array(
+		1 => array( 7, 44, 58 ),
+		2 => array( 16, 44, 58 ),
+		3 => array( 35, 44, 58 ),
+	);
+
+	/** An item with a longer side in cm fits no locker at all. */
+	private const MAX_SIDE = 80.78;
 
 	/**
 	 * Sides of a product without sizes, in cm.
@@ -68,40 +82,56 @@ class Waybill {
 	 * Prints the mount point of the box and hands its data to the script.
 	 */
 	public static function print_box() {
-		$order = wc_get_order( $GLOBALS['theorder'] ?? get_the_ID() );
+		$order = Orders::get( $GLOBALS['theorder'] ?? get_the_ID() );
 
-		if ( ! $order || ! self::line( $order ) ) {
+		if ( ! $order ) {
 			return;
 		}
 
-		$label  = self::waybill_payload( $order->get_id() );
-		$status = $order->get_meta( '_nashenski_tracking_boxnow' );
+		$data = self::box_data( $order );
+
+		if ( null === $data ) {
+			return;
+		}
 
 		\Nashenski\Courier\Waybills::print_notes( $order, 'boxnow' );
 		echo '<div id="nashenski-waybill-boxnow"></div>';
 
-		if ( ! $label['items'] && ! $status ) {
+		// shortcut: this notice is on WooCommerce's order screen only (FluentCart's widget has no place for it; its Create waybill answers with the same text), add it to Fluent_Waybills::widget() if staff miss it there.
+		if ( ! $data['waybill']['items'] && ! $data['tracking'] ) {
 			echo '<div class="notice notice-warning inline"><p>' . esc_html( self::too_many_units_message() ) . '</p></div>';
 		}
 
-		wp_localize_script(
-			'nashenski-waybill-boxnow',
-			'nashenskiWaybillBoxnow',
-			array(
-				'waybill'       => $label,
-				'extraWaybills' => $order->get_meta( '_nashenski_extra_waybills_boxnow' ),
-				'tracking'      => $status,
-				'pickup'        => self::locker_choice( $order ),
-				'payer'         => $order->get_payment_method(),
-				'lockerList'    => self::locker_list(),
-				'senderLocker'  => $label['origin']['locationId'],
-				'originList'    => self::origins(),
-				'order'         => $order->get_id(),
-				'returns'       => $label['allowReturn'],
-				'lockerSize'    => self::compartment( self::box_size() ) ?? 2,
-				'text'          => self::texts(),
-				'nonce'         => wp_create_nonce( \Nashenski\Courier\Waybill_Box::NONCE ),
-			)
+		wp_localize_script( 'nashenski-waybill-boxnow', 'nashenskiWaybillBoxnow', array_merge( $data, array( 'nonce' => wp_create_nonce( \Nashenski\Courier\Waybill_Box::NONCE ) ) ) );
+	}
+
+	/**
+	 * What the box script draws from (window.nashenskiWaybillBoxnow), or null for an order that does not
+	 * ship with BOX NOW. WooCommerce's order screen prints it with the page, FluentCart's in its widget.
+	 *
+	 * @param \WC_Order|\Nashenski\Store\Fluent_Order $order Order.
+	 * @return array|null
+	 */
+	public static function box_data( $order ) {
+		if ( ! self::line( $order ) ) {
+			return null;
+		}
+
+		$label = self::waybill_payload( $order->get_id() );
+
+		return array(
+			'waybill'       => $label,
+			'extraWaybills' => $order->get_meta( '_nashenski_extra_waybills_boxnow' ),
+			'tracking'      => $order->get_meta( '_nashenski_tracking_boxnow' ),
+			'pickup'        => self::locker_choice( $order ),
+			'payer'         => $order->get_payment_method(),
+			'lockerList'    => self::locker_list(),
+			'senderLocker'  => $label['origin']['locationId'],
+			'originList'    => self::origins(),
+			'order'         => $order->get_id(),
+			'returns'       => $label['allowReturn'],
+			'lockerSize'    => self::compartment( self::box_size() ) ?? 2,
+			'text'          => self::texts(),
 		);
 	}
 
@@ -148,7 +178,7 @@ class Waybill {
 	 */
 	private static function line( $order ) {
 		foreach ( $order->get_items( 'shipping' ) as $line ) {
-			if ( Rates::ID === $line->get_method_id() ) {
+			if ( 'nashenski_boxnow' === $line->get_method_id() ) {
 				return $line;
 			}
 		}
@@ -176,7 +206,7 @@ class Waybill {
 	 * @return array
 	 */
 	public static function waybill_payload( $order_id ) {
-		$order  = wc_get_order( $order_id );
+		$order  = Orders::get( $order_id );
 		$amount = 'cod' === $order->get_payment_method() ? $order->get_total() : '0.00';
 		$boxes  = $order->get_meta( '_nashenski_parcels_boxnow' );
 
@@ -184,7 +214,7 @@ class Waybill {
 			'orderNumber'         => wp_rand() . '-' . $order_id,
 			'origin'              => self::sender_part(),
 			'destination'         => self::recipient_part( $order, self::locker_choice( $order ) ),
-			'allowReturn'         => wc_string_to_bool( \Nashenski\Core\Settings::get( 'courier_boxnow', 'returns' ) ),
+			'allowReturn'         => Shop::yes( \Nashenski\Core\Settings::get( 'courier_boxnow', 'returns' ) ),
 			'invoiceValue'        => $amount,
 			'paymentMode'         => 'cod' === $order->get_payment_method() ? 'cod' : 'prepaid',
 			'amountToBeCollected' => $amount,
@@ -303,11 +333,67 @@ class Waybill {
 			$own = $product ? $product->{"get_$side"}() : 0;
 
 			if ( $own ) {
-				$sides[ $side ] = wc_get_dimension( (float) $own, 'cm', $unit );
+				$sides[ $side ] = Shop::cm( (float) $own, $product, $unit );
 			}
 		}
 
-		return Rates::item_box_size( $sides['height'], $sides['width'], $sides['length'] );
+		return self::item_box_size( $sides['height'], $sides['width'], $sides['length'] );
+	}
+
+	/**
+	 * The smallest locker an item fits, side by side without turning it. Sides in cm (Rates::item_box_size()).
+	 *
+	 * @param mixed $height Height.
+	 * @param mixed $width  Width.
+	 * @param mixed $length Length.
+	 * @return array oversize, volume, size, and max_side for an item that fits no locker.
+	 */
+	public static function item_box_size( $height, $width, $length ) {
+		$sides = array( $height, $width, $length );
+
+		$item = array( 'oversize' => false );
+
+		foreach ( $sides as $side ) {
+			// A missing side: the item counts as a medium compartment.
+			if ( ! is_numeric( $side ) || 0.0 === (float) $side ) {
+				return $item + array(
+					'volume' => array_product( self::LOCKERS[2] ),
+					'size'   => 2,
+				);
+			}
+		}
+
+		$item['volume'] = $length * $width * $height;
+
+		foreach ( self::LOCKERS as $size => $limits ) {
+			if ( $height <= $limits[0] && $width <= $limits[1] && $length <= $limits[2] ) {
+				return $item + array( 'size' => $size );
+			}
+		}
+
+		$longest = max( $sides );
+
+		return array( 'oversize' => $longest > self::MAX_SIDE ) + $item + array(
+			'size'     => 3,
+			'max_side' => $longest,
+		);
+	}
+
+	/**
+	 * Locker size for a volume in cubic cm (Rates::item_box_size_by_volume()).
+	 *
+	 * @param mixed $volume Volume.
+	 * @return int
+	 */
+	public static function item_box_size_by_volume( $volume ) {
+		foreach ( self::LOCKERS as $size => $limits ) {
+			if ( $volume <= array_product( $limits ) ) {
+				return $size;
+			}
+		}
+
+		// Kept as it always was: more than the largest locker counts as a medium one.
+		return 2;
 	}
 
 	/**
@@ -317,7 +403,7 @@ class Waybill {
 	 * @return float|int
 	 */
 	private static function weigh( $product ) {
-		return $product && $product->get_weight() ? wc_get_weight( $product->get_weight(), 'kg' ) : 1;
+		return $product && $product->get_weight() ? Shop::kg( $product ) : 1;
 	}
 
 	/**
@@ -346,7 +432,7 @@ class Waybill {
 	 * @throws Limit_Exceeded When the order has more units than MAX_AUTO_PACK_UNITS.
 	 */
 	public static function split_into_boxes( $order ) {
-		$lines = $order->get_items();
+		$lines = self::units( $order );
 		$units = 0;
 
 		foreach ( $lines as $line ) {
@@ -362,10 +448,10 @@ class Waybill {
 		$open   = -1;
 
 		foreach ( $lines as $line ) {
-			$product = $line->get_product();
+			$product = $line['product'];
 			$size    = self::measure( $product, $unit );
 			$weight  = self::weigh( $product );
-			$name    = \Nashenski\Core\Text::for_label( $line->get_name() );
+			$name    = \Nashenski\Core\Text::for_label( $line['name'] );
 			$alone   = $size['oversize'] || $size['volume'] > self::LARGEST_VOLUME;
 
 			for ( $done = 0; $done < $line['quantity']; $done++ ) {
@@ -374,19 +460,24 @@ class Waybill {
 						'names'  => array(),
 						'weight' => 0,
 						'volume' => 0,
+						'size'   => 1,
 					);
 				}
 
 				$packed[ $open ]['names'][] = $name;
 				$packed[ $open ]['weight'] += $weight;
 				$packed[ $open ]['volume'] += $size['volume'];
+				$packed[ $open ]['size']    = max( $packed[ $open ]['size'], $size['size'] );
 			}
 		}
 
-		$boxes = array();
+		$boxes  = array();
+		$fluent = $order instanceof \Nashenski\Store\Fluent_Order;
 
 		foreach ( $packed as $box ) {
-			$boxes[] = self::box( $box['names'], $box['weight'], Rates::item_box_size_by_volume( $box['volume'] ) );
+			$compartment = self::item_box_size_by_volume( $box['volume'] );
+			// A FluentCart box also needs the compartment its tallest unit fits: the checkout offered lockers by it (Checkout::package_size()).
+			$boxes[] = self::box( $box['names'], $box['weight'], $fluent ? max( $compartment, $box['size'] ) : $compartment );
 		}
 
 		return $boxes;
@@ -403,12 +494,46 @@ class Waybill {
 		$names  = array();
 		$weight = 0;
 
-		foreach ( $order->get_items() as $line ) {
-			$names[] = \Nashenski\Core\Text::for_label( $line->get_name() );
-			$weight += self::weigh( $line->get_product() ) * $line['quantity'];
+		foreach ( self::units( $order ) as $line ) {
+			$names[] = \Nashenski\Core\Text::for_label( $line['name'] );
+			$weight += self::weigh( $line['product'] ) * $line['quantity'];
 		}
 
 		return array( self::box( $names, $weight, self::compartment( $box_size ) ) );
+	}
+
+	/**
+	 * What the packers take from an order: a WooCommerce order's lines, a FluentCart order's boxes as its
+	 * checkout packed them (Fluent_Order::package()).
+	 *
+	 * @param \WC_Order|\Nashenski\Store\Fluent_Order $order Order.
+	 * @return array[] product, name and quantity of each.
+	 */
+	private static function units( $order ) {
+		$units = array();
+
+		// instanceof and not Orders::is_fluent(): it loads no class, so the WooCommerce path needs none.
+		if ( $order instanceof \Nashenski\Store\Fluent_Order ) {
+			foreach ( $order->package()['contents'] as $row ) {
+				$units[] = array(
+					'product'  => $row['data'],
+					'name'     => $row['data']->get_name(),
+					'quantity' => $row['quantity'],
+				);
+			}
+
+			return $units;
+		}
+
+		foreach ( $order->get_items() as $line ) {
+			$units[] = array(
+				'product'  => $line->get_product(),
+				'name'     => $line->get_name(),
+				'quantity' => $line['quantity'],
+			);
+		}
+
+		return $units;
 	}
 
 	/**
@@ -436,7 +561,7 @@ class Waybill {
 	 * @return array|null Label and reply, or a message; null without an order, a BOX NOW line or a locker.
 	 */
 	public static function create_waybill( $order_id = '' ) {
-		$order  = $order_id ? wc_get_order( $order_id ) : false;
+		$order  = $order_id ? Orders::get( $order_id ) : false;
 		$choice = $order && self::line( $order ) ? self::locker_choice( $order ) : null;
 
 		// The checkout calls every courier that makes labels, whatever the order ships with.
@@ -484,7 +609,12 @@ class Waybill {
 	 * and returns chosen there.
 	 */
 	public static function handle_create() {
-		\Nashenski\Courier\Waybill_Box::check_ajax( current_user_can( 'manage_woocommerce' ) );
+		if ( ! check_ajax_referer( \Nashenski\Courier\Waybill_Box::NONCE, 'nonce', false ) ) {
+			wp_send_json_error( \Nashenski\Courier\Waybill_Box::expired() );
+		}
+		if ( ! current_user_can( \Nashenski\Courier\Waybill_Box::cap( 'manage_woocommerce' ) ) ) {
+			wp_send_json_error( \Nashenski\Courier\Waybill_Box::no_right() );
+		}
 
 		$order       = \Nashenski\Core\Request::label_order();
 		$label       = self::waybill_payload( $order->get_id() );
@@ -525,7 +655,7 @@ class Waybill {
 		}
 
 		if ( null !== $returns ) {
-			$label['allowReturn'] = wc_string_to_bool( $returns );
+			$label['allowReturn'] = Shop::yes( $returns );
 		}
 
 		wp_send_json_success( $label['items'] ? self::submit_waybill( $label, $order ) : array( 'message' => self::too_many_units_message() ) );
@@ -690,7 +820,12 @@ class Waybill {
 	 * order, with the answer as the error.
 	 */
 	public static function cancel_waybill() {
-		\Nashenski\Courier\Waybill_Box::check_ajax( current_user_can( 'manage_woocommerce' ) );
+		if ( ! check_ajax_referer( \Nashenski\Courier\Waybill_Box::NONCE, 'nonce', false ) ) {
+			wp_send_json_error( \Nashenski\Courier\Waybill_Box::expired() );
+		}
+		if ( ! current_user_can( \Nashenski\Courier\Waybill_Box::cap( 'manage_woocommerce' ) ) ) {
+			wp_send_json_error( \Nashenski\Courier\Waybill_Box::no_right() );
+		}
 
 		$order  = \Nashenski\Core\Request::label_order();
 		$client = nashenski()->services()->get( Registry::BOXNOW_API );
@@ -762,6 +897,9 @@ class Waybill {
 	 * Sends the label file of a parcel to the browser.
 	 */
 	public static function handle_print() {
+		if ( ! check_ajax_referer( \Nashenski\Courier\Waybill_Box::NONCE, 'nonce', false ) ) {
+			wp_die( esc_html__( 'This link has expired. Reload the order page and try again.', 'nashenski-commerce' ), '', array( 'response' => 403 ) );
+		}
 		\Nashenski\Courier\Waybill_Box::check_download( current_user_can( 'manage_woocommerce' ) );
 
 		$parcel = \Nashenski\Core\Request::label( 'parcel_id' );

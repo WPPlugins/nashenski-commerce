@@ -8,6 +8,7 @@
 namespace Nashenski\Courier\Econt;
 
 use Nashenski\Courier\Econt\Api as Econt_Client;
+use Nashenski\Pricing\Delivery_Price;
 use Nashenski\Pricing\On_Request;
 use Nashenski\Pricing\Price_Lists;
 use Nashenski\Pricing\Public_Price;
@@ -310,7 +311,7 @@ class Rates extends \WC_Shipping_Method {
 	 * @return bool
 	 */
 	public function is_available( $package ) {
-		$countries = 'yes' === $this->get_option( 'international' ) ? array( 'BG', 'RO', 'GR' ) : array( 'BG' );
+		$countries = 'yes' === $this->get_option( 'international' ) ? array( 'BG', ...Delivery_Price::ABROAD['econt'] ) : array( 'BG' );
 		$countries = apply_filters( 'nashenski_rate_countries', $countries, 'econt' );
 
 		return in_array( $package['destination']['country'] ?? '', $countries, true );
@@ -676,7 +677,7 @@ class Rates extends \WC_Shipping_Method {
 			$person['email'] = $email;
 		}
 
-		$client = $person;
+		$client = $person + array( 'juridicalEntity' => false );
 		if ( $this->chosen( 'billing_to_company' ) ) {
 			$client['juridicalEntity'] = true;
 			$client['molName']         = $this->chosen( 'billing_company_mol' );
@@ -893,7 +894,7 @@ class Rates extends \WC_Shipping_Method {
 	private function payer_part() {
 		$free_from = Price_Lists::free_over( $this->label_country(), $this->free_shipping_over, $this->free_shipping_by_country );
 
-		if ( \Nashenski\Core\Cart::free_shipping_coupon() || ( (float) $free_from > 0 && (float) \Nashenski\Core\Cart::package_total() >= (float) $free_from ) ) {
+		if ( \Nashenski\Core\Cart::free_shipping_coupon() || Delivery_Price::reached( $free_from, array( \Nashenski\Core\Cart::class, 'package_total' ) ) ) {
 			$this->free_shipping = true;
 
 			return array( 'paymentSenderMethod' => $this->sender_pays_by() );

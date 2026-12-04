@@ -15,24 +15,29 @@ defined( 'ABSPATH' ) || exit;
  */
 class Help_Page {
 	/**
-	 * Output.
+	 * Output. Without WooCommerce the recommended settings and the imports of other WooCommerce plugins
+	 * (both WooCommerce only, so far) are left out.
+	 *
+	 * @param bool $woo Whether the screen is WooCommerce's.
 	 */
-	public static function output() {
+	public static function output( $woo = true ) {
 		self::output_applied_notice();
 		?>
 		<div class="nashenski-guide">
-			<?php
-			self::output_recommended();
-			self::output_import();
-			?>
+			<?php if ( $woo ) : ?>
+				<?php
+				self::output_recommended();
+				self::output_import();
+				?>
+			<?php endif; ?>
 
 			<div class="nashenski-card">
 				<h2 class="nashenski-card__head"><?php esc_html_e( 'Getting started', 'nashenski-commerce' ); ?></h2>
 				<div class="nashenski-card__body">
-					<p><?php esc_html_e( 'The setup asks a few questions and fills in your company details, VAT, shipping methods and the checkout look. You can run it again at any time; it never adds a tax rate or shipping method twice.', 'nashenski-commerce' ); ?></p>
+					<p><?php echo esc_html( $woo ? __( 'The setup asks a few questions and fills in your company details, VAT, shipping methods and the checkout look. You can run it again at any time; it never adds a tax rate or shipping method twice.', 'nashenski-commerce' ) : __( 'The setup asks a few questions and fills in your company details, VAT, the couriers and the checkout phone field. You can run it again at any time; it never adds a tax rate twice.', 'nashenski-commerce' ) ); ?></p>
 					<p><a class="button" href="<?php echo esc_url( Setup_Wizard::url() ); ?>"><?php esc_html_e( 'Run the setup again', 'nashenski-commerce' ); ?></a></p>
 					<ol class="nashenski-guide__steps">
-						<?php foreach ( self::steps() as $step ) : ?>
+						<?php foreach ( self::steps( $woo ) as $step ) : ?>
 							<li><?php echo wp_kses_post( $step ); ?></li>
 						<?php endforeach; ?>
 					</ol>
@@ -40,8 +45,11 @@ class Help_Page {
 			</div>
 
 			<?php
-			self::output_topics( __( 'How to use it', 'nashenski-commerce' ), self::topics() );
-			self::output_topics( __( 'Troubleshooting', 'nashenski-commerce' ), self::troubleshooting() );
+			// The topics describe WooCommerce screens; each FluentCart phase adds its own (docs/plans/fluentcart.md).
+			if ( $woo ) {
+				self::output_topics( __( 'How to use it', 'nashenski-commerce' ), self::topics() );
+				self::output_topics( __( 'Troubleshooting', 'nashenski-commerce' ), self::troubleshooting() );
+			}
 			self::output_support();
 			?>
 		</div>
@@ -131,14 +139,15 @@ class Help_Page {
 	}
 
 	/**
-	 * Steps.
+	 * Steps. Without WooCommerce only the ones for sections that screen has: no zones, Checkout or Data exports there yet.
 	 *
+	 * @param bool $woo Whether the screen is WooCommerce's.
 	 * @return array Result.
 	 */
-	private static function steps() {
+	private static function steps( $woo = true ) {
 		$zones = '<a href="' . esc_url( admin_url( 'admin.php?page=wc-settings&tab=shipping' ) ) . '">' . esc_html__( 'WooCommerce > Settings > Shipping', 'nashenski-commerce' ) . '</a>';
 
-		return array(
+		$steps = array(
 			/* translators: %s: link to the Overview section */
 			sprintf( esc_html__( 'In %s, turn on the couriers you work with, invoices and the customer checks you need, and save.', 'nashenski-commerce' ), self::link( '', __( 'Overview', 'nashenski-commerce' ) ) ),
 			/* translators: %s: link to the Couriers section */
@@ -152,6 +161,77 @@ class Help_Page {
 			/* translators: %s: link to the Exports section */
 			sprintf( esc_html__( 'Every month, create the NRA audit file in %s and submit it by the 15th, or have it emailed to your accountant.', 'nashenski-commerce' ), self::link( 'exports', __( 'Data exports', 'nashenski-commerce' ) ) ),
 		);
+
+		// Overview, Couriers, Sales documents and Data exports.
+		return $woo ? $steps : array( $steps[0], $steps[1], $steps[4], $steps[5] );
+	}
+
+	/**
+	 * How to use store credit, vouchers and coupon restrictions, on the shops this site has.
+	 *
+	 * @return array Lines, HTML allowed, already escaped.
+	 */
+	private static function coupon_steps() {
+		$section = self::link( 'coupons', __( 'Extended Coupons', 'nashenski-commerce' ) );
+		$woo     = \Nashenski\Store\Shops::has_woo();
+		$lines   = array(
+			/* translators: %s: link to the Extended Coupons section */
+			sprintf( esc_html__( 'Turn it on in %s. It is off by default.', 'nashenski-commerce' ), $section ),
+			/* translators: %s: where the Store credit screen is */
+			sprintf( esc_html__( 'Store credit: open %s, enter the amount and the customer\'s email, and press "Add store credit". Only that email can use the code, and it can be emailed to the customer. Each order takes off what it uses and the rest stays.', 'nashenski-commerce' ), esc_html( $woo ? __( 'Marketing > Store credit', 'nashenski-commerce' ) : __( 'FluentCart > Store credit', 'nashenski-commerce' ) ) ),
+			/* translators: %s: link to the Extended Coupons section */
+			sprintf( esc_html__( '"Store credit can pay at most" in %s sets the share of the goods with VAT a store credit may pay, for example 50. The customer pays the rest. Delivery is never paid with store credit.', 'nashenski-commerce' ), $section ),
+			/* translators: %s: link to the Extended Coupons section */
+			sprintf( esc_html__( 'A fixed coupon worth more than the order: "Fixed coupon bigger than the order" in %s says what happens to the rest. It is lost, it becomes a new store credit for the customer when the order is paid, or the coupon is refused until the goods reach its amount. Each coupon can choose its own in its restrictions.', 'nashenski-commerce' ), $section ),
+		);
+
+		if ( $woo ) {
+			$lines[] = esc_html__( 'On WooCommerce, a coupon becomes store credit when you tick "Store credit" in its General tab and fill in "Customer email" next to it.', 'nashenski-commerce' );
+			$lines[] = esc_html__( 'Vouchers on WooCommerce: open a product, tick "Voucher" next to "Virtual" and set the price. When the order is paid, the customer gets a code and a printable PDF in the order email. The products list marks voucher products. To take vouchers back, cancel or fully refund their order: what is left on them goes to 0. That order does not offer store credit instead of a refund.', 'nashenski-commerce' );
+			$lines[] = esc_html__( 'On WooCommerce, a voucher bought by bank transfer is made when you set the order to Processing or Completed, and the customer sees the vouchers they bought, and their PDF under Downloads, in My Account.', 'nashenski-commerce' );
+			$lines[] = esc_html__( 'On WooCommerce, a voucher is sold with bank transfer and card only (Stripe, WooPayments, PayPal and Mollie bank transfer). A shop adds other card gateways with the filter nashenski_voucher_allowed_gateways. If none of its gateways is on the list, only cash on delivery and cheque are taken away.', 'nashenski-commerce' );
+			$lines[] = esc_html__( 'A WooCommerce shop whose only payment method is cash on delivery has no payment method for a voucher. This is by design: turn on bank transfer or a card gateway to sell vouchers.', 'nashenski-commerce' );
+			$lines[] = esc_html__( 'Coupon restrictions on WooCommerce: open a coupon, go to Usage restriction and fill in the Restrictions panel: payment and shipping methods, user roles, earlier orders, excluded emails, coupons it works with and the town or postcode.', 'nashenski-commerce' );
+		}
+		if ( \Nashenski\Store\Shops::has_fluent() ) {
+			$lines[] = esc_html__( 'Vouchers on FluentCart: open a product and use its "Voucher" tab, next to "Edit Product": tick "This product sells vouchers". Vouchers are sold without VAT, unless a FluentCart category tax override adds it; then the order gets a note. When the order is paid, the customer gets a code and a printable PDF in the order email, and the codes are listed in the customer portal under store credit, with a download of the PDF of each order. To take vouchers back, cancel or fully refund their order: what is left on them goes to 0. That order does not offer store credit instead of a refund.', 'nashenski-commerce' );
+			$lines[] = esc_html__( 'FluentCart has one offline method, Cash, which covers cash on delivery, bank transfer and other manual payments. A voucher there is sold with card or another online payment, and Cash is taken away.', 'nashenski-commerce' );
+			/* translators: %s: link to the Coupon restrictions page of FluentCart */
+			$lines[] = sprintf( esc_html__( 'Coupon restrictions on FluentCart: open %s, pick a coupon and fill in its rules: payment and shipping methods, user roles, earlier orders, excluded emails, coupons it works with, the town or postcode, products and quantity. FluentCart\'s own coupon editor does not show them.', 'nashenski-commerce' ), '<a href="' . esc_url( \Nashenski\Coupons\Fluent_Rules::url() ) . '">' . esc_html__( 'FluentCart > Coupon restrictions', 'nashenski-commerce' ) . '</a>' );
+		}
+
+		$lines[] = esc_html__( 'A voucher is paid in advance, so cash on delivery is not offered with a voucher in the cart, the checkout says so above the payment methods, and an order placed that way is refused.', 'nashenski-commerce' );
+		/* translators: %s: link to the Extended Coupons section */
+		$lines[] = sprintf( esc_html__( 'The PDF voucher has a look of its own: "Voucher design" in %s sets its logo, title, terms, colours, font, text size, paper, date format, end date line and shop contacts. When you update, it starts once from the logo and colours you had saved for your invoices. After that it does not follow the PDF appearance of your invoices, and changing one never changes the other.', 'nashenski-commerce' ), $section );
+
+		return $lines;
+	}
+
+	/**
+	 * How to use the customer checks, on the shops this site has.
+	 *
+	 * @return array Lines, HTML allowed, already escaped.
+	 */
+	private static function check_steps() {
+		$lines = array(
+			esc_html__( 'nekorekten.com, Connectix and NepoStop tell you whether a phone number has a history of refused parcels. Nashenski Commerce can show a warning on the order and hide cash on delivery for such customers.', 'nashenski-commerce' ),
+			esc_html__( 'In NepoStop and nekorekten.com you can also tick the payment methods to hide under "Hide these payment methods". When the service flags the customer at its level of warning, those payment methods are not offered at checkout.', 'nashenski-commerce' ),
+			esc_html__( 'A visitor may cause at most 20 phone checks an hour, and one address at most 60. Over that, the number counts as reported until the hour has passed: cash on delivery and the payment methods you chose to hide are not offered.', 'nashenski-commerce' ),
+			esc_html__( 'Turn a service on in Overview, save, then enter its API key or token in Customer checks. A service without a key is not asked.', 'nashenski-commerce' ),
+			esc_html__( 'For nekorekten.com you can report a customer yourself: write what happened and press "Send report". The report carries the name, phone and email of the order. Change the text and press "Save report", or press "Delete report" to remove it from nekorekten.com.', 'nashenski-commerce' ),
+			esc_html__( 'Connectix and NepoStop can also get tracking information or labels from your orders. Both are optional.', 'nashenski-commerce' ),
+		);
+
+		// The "Order actions" box is WooCommerce's; the FluentCart line below says where its button is.
+		if ( \Nashenski\Store\Shops::has_woo() ) {
+			array_splice( $lines, 4, 0, esc_html__( 'On the order, the "Customer reports" box shows the answers. To ask again, choose "Check customer reports again" in the "Order actions" box.', 'nashenski-commerce' ) );
+		}
+
+		if ( \Nashenski\Store\Shops::has_fluent() ) {
+			$lines[] = esc_html__( 'On FluentCart, the "Customer reports" box is in the side column of the order page, with the answers, a "Check customer reports again" button and the nekorekten.com report buttons. Staff need FluentCart\'s right to change orders. At checkout, cash on delivery and the payment methods you ticked are taken away from a flagged customer, and Place Order is refused with one of them, because FluentCart draws its payment list again only when the checkout reloads. FluentCart gives plugins no hook for a column in its orders list, so the "Reports" column is WooCommerce only and an order is checked when you open it.', 'nashenski-commerce' );
+		}
+
+		return $lines;
 	}
 
 	/**
@@ -172,6 +252,7 @@ class Help_Page {
 				/* translators: %s: link to the Couriers section */
 				sprintf( esc_html__( 'Enter the login in %s. Test mode logins only reach the courier\'s test system, where nothing is really shipped. If the courier refuses a login, the courier page says so.', 'nashenski-commerce' ), $couriers ),
 				esc_html__( 'On the courier page, fill in "Where you send from" and the sender details. They stay greyed out until the courier accepts the login.', 'nashenski-commerce' ),
+				esc_html__( 'Deleting the plugin keeps your settings but removes the logins, passwords and API keys. If you install it again, type them again.', 'nashenski-commerce' ),
 				esc_html__( 'Without a login, customers can still choose: Econt offices and lockers from Econt\'s list, Speedy offices on Speedy\'s map, Pigeon Express offices and lockers and BOX NOW lockers from the lists they publish. Waybills always need one.', 'nashenski-commerce' ),
 				esc_html__( 'Cities, offices and lockers are kept on your site and refreshed once a week. "Reload offices and cities" on a courier page refreshes them at once.', 'nashenski-commerce' ),
 				esc_html__( 'On each courier page, the account and "Where you send from" sit side by side. Less used options are under "More options", closed by default.', 'nashenski-commerce' ),
@@ -189,7 +270,7 @@ class Help_Page {
 				esc_html__( 'Review or test before payment is set on the courier method in the shipping zone and goes on every label. For Pigeon Express choose review or test; the order screen can change it for one label.', 'nashenski-commerce' ),
 				esc_html__( 'When a courier publishes new prices, a notice says so. Save that courier\'s prices or press Dismiss.', 'nashenski-commerce' ),
 			),
-			__( 'Shipping abroad', 'nashenski-commerce' ) => array(
+			__( 'Shipping abroad', 'nashenski-commerce' )  => array(
 				esc_html__( 'Your store is always in Bulgaria. Only the customer may be abroad. Turn on "Ship abroad" on the courier method in the shipping zone, for each courier you want to use.', 'nashenski-commerce' ),
 				esc_html__( 'Econt delivers to Romania and Greece. Speedy delivers to Romania, Greece, Cyprus, Hungary, the Czech Republic, Croatia, Poland, Slovakia and Slovenia. Other countries are not offered.', 'nashenski-commerce' ),
 				esc_html__( 'Add the countries to the shipping zone as usual. Customers there choose the office, locker or address as at home.', 'nashenski-commerce' ),
@@ -198,7 +279,7 @@ class Help_Page {
 				esc_html__( '"Free delivery for orders over" is for Bulgaria. For other countries use "Free shipping over, abroad" and write the country code and the total, for example RO=150, GR=200. A country that is not listed gets no free shipping. BG is not allowed in this field.', 'nashenski-commerce' ),
 				esc_html__( 'Pigeon Express gives no price for a parcel over 30 kg.', 'nashenski-commerce' ),
 			),
-			__( 'Checkout', 'nashenski-commerce' )        => array(
+			__( 'Checkout', 'nashenski-commerce' )         => array(
 				esc_html__( 'Works with the classic checkout, the block checkout and checkout pages made with a page builder, including step-by-step checkouts.', 'nashenski-commerce' ),
 				esc_html__( 'When the customer picks a courier, they choose an office, a locker or an address right under it, from a list or on the courier\'s map. Until then the option says "Complete the fields to calculate".', 'nashenski-commerce' ),
 				esc_html__( 'Office and locker names follow the page language. On a page that is not in Bulgarian (with WPML, Polylang or the site language) they show in Latin letters, with the courier\'s own English names where it has them. The waybill is the same: it uses the office or locker number.', 'nashenski-commerce' ),
@@ -211,8 +292,10 @@ class Help_Page {
 				esc_html__( 'Apple Pay, Google Pay and other express buttons (Stripe, WooPayments, PayPal Payments) skip the checkout form, so the customer cannot pick an office, locker or address there. When the cart ships and a courier method is on, those buttons are hidden. Carts that do not ship keep them. PayPal Payments shows its Apple Pay and Google Pay on the block cart and checkout anyway: turn them off there in PayPal Payments.', 'nashenski-commerce' ),
 				/* translators: %s: link to the Checkout section */
 				sprintf( esc_html__( 'In %s > Minimum order, set the least the products must cost, with VAT and after coupons, delivery left out. Below it, the cart, the checkout and the quick order form say how much is missing, and no order is placed.', 'nashenski-commerce' ), $checkout ),
+				/* translators: %s: link to the Checkout section */
+				sprintf( esc_html__( 'In %s > Company lookup, turn on "Fill in company details from the register" and enter your CompanyBook key (free at companybook.bg, 100 lookups a day). When a customer types the EIK, the company name, MOL, address and VAT number are filled in where the fields are empty. On FluentCart, turn on its company name, Legal Registration ID and VAT fields: the ID is named EIK and checked for buyers from Bulgaria, and with invoices on the checkout also asks the MOL and the registered town and address, as on WooCommerce.', 'nashenski-commerce' ), $checkout ),
 			),
-			__( 'VAT', 'nashenski-commerce' )             => array(
+			__( 'VAT', 'nashenski-commerce' )              => array(
 				esc_html__( 'Registered for VAT: the setup turns WooCommerce taxes on, shows prices with VAT and adds a 20% rate for Bulgaria, shipping included.', 'nashenski-commerce' ),
 				esc_html__( 'Some goods at 9%: the tax class "Reduced rate" also gets a 9% rate. Set that tax class on those products.', 'nashenski-commerce' ),
 				esc_html__( 'Not registered for VAT: the setup turns WooCommerce taxes off. Your tax rates are kept.', 'nashenski-commerce' ),
@@ -233,41 +316,51 @@ class Help_Page {
 				/* translators: %s: link to the Overview section */
 				sprintf( esc_html__( 'In %s > Waybills and order statuses: put the order number on the waybill, and choose the status orders get when the parcel is delivered or goes back to you. Parcels of the last 60 days are checked every hour, and the orders list shows where each one is.', 'nashenski-commerce' ), $overview ),
 				esc_html__( 'Customers see "Track your parcel" with the waybill number on their order page, and get it in the order emails.', 'nashenski-commerce' ),
+				esc_html__( 'On FluentCart, FluentCart > Waybills lists the orders with one of our couriers: the waybill and where the parcel is, the order documents and "New waybill". The four shipping tiles are on top of it and on FluentCart\'s Dashboard. With FluentCart Pro, the "Nashenski delivery" group of the orders list\'s advanced filter finds orders by courier and by waybill.', 'nashenski-commerce' ),
+				esc_html__( 'On FluentCart, FluentCart > Couriers report shows the numbers of WooCommerce > Analytics > Couriers for the dates you pick: orders, waybills made, delivered and returned parcels, cash collected on delivery and delivery charged, per courier, and the abandoned carts brought back. It is also in the "More" menu of FluentCart\'s top bar. Staff need FluentCart\'s right to see reports.', 'nashenski-commerce' ),
 			),
-			__( 'Quick order', 'nashenski-commerce' )     => array(
+			__( 'Quick order', 'nashenski-commerce' )      => array(
 				esc_html__( 'Turn it on in WooCommerce > Settings > Nashenski Commerce > Quick order. A "Quick order" button then shows on the product page and/or the cart, for shoppers who do not want to go through checkout.', 'nashenski-commerce' ),
 				esc_html__( 'Choose how the form opens (dialog, inline or side panel) and its fields: a ready-made template or a Custom one. Name, phone and email are always asked, and only Bulgarian phone numbers are accepted.', 'nashenski-commerce' ),
 				esc_html__( 'Each submission becomes an order with the status "Quick order". No stock is reserved and no payment link is sent until you change the status. You get the WooCommerce "New order" email.', 'nashenski-commerce' ),
 				esc_html__( 'To ship it, open the order. In the Delivery box choose the shipping option, the town and the office, locker or address, then press "Save delivery". The courier box for the label appears, and the price comes when the label is made. The customer then gets an email with the delivery price and the new total.', 'nashenski-commerce' ),
 				esc_html__( 'For Econt, once the delivery is saved, the label button in the orders list also makes the label.', 'nashenski-commerce' ),
 			),
-			__( 'Abandoned carts', 'nashenski-commerce' ) => array(
+			__( 'Abandoned carts', 'nashenski-commerce' )  => array(
 				esc_html__( 'Turn it on in WooCommerce > Settings > Nashenski Commerce > Abandoned carts. It is off by default.', 'nashenski-commerce' ),
 				esc_html__( 'It keeps the carts that were not ordered and records the email as soon as the shopper types it, even at checkout without an account. Mention this in your privacy policy.', 'nashenski-commerce' ),
 				esc_html__( 'Set when the reminders go out (by default 1, 24 and 72 hours after the last change, at most three, only between 08:00 and 22:00) and whether each cart gets a single-use coupon. Edit the "Abandoned cart reminder" email in WooCommerce > Settings > Emails.', 'nashenski-commerce' ),
 				esc_html__( 'The link in the email refills the cart. Every email has an unsubscribe link, and a shopper who unsubscribes gets no more reminders.', 'nashenski-commerce' ),
 				esc_html__( 'See the carts in WooCommerce > Abandoned carts. Filter them by status, send a reminder by hand or delete carts. Old carts are deleted once the retention period ends.', 'nashenski-commerce' ),
 			),
-			__( 'Invoices and documents', 'nashenski-commerce' ) => array(
-				esc_html__( 'The order document is made for every order. Invoices are made for customers who ask for one at checkout, when "Enable invoices" is on, and credit notes for refunds.', 'nashenski-commerce' ),
-				esc_html__( 'To make an invoice by hand, open the order, check or change its number in the "Order documents" box and choose "Issue the invoice" in the "Order actions" box. The next automatic number continues after it.', 'nashenski-commerce' ),
-				/* translators: %s: link to the Documents section */
-				sprintf( esc_html__( 'The look of the PDF files (logo, colours, font, spacing) is in %s > PDF appearance. Every document is made in Bulgarian and in English.', 'nashenski-commerce' ), $documents ),
-				/* translators: %s: link to the Documents section */
-				sprintf( esc_html__( 'Your company details, the numbering and when documents are made are in %s > Company details and Invoices and documents.', 'nashenski-commerce' ), $documents ),
-				esc_html__( 'To save disk space, set "Delete order documents after (days)" in Sales documents > Invoices and documents. Only the order document PDFs of older orders are deleted; invoices, credit notes and refund documents stay. "Delete all order documents now" does it at once, after a confirmation.', 'nashenski-commerce' ),
-				/* translators: %s: link to the Documents section */
-				sprintf( esc_html__( 'In %s > Invoices and documents, "Enable invoices" adds "I want an invoice for a company" to the checkout, with company name, EIK, VAT number, MOL, town and address. The website makes the invoice of every order where it is ticked.', 'nashenski-commerce' ), $documents ),
-				/* translators: %s: link to the Documents section */
-				sprintf( esc_html__( 'In %s > Invoices and documents, "How to issue invoices" says whether orders with an invoice are in the NRA audit file. By default they are left out of it. "In the NRA audit file" keeps them in and needs "N-18 audit file" on.', 'nashenski-commerce' ), $documents ),
-				esc_html__( 'Copies can go to your accountant by email, and the monthly NRA audit file too.', 'nashenski-commerce' ),
-				esc_html__( 'A delivery with no VAT, on an order with no VAT at all, is printed at 0% with its full price.', 'nashenski-commerce' ),
-				esc_html__( 'Downloaded documents, email attachments and the invoice ZIP are named by kind, number and order, for example faktura-0000000123-poruchka-4567.pdf. The stored files keep random names, so nobody can guess them.', 'nashenski-commerce' ),
-				esc_html__( 'The EIK of a company customer and your own EIK are checked with the BULSTAT check digit, so a mistyped number is refused.', 'nashenski-commerce' ),
-				esc_html__( 'A delivery the customer paid to the courier is not on the documents or in the NRA audit file, because you did not collect it. Credit notes follow their order. Each order keeps what was decided at checkout; orders from before version 0.21.8 keep the old "Remove delivery from documents" rule.', 'nashenski-commerce' ),
-				esc_html__( 'Quick orders and orders made on the order screen are decided the same way once they have a shipping method and a payment method, and again when either changes, until the order has documents. A waybill made there for an order whose customer pays the courier shows its price for information only.', 'nashenski-commerce' ),
-				esc_html__( 'Shipping methods of other plugins keep "... is a courier service" in Sales documents > Shipping on documents: with cash on delivery, their delivery is left out of documents and the NRA audit file.', 'nashenski-commerce' ),
-				esc_html__( 'When the payment method of a checkout order is changed on the order screen, who pays the courier stays as decided at checkout, and a notice asks you to check the delivery line and the waybill by hand.', 'nashenski-commerce' ),
+			__( 'Extended Coupons', 'nashenski-commerce' ) => self::coupon_steps(),
+			__( 'Invoices and documents', 'nashenski-commerce' ) => array_merge(
+				array(
+					esc_html__( 'The order document is made for every order. Invoices are made for customers who ask for one at checkout, when "Enable invoices" is on, and credit notes for refunds.', 'nashenski-commerce' ),
+					esc_html__( 'To make an invoice by hand, open the order, check or change its number in the "Order documents" box and choose "Issue the invoice" in the "Order actions" box. The next automatic number continues after it.', 'nashenski-commerce' ),
+					/* translators: %s: link to the Documents section */
+					sprintf( esc_html__( 'The look of the PDF files (logo, colours, font, spacing) is in %s > PDF appearance. Every document is made in Bulgarian and in English.', 'nashenski-commerce' ), $documents ),
+					/* translators: %s: link to the Documents section */
+					sprintf( esc_html__( 'Your company details, the numbering and when documents are made are in %s > Company details and Invoices and documents.', 'nashenski-commerce' ), $documents ),
+					esc_html__( 'To save disk space, set "Delete order documents after (days)" in Sales documents > Invoices and documents. Only the order document PDFs of older orders are deleted; invoices, credit notes and refund documents stay. "Delete all order documents now" does it at once, after a confirmation.', 'nashenski-commerce' ),
+					/* translators: %s: link to the Documents section */
+					sprintf( esc_html__( 'In %s > Invoices and documents, "Enable invoices" adds "I want an invoice for a company" to the checkout, with company name, EIK, VAT number, MOL, town and address. The website makes the invoice of every order where it is ticked.', 'nashenski-commerce' ), $documents ),
+					/* translators: %s: link to the Documents section */
+					sprintf( esc_html__( 'In %s > Invoices and documents, "How to issue invoices" says whether orders with an invoice are in the NRA audit file. By default they are left out of it. "In the NRA audit file" keeps them in and needs "N-18 audit file" on.', 'nashenski-commerce' ), $documents ),
+					esc_html__( 'Copies can go to your accountant by email, and the monthly NRA audit file too.', 'nashenski-commerce' ),
+					esc_html__( 'A delivery with no VAT, on an order with no VAT at all, is printed at 0% with its full price.', 'nashenski-commerce' ),
+					esc_html__( 'Downloaded documents, email attachments and the invoice ZIP are named by kind, number and order, for example faktura-0000000123-poruchka-4567.pdf. The stored files keep random names, so nobody can guess them.', 'nashenski-commerce' ),
+					esc_html__( 'The EIK of a company customer and your own EIK are checked with the BULSTAT check digit, so a mistyped number is refused.', 'nashenski-commerce' ),
+					esc_html__( 'A delivery the customer paid to the courier is not on the documents or in the NRA audit file, because you did not collect it. Credit notes follow their order. Each order keeps what was decided at checkout; orders from before version 0.21.8 keep the old "Remove delivery from documents" rule.', 'nashenski-commerce' ),
+					esc_html__( 'Quick orders and orders made on the order screen are decided the same way once they have a shipping method and a payment method, and again when either changes, until the order has documents. A waybill made there for an order whose customer pays the courier shows its price for information only.', 'nashenski-commerce' ),
+					esc_html__( 'Shipping methods of other plugins keep "... is a courier service" in Sales documents > Shipping on documents: with cash on delivery, their delivery is left out of documents and the NRA audit file.', 'nashenski-commerce' ),
+					esc_html__( 'When the payment method of a checkout order is changed on the order screen, who pays the courier stays as decided at checkout, and a notice asks you to check the delivery line and the waybill by hand.', 'nashenski-commerce' ),
+				),
+				\Nashenski\Store\Shops::has_fluent() ? array(
+					esc_html__( 'On FluentCart, the "Documents" box in the side column of the order page has "Issue the invoice", with the number field while the order has no invoice, and "Make documents again". Staff need FluentCart\'s right to change orders. What is refused or fails is written in the order\'s activity log.', 'nashenski-commerce' ),
+					/* translators: %d: the most orders one request may rebuild */
+					sprintf( esc_html__( 'To make the documents of several FluentCart orders again, type up to %d order numbers in Data exports > "Rebuild PDFs of FluentCart orders". Each order gets a line with its result.', 'nashenski-commerce' ), \Nashenski\Documents\Fluent_Rebuild::LIMIT ),
+				) : array()
 			),
 			__( 'NRA audit file and exports', 'nashenski-commerce' ) => array(
 				/* translators: %s: link to the Exports section */
@@ -277,11 +370,14 @@ class Help_Page {
 				esc_html__( 'The created files are kept for 7 days, then deleted. Download them when you create them.', 'nashenski-commerce' ),
 				esc_html__( 'The custom export takes orders, products sold or documents, with your filters, columns and order, as CSV, Excel, JSON or XML. Save an export to run it again next month.', 'nashenski-commerce' ),
 			),
-			__( 'EU VAT number check', 'nashenski-commerce' ) => array(
-				esc_html__( 'Turn on "Check VAT numbers in VIES" in Sales documents > Invoices and documents. A company customer\'s VAT number is then checked with the European VIES system when the order is placed.', 'nashenski-commerce' ),
-				esc_html__( 'VAT comes off only for a company in another EU country whose number VIES confirms; a number that only looks right is not enough. An error shows when the number is not valid.', 'nashenski-commerce' ),
-				esc_html__( 'When VIES does not answer, the order goes through with VAT and the customer is told why. The number is checked again every hour, or with "Check VIES again" on the order. Once VIES confirms it, you get an email and a notice to refund the VAT with a WooCommerce refund, which makes the credit note.', 'nashenski-commerce' ),
-				esc_html__( 'The VAT number is optional at checkout. Tick "Make the VAT number a required checkout field" in Sales documents so company customers must enter it.', 'nashenski-commerce' ),
+			__( 'EU VAT number check', 'nashenski-commerce' ) => array_merge(
+				array(
+					esc_html__( 'Turn on "Check VAT numbers in VIES" in Sales documents > Invoices and documents. A company customer\'s VAT number is then checked with the European VIES system when the order is placed.', 'nashenski-commerce' ),
+					esc_html__( 'VAT comes off only for a company in another EU country whose number VIES confirms; a number that only looks right is not enough. An error shows when the number is not valid.', 'nashenski-commerce' ),
+					esc_html__( 'When VIES does not answer, the order goes through with VAT and the customer is told why. The number is checked again every hour, or with "Check VIES again" on the order. Once VIES confirms it, you get an email and a notice to refund the VAT with a WooCommerce refund, which makes the credit note.', 'nashenski-commerce' ),
+					esc_html__( 'The VAT number is optional at checkout. Tick "Make the VAT number a required checkout field" in Sales documents so company customers must enter it.', 'nashenski-commerce' ),
+				),
+				\Nashenski\Store\Shops::has_fluent() ? array( esc_html__( 'FluentCart orders use FluentCart\'s own VAT number field and VIES check. When VIES does not answer there, the number is checked again the same way, and the "VAT number" box of the order page has "Check VIES again". Once VIES confirms it, refund the VAT with a refund on the order in FluentCart.', 'nashenski-commerce' ) ) : array()
 			),
 			__( 'EU withdrawal function', 'nashenski-commerce' ) => array(
 				/* translators: %s: link to the Checkout section */
@@ -290,18 +386,13 @@ class Help_Page {
 				esc_html__( 'The links are not shown inside page-builder editors (Bricks, Oxygen, Breakdance, Elementor, Etch and others), only on the live site. A shortcode you place yourself still shows there.', 'nashenski-commerce' ),
 				esc_html__( 'Requests show on the order, with everything the customer submitted, and in the orders list in the "Withdrawal" column. Turn the column on in Screen Options.', 'nashenski-commerce' ),
 			),
-			__( 'Customer checks', 'nashenski-commerce' ) => array(
-				esc_html__( 'nekorekten.com, Connectix and NepoStop tell you whether a phone number has a history of refused parcels. Nashenski Commerce can show a warning on the order and hide cash on delivery for such customers.', 'nashenski-commerce' ),
-				esc_html__( 'In NepoStop and nekorekten.com you can also tick the payment methods to hide under "Hide these payment methods". When the service flags the customer at its level of warning, those payment methods are not offered at checkout.', 'nashenski-commerce' ),
-				esc_html__( 'Each visitor address gets at most 20 phone checks an hour. Over that, the check is skipped and the checkout goes on.', 'nashenski-commerce' ),
-				esc_html__( 'Turn a service on in Overview, save, then enter its API key or token in Customer checks. A service without a key is not asked.', 'nashenski-commerce' ),
-				esc_html__( 'On the order, the "Customer reports" box shows the answers. To ask again, choose "Check customer reports again" in the "Order actions" box.', 'nashenski-commerce' ),
-				esc_html__( 'For nekorekten.com you can report a customer yourself: write what happened and press "Send report". The report carries the name, phone and email of the order. Change the text and press "Save report", or press "Delete report" to remove it from nekorekten.com.', 'nashenski-commerce' ),
-				esc_html__( 'Connectix and NepoStop can also get tracking information or labels from your orders. Both are optional.', 'nashenski-commerce' ),
-			),
-			__( 'Impossible VAT prices', 'nashenski-commerce' ) => array(
-				esc_html__( 'Open Products > Prices that VAT cannot split and press "Start the scan". It lists the prices that cannot be split into a price without VAT and the VAT without rounding.', 'nashenski-commerce' ),
-				esc_html__( 'Press "Fix every price" to correct them. The check matters most when your prices are entered including tax.', 'nashenski-commerce' ),
+			__( 'Customer checks', 'nashenski-commerce' )  => self::check_steps(),
+			__( 'Impossible VAT prices', 'nashenski-commerce' ) => array_merge(
+				array(
+					esc_html__( 'Open Products > Prices that VAT cannot split and press "Start the scan". It lists the prices that cannot be split into a price without VAT and the VAT without rounding.', 'nashenski-commerce' ),
+					esc_html__( 'Press "Fix every price" to correct them. The check matters most when your prices are entered including tax.', 'nashenski-commerce' ),
+				),
+				\Nashenski\Store\Shops::has_fluent() ? array( esc_html__( 'On FluentCart, open FluentCart > Prices that VAT cannot split. It checks the price of every product and variation, and the compare price of a sale. Staff need FluentCart\'s right to see products, and to edit products for a change.', 'nashenski-commerce' ) ) : array()
 			),
 			__( 'Moving from another plugin', 'nashenski-commerce' ) => array(
 				esc_html__( 'Nashenski Commerce imports from Bulgarisation for WooCommerce, BulCommerce, the mreja.net plugins (Econt Express, BOX NOW Delivery, Speedy shipping method, Pigeon Express shipping, Ordinance N-18), Drusoft Shipping for Econt and for Speedy, Econt Delivery and Speedy Shipping.', 'nashenski-commerce' ),
@@ -319,7 +410,7 @@ class Help_Page {
 				esc_html__( 'wp nashenski courier reload and check do the "Reload offices and cities" button and the login check of a courier.', 'nashenski-commerce' ),
 				esc_html__( 'wp nashenski upgrade status, run, verify, rollback and cleanup show and run the data update. On a multisite network, run them for each site with --url.', 'nashenski-commerce' ),
 			),
-			__( 'Updates', 'nashenski-commerce' )         => array(
+			__( 'Updates', 'nashenski-commerce' )          => array(
 				esc_html__( 'New versions show up in Dashboard > Updates and on the Plugins screen, like any other plugin update. Automatic updates can be turned on there too.', 'nashenski-commerce' ),
 				esc_html__( 'Back up the database before you update. When a new version renames the stored data, the plugin copies it in the background, in batches. A notice shows the progress. Document numbers and exports wait until the copy is checked.', 'nashenski-commerce' ),
 				esc_html__( 'If the check fails, document numbers and exports wait, and the plugin tries again up to three times, an hour apart. The reason is in WooCommerce > Status > Logs (nashenski-upgrade).', 'nashenski-commerce' ),

@@ -7,7 +7,7 @@
 }
 
 /* WooCommerce gives every nav in the settings form side margins and the section list a float; here they are tabs. */
-body.woocommerce_page_wc-settings #mainform .nashenski-tabs {
+:is(body.woocommerce_page_wc-settings, body.nashenski-settings-page) #mainform .nashenski-tabs {
 	margin: 0 0 var(--nk-gap);
 	padding: 0 8px;
 	border: 1px solid var(--nk-border);
@@ -16,7 +16,7 @@ body.woocommerce_page_wc-settings #mainform .nashenski-tabs {
 	background: var(--nk-surface);
 }
 
-body.woocommerce_page_wc-settings #mainform .nashenski-tabs .nashenski-tabs__list {
+:is(body.woocommerce_page_wc-settings, body.nashenski-settings-page) #mainform .nashenski-tabs .nashenski-tabs__list {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 2px;
@@ -25,14 +25,14 @@ body.woocommerce_page_wc-settings #mainform .nashenski-tabs .nashenski-tabs__lis
 	padding: 0;
 }
 
-body.woocommerce_page_wc-settings #mainform .nashenski-tabs .nashenski-tabs__list li {
+:is(body.woocommerce_page_wc-settings, body.nashenski-settings-page) #mainform .nashenski-tabs .nashenski-tabs__list li {
 	display: flex;
 	margin: 0;
 	padding: 0;
 	color: inherit;
 }
 
-body.woocommerce_page_wc-settings #mainform .nashenski-tabs .nashenski-tabs__list .nashenski-tabs__link {
+:is(body.woocommerce_page_wc-settings, body.nashenski-settings-page) #mainform .nashenski-tabs .nashenski-tabs__list .nashenski-tabs__link {
 	display: inline-flex;
 	align-items: center;
 	margin: 0;
@@ -44,12 +44,12 @@ body.woocommerce_page_wc-settings #mainform .nashenski-tabs .nashenski-tabs__lis
 	text-decoration: none;
 }
 
-body.woocommerce_page_wc-settings #mainform .nashenski-tabs .nashenski-tabs__list .nashenski-tabs__link:hover,
-body.woocommerce_page_wc-settings #mainform .nashenski-tabs .nashenski-tabs__list .nashenski-tabs__link:focus {
+:is(body.woocommerce_page_wc-settings, body.nashenski-settings-page) #mainform .nashenski-tabs .nashenski-tabs__list .nashenski-tabs__link:hover,
+:is(body.woocommerce_page_wc-settings, body.nashenski-settings-page) #mainform .nashenski-tabs .nashenski-tabs__list .nashenski-tabs__link:focus {
 	color: var(--nk-action);
 }
 
-body.woocommerce_page_wc-settings #mainform .nashenski-tabs .nashenski-tabs__list .nashenski-tabs__link[aria-current="page"] {
+:is(body.woocommerce_page_wc-settings, body.nashenski-settings-page) #mainform .nashenski-tabs .nashenski-tabs__list .nashenski-tabs__link[aria-current="page"] {
 	border-bottom-color: var(--nk-action);
 	color: var(--nk-text);
 	font-weight: 600;
@@ -161,12 +161,12 @@ body.woocommerce_page_wc-settings #mainform .nashenski-tabs .nashenski-tabs__lis
 }
 
 /* Menu of the card titles: from 1280px, under the section tabs, kept at the top while scrolling. */
-body.woocommerce_page_wc-settings #mainform .nashenski-jump {
+:is(body.woocommerce_page_wc-settings, body.nashenski-settings-page) #mainform .nashenski-jump {
 	display: none;
 }
 
 @media (min-width: 1280px) {
-	body.woocommerce_page_wc-settings #mainform .nashenski-jump {
+	:is(body.woocommerce_page_wc-settings, body.nashenski-settings-page) #mainform .nashenski-jump {
 		display: block;
 		position: sticky;
 		top: var(--wp-admin--admin-bar--height, 32px);
@@ -213,7 +213,7 @@ body.woocommerce_page_wc-settings #mainform .nashenski-jump {
 }
 
 /* Save bar: WooCommerce's Save button held at the bottom of the screen; marked after a change. */
-body.woocommerce_page_wc-settings #mainform .nashenski-savebar {
+:is(body.woocommerce_page_wc-settings, body.nashenski-settings-page) #mainform .nashenski-savebar {
 	position: sticky;
 	bottom: 0;
 	z-index: 10;
@@ -228,7 +228,7 @@ body.woocommerce_page_wc-settings #mainform .nashenski-savebar {
 	background: var(--nk-surface);
 }
 
-body.woocommerce_page_wc-settings #mainform .nashenski-savebar.is-dirty {
+:is(body.woocommerce_page_wc-settings, body.nashenski-settings-page) #mainform .nashenski-savebar.is-dirty {
 	border-color: var(--nk-action);
 	box-shadow: inset 4px 0 0 var(--nk-action);
 }
@@ -273,7 +273,7 @@ body.woocommerce_page_wc-settings #mainform .nashenski-savebar.is-dirty {
 	padding: 8px 10px;
 }
 
-.woocommerce :is(.nashenski-card, .nashenski-box) .forminp > :is(input[type="text"], input[type="email"], input[type="password"], input[type="url"], select, textarea, .select2-container) {
+:is(.woocommerce, .nashenski-settings-page) :is(.nashenski-card, .nashenski-box) .forminp > :is(input[type="text"], input[type="email"], input[type="password"], input[type="url"], select, textarea, .select2-container) {
 	width: 100%;
 	max-width: 25em;
 }
@@ -288,7 +288,7 @@ body.woocommerce_page_wc-settings #mainform .nashenski-savebar.is-dirty {
 }
 
 /* Colour fields: room for a colour code. */
-.woocommerce .nashenski-card .forminp.forminp-color > input.colorpick {
+:is(.woocommerce, .nashenski-settings-page) .nashenski-card .forminp.forminp-color > input.colorpick {
 	width: 7em;
 }
 
@@ -533,7 +533,7 @@ body.woocommerce_page_wc-settings #mainform .nashenski-savebar.is-dirty {
 
 /* Couriers section: one segmented bar, a segment per courier with a dot for its login. */
 /* WooCommerce gives every nav in the settings form a negative margin; this keeps the bar in the content column. */
-body.woocommerce_page_wc-settings #mainform .nashenski-courier-nav {
+:is(body.woocommerce_page_wc-settings, body.nashenski-settings-page) #mainform .nashenski-courier-nav {
 	display: inline-flex;
 	flex-wrap: wrap;
 	max-width: 100%;

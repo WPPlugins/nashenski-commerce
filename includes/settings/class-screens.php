@@ -39,18 +39,12 @@ class Screens {
 
 	/**
 	 * On wp_loaded (the name is older than the hook): the AJAX handlers, and the Connectix and
-	 * NepoStop uploads when they are turned on.
+	 * NepoStop uploads when they are turned on (Courier\Waybill_Sharing::start(), which a shop
+	 * without WooCommerce starts itself).
 	 */
 	public static function on_theme_ready() {
 		new Admin_Requests();
-
-		if ( 'yes' === \Nashenski\Core\Settings::get( 'checks', 'connectix_share_waybills' ) ) {
-			new \Nashenski\Checks\Connectix_Sharing();
-		}
-
-		if ( 'yes' === \Nashenski\Core\Settings::get( 'checks', 'nepostop_share_waybills' ) ) {
-			new \Nashenski\Checks\Nepostop_Sharing();
-		}
+		\Nashenski\Courier\Waybill_Sharing::start();
 	}
 
 	/**
@@ -111,6 +105,7 @@ class Screens {
 			\Nashenski\Settings\Schema\Checks_Nekorekten_Schema::class => 'yes' === \Nashenski\Core\Settings::get( 'checks', 'nekorekten' ),
 			\Nashenski\Settings\Schema\Quick_Order_Schema::class => 'yes' === \Nashenski\Core\Settings::get( 'modules', 'quick_order' ),
 			\Nashenski\Settings\Schema\Carts_Schema::class => 'yes' === \Nashenski\Core\Settings::get( 'modules', 'carts' ),
+			\Nashenski\Settings\Schema\Coupons_Schema::class => 'yes' === \Nashenski\Core\Settings::get( 'modules', 'coupons' ),
 		);
 	}
 

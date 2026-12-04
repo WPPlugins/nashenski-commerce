@@ -10,6 +10,8 @@ namespace Nashenski\Accounting\Nra;
 use Nashenski\Documents\Storage;
 use Nashenski\Accounting\Month;
 use Nashenski\Documents\Mode;
+use Nashenski\Accounting\Fluent_Month;
+use Nashenski\Store\Orders;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -31,6 +33,13 @@ class Audit_File {
 	 * @var array|null
 	 */
 	public $not_included_orders = null;
+
+	/**
+	 * Numbers of the orders and refunds left out for being in a currency with no rate, or null.
+	 *
+	 * @var array|null
+	 */
+	public $other_currency_orders = null;
 
 	/**
 	 * Ids of the month's paid orders, oldest first.
@@ -100,11 +109,12 @@ class Audit_File {
 	public function write_xml() {
 		if ( ! \Nashenski\Upgrade\Upgrade::ready() ) {
 			return array(
-				'file'                => '',
-				'attachment_id'       => 0,
-				'not_included_orders' => null,
-				'totals'              => '',
-				'errors'              => array( \Nashenski\Upgrade\Upgrade::blocked_notice() ),
+				'file'                  => '',
+				'attachment_id'         => 0,
+				'not_included_orders'   => null,
+				'other_currency_orders' => null,
+				'totals'                => '',
+				'errors'                => array( \Nashenski\Upgrade\Upgrade::blocked_notice() ),
 			);
 		}
 
@@ -113,7 +123,7 @@ class Audit_File {
 		}
 
 		$data = array(
-			'tax_rounding_mode' => wc_get_tax_rounding_mode(),
+			'tax_rounding_mode' => function_exists( 'wc_get_tax_rounding_mode' ) ? wc_get_tax_rounding_mode() : PHP_ROUND_HALF_UP,
 			'shop'              => array(
 				'eik'        => (string) \Nashenski\Core\Settings::get( 'store', 'company_id' ),
 				'nap_number' => (string) \Nashenski\Core\Settings::get( 'store', 'nra_shop_number' ),
@@ -125,6 +135,24 @@ class Audit_File {
 			'refunded_orders'   => $this->refunds_data(),
 		);
 
+		// The NRA schema needs at least one sale: a month without one gets no file the NRA would refuse.
+		if ( ! $data['orders'] ) {
+			$errors = array( __( 'No file was made: the NRA file needs at least one sale, and this month has none to report.', 'nashenski-commerce' ) );
+
+			if ( $data['refunded_orders'] ) {
+				$errors[] = __( 'This month has refunds. Ask your accountant how to report them.', 'nashenski-commerce' );
+			}
+
+			return array(
+				'file'                  => '',
+				'attachment_id'         => 0,
+				'not_included_orders'   => $this->not_included_orders,
+				'other_currency_orders' => $this->other_currency_orders,
+				'totals'                => '',
+				'errors'                => $errors,
+			);
+		}
+
 		$built = class_exists( 'XMLWriter' ) ? Xml_Writer::build( $data ) : array(
 			'content' => '',
 			'error'   => __( 'The PHP XMLWriter extension is required to create the NRA XML file.', 'nashenski-commerce' ),
@@ -132,11 +160,12 @@ class Audit_File {
 
 		if ( empty( $built['content'] ) ) {
 			return array(
-				'file'                => '',
-				'attachment_id'       => 0,
-				'not_included_orders' => $this->not_included_orders,
-				'totals'              => '',
-				'errors'              => $built['error'] ?? __( 'Building the NRA file failed.', 'nashenski-commerce' ),
+				'file'                  => '',
+				'attachment_id'         => 0,
+				'not_included_orders'   => $this->not_included_orders,
+				'other_currency_orders' => $this->other_currency_orders,
+				'totals'                => '',
+				'errors'                => $built['error'] ?? __( 'Building the NRA file failed.', 'nashenski-commerce' ),
 			);
 		}
 
@@ -150,22 +179,79 @@ class Audit_File {
 			);
 		}
 
-		$sums = $built['totals'];
+		// The totals are in the file's currency (Shop::price_html() uses wc_price() when WooCommerce is there).
+		$sums  = $built['totals'];
+		$price = function ( $amount ) {
+			return \Nashenski\Store\Shop::price_html( $amount, Month::currency( $this->date ) );
+		};
 
 		return array(
-			'file'                => Storage::export_url( $id ),
-			'attachment_id'       => $id,
-			'not_included_orders' => $this->not_included_orders,
+			'file'                  => Storage::export_url( $id ),
+			'attachment_id'         => $id,
+			'not_included_orders'   => $this->not_included_orders,
+			'other_currency_orders' => $this->other_currency_orders,
 			/* translators: 1: sales total, 2: their VAT, 3: refunded total (prices with currency) */
-			'totals'              => sprintf( __( 'Sales %1$s, VAT %2$s, refunds %3$s', 'nashenski-commerce' ), wc_price( $sums['orders_total'] ), wc_price( $sums['orders_total_vat'] ), wc_price( $sums['returned_orders_total'] ) ),
-			'errors'              => self::schema_errors( get_attached_file( $id ) ),
+			'totals'                => sprintf( __( 'Sales %1$s, VAT %2$s, refunds %3$s', 'nashenski-commerce' ), $price( $sums['orders_total'] ), $price( $sums['orders_total_vat'] ), $price( $sums['returned_orders_total'] ) ),
+			'errors'                => self::schema_errors( get_attached_file( $id ) ),
 		);
 	}
 
 	/**
-	 * Fills the two id lists. A refund also brings in its order when that order was paid this month.
+	 * How to turn the order's amounts into the file's currency (Month::rate()), or null when it has no rate.
+	 *
+	 * @param object $order Order or FluentCart order view.
+	 * @return float[]|null
+	 */
+	private function rate( $order ) {
+		return Month::rate( $order->get_currency(), Month::currency( $this->date ), $order );
+	}
+
+	/**
+	 * Lists an order as left out for its currency (once, whatever rows it had).
+	 *
+	 * @param string $number Order number as the file prints it.
+	 */
+	private function leave_out_for_currency( $number ) {
+		if ( ! in_array( $number, (array) $this->other_currency_orders, true ) ) {
+			$this->other_currency_orders[] = $number;
+		}
+	}
+
+	/**
+	 * Fills the two id lists: WooCommerce's orders, then FluentCart's.
 	 */
 	private function pick_orders() {
+		list( $paid, $back ) = function_exists( 'wc_get_orders' ) ? $this->pick_woo() : array( array(), array() );
+		list( $from, $to )   = array_map( 'intval', explode( '...', Month::range( $this->date ) ) );
+
+		foreach ( Fluent_Month::paid_ids( $from, $to ) as $id ) {
+			$order = Orders::get( $id );
+
+			// As on WooCommerce, a cancelled order is a sale only when a refund shows money came in.
+			if ( $order && ! Mode::out_of_nra( $order ) && ( 'canceled' !== $order->get_status() || $order->get_refunds() ) ) {
+				$paid[] = $id;
+			}
+		}
+
+		foreach ( Fluent_Month::refunds( $from, $to ) as $row ) {
+			$order = Orders::get( Orders::PREFIX . $row->order_id );
+
+			if ( $order && ! Mode::out_of_nra( $order ) ) {
+				$back[] = $order->get_id();
+			}
+		}
+
+		$this->completed_orders_ids = array_values( array_unique( $paid ) );
+		$this->refunded_orders_ids  = array_values( array_unique( $back ) );
+	}
+
+	/**
+	 * WooCommerce's paid and refunded orders of the month, oldest first. A refund also brings in its
+	 * order when that order was paid this month.
+	 *
+	 * @return array[] Paid ids, refunded ids.
+	 */
+	private function pick_woo() {
 		$range = Month::range( $this->date );
 		$paid  = array();
 		$back  = array();
@@ -219,8 +305,7 @@ class Audit_File {
 		);
 
 		// Queries list newest first; the file lists oldest first.
-		$this->completed_orders_ids = array_reverse( array_values( array_unique( $paid ) ) );
-		$this->refunded_orders_ids  = array_reverse( array_values( array_unique( $back ) ) );
+		return array( array_reverse( array_values( array_unique( $paid ) ) ), array_reverse( array_values( array_unique( $back ) ) ) );
 	}
 
 	/**
@@ -276,7 +361,7 @@ class Audit_File {
 	}
 
 	/**
-	 * Data of the paid orders that go in the file.
+	 * Data of the paid orders that go in the file, in the file's currency.
 	 *
 	 * @return array[]
 	 */
@@ -300,9 +385,28 @@ class Audit_File {
 
 				$data = $order->to_row();
 
-				if ( $data['items'] ) {
-					$rows[] = $data;
+				if ( ! $data['items'] ) {
+					return;
 				}
+
+				$rate = $this->rate( $order->wc_order );
+
+				if ( null === $rate ) {
+					$this->leave_out_for_currency( $order->order_id_to_show );
+					return;
+				}
+
+				$data['total_discount'] = Month::convert( $data['total_discount'], $rate );
+
+				foreach ( $data['items'] as $key => $line ) {
+					$data['items'][ $key ]['total'] = Month::convert( $line['total'], $rate );
+
+					if ( isset( $line['line_tax'] ) && '' !== $line['line_tax'] ) {
+						$data['items'][ $key ]['line_tax'] = Month::convert( $line['line_tax'], $rate );
+					}
+				}
+
+				$rows[] = $data;
 			}
 		);
 
@@ -310,7 +414,8 @@ class Audit_File {
 	}
 
 	/**
-	 * Data of the refunded orders (a refund loaded on its own has no refunds and is passed over).
+	 * Data of the refunded orders, in the file's currency (a refund loaded on its own has no refunds and is
+	 * passed over). A refund and its order share one currency, so the order's is read.
 	 *
 	 * @return array[]
 	 */
@@ -320,9 +425,20 @@ class Audit_File {
 		Month::load_each(
 			$this->refunded_orders_ids,
 			function ( $woo ) use ( &$rows ) {
-				if ( method_exists( $woo, 'get_refunds' ) ) {
-					$rows[] = ( new Refund( $woo, $this->date ) )->to_row();
+				if ( ! method_exists( $woo, 'get_refunds' ) ) {
+					return;
 				}
+
+				$row  = ( new Refund( $woo, $this->date ) )->to_row();
+				$rate = $this->rate( $woo );
+
+				if ( null === $rate ) {
+					$this->leave_out_for_currency( $row['order_id'] );
+					return;
+				}
+
+				$row['total'] = Month::convert( $row['total'], $rate );
+				$rows[]       = $row;
 			}
 		);
 

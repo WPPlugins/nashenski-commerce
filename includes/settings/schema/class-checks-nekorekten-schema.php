@@ -51,6 +51,7 @@ class Checks_Nekorekten_Schema extends Area_Schema {
 				'title'   => __( 'Hide these payment methods', 'nashenski-commerce' ),
 				'help'    => __( 'The checked payment methods are not offered to a customer that this service flags at the level of warning above.', 'nashenski-commerce' ),
 				'choices' => Phone_Checks::payment_method_choices(),
+				'wc'      => Phone_Checks::methods_row_extras(),
 			),
 		);
 

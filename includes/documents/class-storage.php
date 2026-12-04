@@ -491,7 +491,7 @@ class Storage {
 			wp_die( esc_html__( 'The document was not found or you do not have access to it.', 'nashenski-commerce' ), '', array( 'response' => 403 ) );
 		}
 
-		$order_id = isset( $_GET['order'] ) ? absint( wp_unslash( $_GET['order'] ) ) : 0;
+		$order_id = isset( $_GET['order'] ) ? \Nashenski\Store\Orders::from_request( sanitize_key( wp_unslash( $_GET['order'] ) ), true ) : 0;
 		$meta     = isset( $_GET['doc'] ) ? sanitize_key( wp_unslash( $_GET['doc'] ) ) : '';
 		$expires  = isset( $_GET['expires'] ) ? absint( wp_unslash( $_GET['expires'] ) ) : 0;
 		$token    = isset( $_GET['token'] ) ? sanitize_text_field( wp_unslash( $_GET['token'] ) ) : '';
@@ -501,15 +501,15 @@ class Storage {
 		$name      = '';
 
 		if ( $order_id ) {
-			$order      = wc_get_order( $order_id );
-			$main_order = $order instanceof \WC_Order_Refund ? wc_get_order( $order->get_parent_id() ) : $order;
+			$order      = \Nashenski\Store\Orders::get( $order_id );
+			$main_order = \Nashenski\Store\Orders::is_refund( $order ) ? \Nashenski\Store\Orders::get( $order->get_parent_id() ) : $order;
 			$signed     = $expires >= time() && hash_equals( self::sign( $order_id, $meta, $expires ), $token );
 
 			if ( $main_order && self::is_document_meta( $meta ) && self::can_download( $main_order, $signed ) ) {
 				$attach_id = absint( $order->get_meta( $meta ) );
 				$name      = File_Name::for_record( $order, $meta );
 			}
-		} elseif ( $file_id && current_user_can( 'manage_woocommerce' ) ) {
+		} elseif ( $file_id && current_user_can( \Nashenski\Store\Shops::capability() ) ) {
 			$attach_id = $file_id;
 		}
 
@@ -535,7 +535,16 @@ class Storage {
 	 * @param bool      $signed The link's signature is valid and not expired.
 	 */
 	private static function can_download( $order, $signed ) {
-		if ( current_user_can( 'manage_woocommerce' ) || current_user_can( 'edit_shop_orders' ) ) {
+		if ( \Nashenski\Store\Orders::is_fluent( $order ) ) {
+			// FluentCart: its own right to see orders for staff, the order's customer logged in, a guest by the link.
+			if ( \Nashenski\Store\Orders::may_view_fluent() ) {
+				$allowed = true;
+			} elseif ( $order->get_customer_id() ) {
+				$allowed = get_current_user_id() === $order->get_customer_id();
+			} else {
+				$allowed = $signed;
+			}
+		} elseif ( current_user_can( 'manage_woocommerce' ) || current_user_can( 'edit_shop_orders' ) ) {
 			$allowed = true;
 		} elseif ( $order->get_customer_id() ) {
 			$allowed = current_user_can( 'view_order', $order->get_id() );
@@ -560,6 +569,7 @@ class Storage {
 			'_nashenski_credit_note_file',
 			'_nashenski_credit_note_copy_file',
 			'_nashenski_proforma_file',
+			'_nashenski_voucher_file',
 		);
 
 		return in_array( preg_replace( '/_en$/', '', $meta ), $documents, true );

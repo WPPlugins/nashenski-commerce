@@ -110,7 +110,7 @@ class Service_Policy {
 		$offices = Places::of( 'offices', $container )->offices( $cities['cities'][ $key ]['id'], $country );
 		foreach ( $offices['offices'] ?? array() as $record ) {
 			if ( isset( $record['code'] ) && ( is_string( $record['code'] ) || is_int( $record['code'] ) ) && (string) $record['code'] === $code ) {
-				return is_scalar( $record['isAPS'] ?? false ) && wc_string_to_bool( $record['isAPS'] ?? false );
+				return is_scalar( $record['isAPS'] ?? false ) && \Nashenski\Store\Shop::yes( $record['isAPS'] ?? false );
 			}
 		}
 		// A readable catalogue without this office never authorizes an exemption.
@@ -157,7 +157,8 @@ class Service_Policy {
 		);
 		if ( null === $shipping ) {
 			foreach ( $order->get_items( 'shipping' ) as $item ) {
-				if ( $item->get_method_id() === Rates::ID ) {
+				// The method id, not Rates::ID: Rates is a WooCommerce shipping method, absent on FluentCart-only shops.
+				if ( $item->get_method_id() === 'nashenski_econt' ) {
 					$shipping = $item;
 					break; }
 			}
@@ -165,14 +166,14 @@ class Service_Policy {
 		$is_aps = self::recipient_is_aps( $container, $label['receiverOfficeCode'] ?? '', $destination );
 		if ( $is_aps || self::sender_is_aps( $container, $label ) ) {
 			unset( $label['services']['declaredValueAmount'], $label['services']['declaredValueCurrency'] );
-		} elseif ( 'cod' === $order->get_payment_method() && wc_string_to_bool( \Nashenski\Core\Settings::get( 'courier_econt', 'insure' ) ) ) {
+		} elseif ( 'cod' === $order->get_payment_method() && \Nashenski\Store\Shop::yes( \Nashenski\Core\Settings::get( 'courier_econt', 'insure' ) ) ) {
 			if ( ! isset( $label['services']['declaredValueAmount'] ) ) {
 				$amount = 0;
 				$types  = apply_filters( 'nashenski_rate_basket_with_fees', true ) ? array( 'line_item', 'fee' ) : array( 'line_item' );
 				foreach ( $order->get_items( $types ) as $item ) {
 					$amount += (float) $item->get_total() + (float) $item->get_total_tax();
 				}
-				$label['services']['declaredValueAmount'] = wc_format_decimal( $amount, wc_get_price_decimals() );
+				$label['services']['declaredValueAmount'] = \Nashenski\Store\Shop::decimal( $amount );
 			}
 			if ( ! isset( $label['services']['declaredValueCurrency'] ) ) {
 				$label['services']['declaredValueCurrency'] = $order->get_currency();

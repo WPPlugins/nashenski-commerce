@@ -19,9 +19,7 @@ class Admin_Requests {
 	 * Hooks the handlers.
 	 */
 	public function __construct() {
-		add_action( 'wp_ajax_nashenski_export_run_nra', array( \Nashenski\Accounting\Export_Screen::class, 'handle_nra_export' ) );
-		add_action( 'wp_ajax_nashenski_export_run_microinvest', array( \Nashenski\Accounting\Export_Screen::class, 'handle_microinvest_export' ) );
-		add_action( 'wp_ajax_nashenski_export_run_archive', array( \Nashenski\Accounting\Export_Screen::class, 'handle_archive_export' ) );
+		\Nashenski\Accounting\Export_Screen::hook_requests();
 		add_action( 'wp_ajax_nashenski_orders_create_waybill', array( \Nashenski\Orders\List_Waybills::class, 'handle_list_create' ) );
 		add_action( 'wp_ajax_nashenski_pricefix_scan', array( \Nashenski\Pricing\Price_Fix::class, 'handle_scan' ) );
 		add_action( 'wp_ajax_nashenski_pricefix_apply', array( \Nashenski\Pricing\Price_Fix::class, 'handle_fix' ) );

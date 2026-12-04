@@ -1,5 +1,6 @@
 /**
- * Nashenski Commerce: the layout of WooCommerce > Settings > Nashenski. Cards in two balanced
+ * Nashenski Commerce: the layout of WooCommerce > Settings > Nashenski (and of the same screen under
+ * FluentCart on shops without WooCommerce). Cards in two balanced
  * columns, a menu of the card titles and the save bar at the bottom of the screen. No build step.
  * Without this script the screen is as before: cards in paired rows, the save button at the end.
  */
@@ -297,6 +298,32 @@
 		state.setAttribute( 'role', 'status' );
 		bar.appendChild( state );
 		bar.classList.add( 'nashenski-savebar' );
+
+		// The FluentCart page has no WooCommerce script: here the button is off until the first change,
+		// as WooCommerce does it (a typed value, or a table row added or removed).
+		if ( form.hasAttribute( 'data-nashenski-own-save' ) ) {
+			var enable = function () {
+				button.disabled = false;
+			};
+			var hasField = function ( node ) {
+				// The colour picker builds its own buttons around a field when it starts: no change.
+				if ( ! node.querySelector || node.closest( '.wp-picker-container' ) ) {
+					return false;
+				}
+				return node.matches( 'input, select, textarea' ) || !! node.querySelector( 'input, select, textarea' );
+			};
+
+			button.disabled = true;
+			form.addEventListener( 'input', enable );
+			form.addEventListener( 'change', enable );
+			new window.MutationObserver( function ( records ) {
+				records.forEach( function ( record ) {
+					if ( Array.prototype.some.call( record.addedNodes, hasField ) || Array.prototype.some.call( record.removedNodes, hasField ) ) {
+						enable();
+					}
+				} );
+			} ).observe( form, { childList: true, subtree: true } );
+		}
 
 		if ( button.disabled ) {
 			new window.MutationObserver( function () {

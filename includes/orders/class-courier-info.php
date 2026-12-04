@@ -8,6 +8,8 @@
 namespace Nashenski\Orders;
 
 use Nashenski\Checkout\Pickers;
+use Nashenski\Store\Fluent_Order;
+use Nashenski\Store\Orders;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -67,7 +69,7 @@ class Courier_Info {
 	/**
 	 * Courier slug and name, delivery type and place of an order, or an empty array when no shipping line is a courier.
 	 *
-	 * @param mixed $order Order.
+	 * @param \WC_Order|Fluent_Order $order Order of either shop.
 	 */
 	public static function summary( $order ) {
 		foreach ( $order->get_items( 'shipping' ) as $item ) {
@@ -100,15 +102,16 @@ class Courier_Info {
 	}
 
 	/**
-	 * The line: the courier's logo (its name without one), then the delivery type and the place.
+	 * The line's HTML: the courier's logo (its name without one), then the delivery type and the place.
 	 *
-	 * @param \WC_Order $order Order.
+	 * @param \WC_Order|Fluent_Order $order Order of either shop.
+	 * @return string Empty when the order has no courier.
 	 */
-	public static function render( $order ) {
-		$info = $order instanceof \WC_Order ? self::summary( $order ) : array();
+	public static function line( $order ) {
+		$info = self::summary( $order );
 
 		if ( ! $info ) {
-			return;
+			return '';
 		}
 
 		$logos = \Nashenski\Checkout\Courier_Logos::get_logos();
@@ -116,6 +119,57 @@ class Courier_Info {
 			? sprintf( '<img src="%1$s" alt="%2$s">', esc_url( $logos[ $info['slug'] ] ), esc_attr( $info['courier'] ) )
 			: '<strong>' . esc_html( $info['courier'] ) . '</strong>';
 
-		echo '<p class="nashenski-courier-line">' . wp_kses_post( $mark ) . ' ' . esc_html( implode( ': ', array_filter( array( $info['type'], $info['place'] ) ) ) ) . '</p>';
+		return '<p class="nashenski-courier-line">' . wp_kses_post( $mark ) . ' ' . esc_html( implode( ': ', array_filter( array( $info['type'], $info['place'] ) ) ) ) . '</p>';
+	}
+
+	/**
+	 * Prints the line under the shipping address of WooCommerce's order screen.
+	 *
+	 * @param \WC_Order $order Order.
+	 */
+	public static function render( $order ) {
+		if ( $order instanceof \WC_Order ) {
+			echo wp_kses_post( self::line( $order ) );
+		}
+	}
+
+	/**
+	 * Hooks FluentCart's order page (FluentCart active: with or without WooCommerce). Its widgets come through
+	 * FluentCart's REST API, so there is no is_admin() test here; widget() asks for the right to see orders.
+	 */
+	public static function start_fluent() {
+		add_filter( 'fluent_cart/widgets/single_order_page', array( __CLASS__, 'widget' ), 10, 2 );
+		add_action( 'fluent_cart/loading_app', array( __CLASS__, 'assets' ) );
+	}
+
+	/**
+	 * Action fluent_cart/loading_app: the order styles that size the courier's logo, the file the WooCommerce
+	 * order screen loads.
+	 */
+	public static function assets() {
+		wp_enqueue_style( 'nashenski-orders', nashenski()->base_url() . 'assets/css/orders.css', array( 'nashenski-admin-base' ), \Nashenski\Core\Commerce::RELEASE );
+	}
+
+	/**
+	 * Filter fluent_cart/widgets/single_order_page: the line in a "Delivery" box of the side column.
+	 *
+	 * @param mixed $widgets Widgets.
+	 * @param mixed $data    Page data, FluentCart's order under "order".
+	 * @return array
+	 */
+	public static function widget( $widgets, $data ) {
+		$widgets = is_array( $widgets ) ? $widgets : array();
+		$model   = is_array( $data ) ? ( $data['order'] ?? null ) : null;
+		$line    = Orders::may_view_fluent() && is_object( $model ) && (int) $model->id ? self::line( new Fluent_Order( $model ) ) : '';
+
+		if ( '' !== $line ) {
+			$widgets[] = array(
+				'type'    => 'html',
+				'title'   => __( 'Delivery', 'nashenski-commerce' ),
+				'content' => $line,
+			);
+		}
+
+		return $widgets;
 	}
 }

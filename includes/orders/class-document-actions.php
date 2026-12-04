@@ -130,30 +130,7 @@ class Document_Actions {
 	 * @param \WC_Order $order Order.
 	 */
 	public static function list_invoice_download( $order ) {
-		$labels = array(
-			'_nashenski_invoice_file'          => __( 'Download the invoice', 'nashenski-commerce' ),
-			'_nashenski_invoice_copy_file'     => __( 'Download the invoice copy', 'nashenski-commerce' ),
-			'_nashenski_credit_note_file'      => __( 'Download the credit note', 'nashenski-commerce' ),
-			'_nashenski_credit_note_copy_file' => __( 'Download the credit note copy', 'nashenski-commerce' ),
-		);
-
-		echo '<div class="nashenski-docs__files">';
-
-		foreach ( \Nashenski\Documents\Order_Files::order_files( $order ) as $file ) {
-			if ( ! isset( $labels[ $file['meta'] ] ) ) {
-				continue;
-			}
-
-			echo '<p><a target="_blank" href="' . esc_url( $file['file_url'] ) . '" class="nashenski-ui button nashenski-docs__button">' . esc_html( $labels[ $file['meta'] ] ) . '</a>';
-
-			if ( $file['file_url_en'] ) {
-				echo ' <a target="_blank" href="' . esc_url( $file['file_url_en'] ) . '" class="nashenski-ui button nashenski-docs__button" lang="en">' . esc_html__( 'English', 'nashenski-commerce' ) . '</a>';
-			}
-
-			echo '</p>';
-		}
-
-		echo '</div>';
+		echo '<div class="nashenski-docs__files">' . wp_kses_post( \Nashenski\Documents\Order_Files::customer_links( $order ) ) . '</div>';
 	}
 
 	/**
@@ -191,30 +168,55 @@ class Document_Actions {
 	}
 
 	/**
-	 * "Issue the invoice" on the order screen, with the number typed in the Documents box when it
-	 * shows one. A failure (numbering) shows on the screen and in the log.
+	 * "Issue the invoice" on the order screen; what issue_invoice() refuses or fails with shows above the order.
 	 *
 	 * @param \WC_Order $order Order.
 	 */
 	public static function on_invoice_action( $order ) {
-		if ( ! current_user_can( 'edit_shop_orders' ) || self::refused_while_paused() ) {
+		if ( ! current_user_can( 'edit_shop_orders' ) ) {
 			return;
+		}
+
+		$error = self::issue_invoice( $order );
+
+		if ( '' !== $error ) {
+			\WC_Admin_Meta_Boxes::add_error( $error );
+		}
+	}
+
+	/**
+	 * "Issue the invoice" of a WooCommerce or FluentCart order, with the number typed in the Documents box
+	 * when it shows one. Refused while documents are paused or the data update runs; a failure (numbering)
+	 * is logged.
+	 *
+	 * @param \WC_Order|\Nashenski\Store\Fluent_Order $order Order.
+	 * @return string '' when the invoice was made, else what to show.
+	 */
+	public static function issue_invoice( $order ) {
+		$reason = self::refusal();
+
+		if ( '' !== $reason ) {
+			return $reason;
 		}
 
 		try {
 			// No field or an empty one: the numbering picks the number, so a shared counter gives one number per order.
-			$number = \Nashenski\Core\Request::checked( 'nashenski_invoice_number', '', 'nashenski_make_invoice_nonce', 'nashenski_make_invoice' );
+			// An invoice made since the page was opened keeps its number: the field is only for an order without one.
+			$number = $order->get_meta( '_nashenski_invoice_file' ) ? '' : \Nashenski\Core\Request::checked( 'nashenski_invoice_number', '', 'nashenski_make_invoice_nonce', 'nashenski_make_invoice' );
 			$error  = '' === $number ? '' : self::invoice_as_reference( $order, is_string( $number ) ? $number : '' );
 
 			if ( '' !== $error ) {
-				\WC_Admin_Meta_Boxes::add_error( $error );
-				return;
+				return $error;
 			}
 
 			( new Tax_Invoice( $order ) )->write_pdf();
 		} catch ( \Throwable $e ) {
-			self::screen_failure( $order->get_id(), $e );
+			\Nashenski\Store\Shop::log( sprintf( 'Invoice for order #%s was not generated: %s', $order->get_id(), $e->getMessage() ) );
+			/* translators: %s: the error */
+			return sprintf( __( 'Some documents were not generated: %s', 'nashenski-commerce' ), $e->getMessage() );
 		}
+
+		return '';
 	}
 
 	/**
@@ -238,7 +240,7 @@ class Document_Actions {
 	 *
 	 * @return string The reason, '' when they can.
 	 */
-	private static function refusal() {
+	public static function refusal() {
 		if ( Import_Sources::n18_paused() ) {
 			return Import_Sources::paused_reason();
 		}
@@ -274,17 +276,5 @@ class Document_Actions {
 		} catch ( \Throwable $e ) {
 			\Nashenski\Documents\Order_Files::log_failure( $order_id, wc_get_order( $order_id ), sprintf( 'Refund documents for order #%s were not generated: %s', $order_id, $e->getMessage() ), $e->getMessage() );
 		}
-	}
-
-	/**
-	 * A failure on the order screen: logged and shown above the order.
-	 *
-	 * @param int        $order_id Order id.
-	 * @param \Throwable $error    The error.
-	 */
-	private static function screen_failure( $order_id, $error ) {
-		wc_get_logger()->error( sprintf( 'Invoice for order #%s was not generated: %s', $order_id, $error->getMessage() ), array( 'source' => 'nashenski' ) );
-		/* translators: %s: the error */
-		\WC_Admin_Meta_Boxes::add_error( sprintf( __( 'Some documents were not generated: %s', 'nashenski-commerce' ), $error->getMessage() ) );
 	}
 }

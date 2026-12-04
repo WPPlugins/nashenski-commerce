@@ -50,7 +50,8 @@ class Documents_Schema extends Area_Schema {
 
 		$store = array();
 
-		foreach ( (array) WC()->shipping->get_shipping_methods() as $method ) {
+		// WooCommerce's shipping methods; a shop without WooCommerce has none here.
+		foreach ( function_exists( 'WC' ) ? (array) WC()->shipping->get_shipping_methods() : array() as $method ) {
 			// Our couriers are couriers; the others are asked.
 			if ( 0 !== strpos( $method->id, 'nashenski_' ) ) {
 				$store['shippings'][ 'courier_service_' . $method->id ] = array(
@@ -373,19 +374,29 @@ class Documents_Schema extends Area_Schema {
 	}
 
 	/**
-	 * Payment gateways that are turned on.
+	 * Payment gateways that are turned on: WooCommerce's, then FluentCart's (id fluent_{slug}; "(FluentCart)"
+	 * after the name while WooCommerce runs too).
 	 *
 	 * @return array
 	 */
 	private static function enabled_gateways() {
-		$gateways = WC()->payment_gateways->payment_gateways();
-
-		return is_array( $gateways ) ? array_filter(
+		$gateways = function_exists( 'WC' ) ? WC()->payment_gateways->payment_gateways() : array();
+		$gateways = is_array( $gateways ) ? array_filter(
 			$gateways,
 			function ( $gateway ) {
 				return wc_string_to_bool( $gateway->enabled );
 			}
 		) : array();
+
+		foreach ( \Nashenski\Store\Fluent_Gateways::enabled() as $slug => $title ) {
+			$id              = \Nashenski\Store\Fluent_Gateways::PREFIX . $slug;
+			$gateways[ $id ] = (object) array(
+				'id'    => $id,
+				'title' => function_exists( 'WC' ) ? $title . ' (FluentCart)' : $title,
+			);
+		}
+
+		return $gateways;
 	}
 
 	/**

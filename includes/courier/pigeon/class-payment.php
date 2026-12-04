@@ -7,6 +7,9 @@
 
 namespace Nashenski\Courier\Pigeon;
 
+use Nashenski\Store\Orders;
+use Nashenski\Store\Shop;
+
 defined( 'ABSPATH' ) || exit;
 
 /** Keep guest address state separate from authenticated monetary instructions. */
@@ -42,11 +45,11 @@ class Payment {
 			throw new \InvalidArgumentException( esc_html__( 'Enter a finite, nonnegative shipping or COD amount.', 'nashenski-commerce' ) );
 		}
 		$number = (float) $value;
-		$minor  = $number * pow( 10, wc_get_price_decimals() );
+		$minor  = $number * pow( 10, Shop::decimals() );
 		if ( ! is_finite( $number ) || $number < 0 || ! is_finite( $minor ) || $minor > min( PHP_INT_MAX, 9007199254740991 ) ) {
 			throw new \InvalidArgumentException( esc_html__( 'Enter a finite, nonnegative shipping or COD amount.', 'nashenski-commerce' ) );
 		}
-		return wc_format_decimal( $number, wc_get_price_decimals() );
+		return Shop::decimal( $number );
 	}
 
 	/**
@@ -57,7 +60,7 @@ class Payment {
 	 */
 	public static function shipping_item( $order ) {
 		foreach ( $order->get_items( 'shipping' ) as $item ) {
-			if ( $item->get_method_id() === Rates::ID ) {
+			if ( $item->get_method_id() === 'nashenski_pigeon' ) {
 				return $item; }
 		}
 		return null;
@@ -72,7 +75,7 @@ class Payment {
 	public static function shipping_total( $order ) {
 		$total = 0;
 		foreach ( $order->get_items( 'shipping' ) as $item ) {
-			if ( $item->get_method_id() === Rates::ID ) {
+			if ( $item->get_method_id() === 'nashenski_pigeon' ) {
 				$total += (float) self::amount( $item->get_total() ) + (float) self::amount( $item->get_total_tax() );
 			}
 		}
@@ -144,7 +147,8 @@ class Payment {
 		return array(
 			'label'             => $label,
 			'fixedPrice'        => $price,
-			'fixedPriceEnabled' => $order->get_payment_method() === 'cod' && 'sender' === $label['who_pays'] && (float) $price > 0,
+			// A FluentCart order never starts on the shop's own price, which it refuses (request()).
+			'fixedPriceEnabled' => ! Orders::is_fluent( $order ) && $order->get_payment_method() === 'cod' && 'sender' === $label['who_pays'] && (float) $price > 0,
 		);
 	}
 
@@ -167,7 +171,7 @@ class Payment {
 		$first    = self::shipping_item( $order );
 		$shipping = 0;
 		foreach ( $order->get_items( 'shipping' ) as $original ) {
-			if ( $original->get_method_id() !== Rates::ID ) {
+			if ( $original->get_method_id() !== 'nashenski_pigeon' ) {
 				continue; }
 			$item = clone $original;
 			if ( $original->get_id() === $first->get_id() ) {
@@ -240,6 +244,10 @@ class Payment {
 		$mode  = $payer['id'] ?? '';
 		if ( ! in_array( $mode, array( 'fixed', 'sender', 'receiver' ), true ) ) {
 			throw new \InvalidArgumentException( esc_html__( 'Choose a valid shipping payer.', 'nashenski-commerce' ) );
+		}
+		// A FluentCart order keeps the total its checkout set (its lines take no new price), so the shop's own price is refused there; its checkout already decided who pays the courier.
+		if ( 'fixed' === $mode && Orders::is_fluent( $order ) ) {
+			throw new \InvalidArgumentException( esc_html__( 'Price set by the shop is not available for FluentCart orders. Choose Sender or Recipient.', 'nashenski-commerce' ) );
 		}
 		$price = null;
 		if ( 'fixed' === $mode ) {

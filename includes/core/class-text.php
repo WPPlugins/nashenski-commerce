@@ -172,6 +172,37 @@ class Text {
 	}
 
 	/**
+	 * Action admin_init: FluentCart's shopper requests (Place Order, cart and checkout updates) go through
+	 * admin-ajax, where WordPress answers in the logged-in user's profile language, while the page the
+	 * shopper sees is in the site's. Those requests switch to the site's language, so FluentCart's texts
+	 * and ours match the page. The request is not read: the switch hangs on the first place of each
+	 * shopper action (its own wp_ajax_ hooks, for a guest and for a signed-in user), which only the
+	 * requested action runs.
+	 */
+	public static function shop_ajax_locale() {
+		global $wp_filter;
+
+		if ( ! wp_doing_ajax() ) {
+			return;
+		}
+
+		foreach ( array_keys( (array) $wp_filter ) as $guest ) {
+			if ( str_starts_with( (string) $guest, 'wp_ajax_nopriv_fluent_cart' ) ) {
+				$signed_in = str_replace( 'wp_ajax_nopriv_', 'wp_ajax_', (string) $guest );
+				add_action( $guest, array( self::class, 'site_locale' ), 0 );
+				add_action( $signed_in, array( self::class, 'site_locale' ), 0 );
+			}
+		}
+	}
+
+	/**
+	 * Action wp_ajax_(nopriv_)fluent_cart_*: the rest of the request runs in the site's language.
+	 */
+	public static function site_locale() {
+		switch_to_locale( get_locale() );
+	}
+
+	/**
 	 * Runs a callback with the plugin's texts in a language, then puts the language back.
 	 *
 	 * @param string   $locale   Locale, for example bg_BG.
@@ -210,8 +241,14 @@ class Text {
 		unload_textdomain( 'nashenski-commerce' );
 		remove_filter( 'gettext_nashenski-commerce', 'Nashenski\\Core\\Text::document_bg' );
 		if ( 'en' === $language ) {
-			// Also when nothing was loaded yet, so WordPress does not load the texts just in time: what unload_textdomain() sets.
-			$GLOBALS['l10n_unloaded']['nashenski-commerce'] = true; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- WordPress's own list of unloaded text domains.
+			// Also when nothing was loaded yet, so WordPress does not load the texts just in time: an unload that a
+			// filter overrides still marks the domain as unloaded (the filter is this closure, which goes right after).
+			$keep = static function () {
+				return true;
+			};
+			add_filter( 'override_unload_textdomain', $keep );
+			unload_textdomain( 'nashenski-commerce' );
+			remove_filter( 'override_unload_textdomain', $keep );
 			return;
 		}
 		$key = $locale;

@@ -68,8 +68,9 @@ class Waybills {
 	public static function send_once( $order, $courier, callable $send ) {
 		global $wpdb;
 
-		// A MySQL lock is server-wide: the database and table prefix keep two shops apart. The name stays under 64 characters.
-		$lock = 'nashenski_label_' . substr( md5( DB_NAME . $wpdb->prefix ), 0, 8 ) . '_' . absint( $order->get_id() );
+		// A MySQL lock is server-wide: the database and table prefix keep two shops apart, and the fc- of a FluentCart
+		// order's id the two shops of one site. The name stays under 64 characters.
+		$lock = 'nashenski_label_' . substr( md5( DB_NAME . $wpdb->prefix ), 0, 8 ) . '_' . preg_replace( '/[^a-z0-9-]/', '', (string) $order->get_id() );
 		// 1 taken, 0 held by another request, NULL an error or a database without named locks (labels still go out then).
 		$taken = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, 0 )', $lock ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a lock, not data.
 
@@ -181,9 +182,9 @@ class Waybills {
 
 		if ( $unsure ) {
 			printf(
-				'<div class="notice notice-warning inline"><p>%1$s</p><p><button type="button" class="button" data-nashenski-checked="%2$d" data-nonce="%3$s">%4$s</button></p></div>',
+				'<div class="notice notice-warning inline"><p>%1$s</p><p><button type="button" class="button" data-nashenski-checked="%2$s" data-nonce="%3$s">%4$s</button></p></div>',
 				esc_html( self::uncertain_text( is_array( $unsure ) && is_string( $unsure['courier'] ?? null ) ? $unsure['courier'] : $courier ) ),
-				absint( $order->get_id() ),
+				esc_attr( $order->get_id() ),
 				esc_attr( wp_create_nonce( Waybill_Box::NONCE ) ),
 				esc_html__( 'I checked, allow new labels', 'nashenski-commerce' )
 			);
@@ -197,7 +198,12 @@ class Waybills {
 	 * may go out again.
 	 */
 	public static function confirm_checked() {
-		Waybill_Box::check_ajax( current_user_can( 'manage_woocommerce' ) );
+		if ( ! check_ajax_referer( Waybill_Box::NONCE, 'nonce', false ) ) {
+			wp_send_json_error( Waybill_Box::expired() );
+		}
+		if ( ! current_user_can( Waybill_Box::cap( 'manage_woocommerce' ) ) ) {
+			wp_send_json_error( Waybill_Box::no_right() );
+		}
 
 		$order = \Nashenski\Core\Request::label_order();
 		$order->delete_meta_data( self::UNCERTAIN_META );
@@ -216,7 +222,7 @@ class Waybills {
 	 */
 	public static function add_box( $slug, $title, $callback ) {
 		global $post, $theorder;
-		$order = is_object( $theorder ) ? $theorder : wc_get_order( $post->ID ?? 0 );
+		$order = is_object( $theorder ) ? $theorder : \Nashenski\Store\Orders::get( $post->ID ?? 0 );
 		$ours  = $order ? array_filter( $order->get_items( 'shipping' ), fn( $line ) => 'nashenski_' . $slug === $line->get_method_id() ) : array();
 		if ( ! $ours ) {
 			return;
@@ -242,7 +248,7 @@ class Waybills {
 			'updated' => __( 'Label changed.', 'nashenski-commerce' ),
 			'deleted' => __( 'Label removed.', 'nashenski-commerce' ),
 		);
-		if ( ! $order instanceof \WC_Order || ! isset( $phrases[ $action ] ) ) {
+		if ( ! \Nashenski\Store\Orders::is_order( $order ) || ! isset( $phrases[ $action ] ) ) {
 			return;
 		}
 		$parts   = array( sanitize_text_field( $courier ) . ':', $phrases[ $action ] );
@@ -258,11 +264,11 @@ class Waybills {
 	 * The waybill of an order for the orders list, the export and the automation: number and print
 	 * link, or a list of parcels (BOX NOW), the method and the courier name.
 	 *
-	 * @param int $order_id Order id.
+	 * @param int|string $order_id Order id (fc-{id} for a FluentCart order).
 	 * @return array
 	 */
 	public static function waybill( $order_id ) {
-		$order = wc_get_order( $order_id );
+		$order = \Nashenski\Store\Orders::get( $order_id );
 
 		return $order ? apply_filters( 'nashenski_tracking_column', self::waybill_data( $order ), $order ) : array();
 	}

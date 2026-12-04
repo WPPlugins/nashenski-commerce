@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
  * Answers the picker over AJAX. Speedy searches its streets and quarters by name, so each typed
  * text is a lookup at Speedy; the answer is ordered here, and a quarter takes the place of a
  * street with the same bare name. The offices or automats (APT) of a town come as one list.
- * Guests ask too, so there is no capability check; Picker_Lists::verify() checks the nonce first
+ * Guests ask too, so there is no capability check; each handler checks the nonce first
  * (wp_verify_nonce, picker or order screen action).
  */
 class Checkout {
@@ -45,7 +45,18 @@ class Checkout {
 	 * of the region.
 	 */
 	public static function send_address_matches() {
-		Picker_Lists::verify();
+		// The checkout pickers send their own nonce, the order screen sends the label one.
+		$nonce    = isset( $_REQUEST['nonce'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ) : '';
+		$verified = false;
+		foreach ( array( 'nashenski_pickers', 'nashenski_waybill' ) as $action ) {
+			if ( wp_verify_nonce( $nonce, $action ) ) {
+				$verified = true;
+				break;
+			}
+		}
+		if ( ! $verified ) {
+			wp_send_json_error( Picker_Lists::expired(), 403 );
+		}
 
 		// Each text is a request to Speedy and a cache file: two letters at least, as the picker asks.
 		if ( mb_strlen( trim( (string) Picker_Lists::field( 'query' ) ) ) < 2 ) {
@@ -67,7 +78,18 @@ class Checkout {
 	 * AJAX: the streets and quarters of the town (ids are the names), or the towns of the region.
 	 */
 	public static function send_streets() {
-		Picker_Lists::verify();
+		// The checkout pickers send their own nonce, the order screen sends the label one.
+		$nonce    = isset( $_REQUEST['nonce'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ) : '';
+		$verified = false;
+		foreach ( array( 'nashenski_pickers', 'nashenski_waybill' ) as $action ) {
+			if ( wp_verify_nonce( $nonce, $action ) ) {
+				$verified = true;
+				break;
+			}
+		}
+		if ( ! $verified ) {
+			wp_send_json_error( Picker_Lists::expired(), 403 );
+		}
 
 		$found = self::find_town( Places::of( 'countries' )->country_id( Picker_Lists::field( 'country' ) ) );
 
@@ -188,7 +210,18 @@ class Checkout {
 	 * AJAX: the offices (delivery type office), the automats (automat) or both (any other type).
 	 */
 	public static function send_offices() {
-		Picker_Lists::verify();
+		// The checkout pickers send their own nonce, the order screen sends the label one.
+		$nonce    = isset( $_REQUEST['nonce'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ) : '';
+		$verified = false;
+		foreach ( array( 'nashenski_pickers', 'nashenski_waybill' ) as $action ) {
+			if ( wp_verify_nonce( $nonce, $action ) ) {
+				$verified = true;
+				break;
+			}
+		}
+		if ( ! $verified ) {
+			wp_send_json_error( Picker_Lists::expired(), 403 );
+		}
 
 		$type    = Picker_Lists::field( 'delivery_type', 'office' );
 		$town    = Picker_Lists::field( 'city' );

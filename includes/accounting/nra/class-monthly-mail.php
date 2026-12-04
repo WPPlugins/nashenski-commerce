@@ -7,6 +7,8 @@
 
 namespace Nashenski\Accounting\Nra;
 
+use Nashenski\Accounting\Month;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -93,13 +95,57 @@ class Monthly_Mail {
 		$id     = empty( $result['attachment_id'] ) ? 0 : $result['attachment_id'];
 		$path   = $id ? get_attached_file( $id ) : '';
 
-		if ( ! $path ) {
+		$notes = (array) ( $result['errors'] ?? array() );
+		$other = Month::other_currency_note( $result['other_currency_orders'] ?? null );
+
+		if ( $other ) {
+			$notes[] = $other;
+		}
+
+		// No file but something to tell (no sale to report, orders left out): the mail goes without it. No orders at all: no mail.
+		if ( ! $path && ! $notes ) {
 			return false;
+		}
+
+		if ( ! function_exists( 'WC' ) ) {
+			return self::send_without_woo( $month, $path, $notes );
 		}
 
 		$emails = WC()->mailer()->get_emails();
 		$email  = $emails['WC_Email_Nashenski_Nra_Audit_File'] ?? null;
 
-		return $email instanceof Audit_Mail && $email->trigger( $month, $path, (array) ( $result['errors'] ?? array() ) );
+		return $email instanceof Audit_Mail && $email->trigger( $month, $path, $notes );
+	}
+
+	/**
+	 * A FluentCart-only shop: Audit_Mail's subject and text as a plain wp_mail in the site language, to each
+	 * valid address of the accountant setting (as Fluent_Customer::mail_accountant()).
+	 *
+	 * @param string   $month Month as Y-m.
+	 * @param string   $path  File path of the audit file, or '' when no file was made.
+	 * @param string[] $notes Problems found while the file was made.
+	 * @return bool Whether wp_mail took it.
+	 */
+	private static function send_without_woo( $month, $path, array $notes ) {
+		$to = array_values( array_filter( array_map( 'trim', explode( ',', (string) \Nashenski\Core\Settings::get( 'documents', 'accountant_email' ) ) ), 'is_email' ) );
+
+		if ( ! $to ) {
+			return false;
+		}
+
+		return (bool) \Nashenski\Core\Text::in_locale(
+			get_locale(),
+			function () use ( $month, $path, $notes, $to ) {
+				$codes   = array(
+					'{site_title}' => wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES ),
+					'{month}'      => (string) $month,
+				);
+				$subject = strtr( __( 'NRA audit file for {month} - {site_title}', 'nashenski-commerce' ), $codes );
+				$body    = strtr( $path ? __( 'The audit file (Ordinance N-18) of {site_title} for {month} is attached.', 'nashenski-commerce' ) : __( 'The audit file (Ordinance N-18) of {site_title} for {month} was not made.', 'nashenski-commerce' ), $codes );
+				$body    = implode( "\n\n", array_merge( array( $body ), array_map( 'wp_strip_all_tags', $notes ) ) );
+
+				return wp_mail( $to, $subject, $body, array(), $path ? array( $path ) : array() );
+			}
+		);
 	}
 }

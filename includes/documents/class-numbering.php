@@ -8,6 +8,8 @@
 namespace Nashenski\Documents;
 
 use Automattic\WooCommerce\Utilities\OrderUtil;
+use Nashenski\Store\Orders;
+use Nashenski\Store\Shops;
 use Nashenski\Upgrade\Upgrade;
 
 defined( 'ABSPATH' ) || exit;
@@ -156,6 +158,38 @@ class Numbering {
 	}
 
 	/**
+	 * FluentCart's order meta table: table, order id column, row id column.
+	 *
+	 * @return array
+	 */
+	private static function fluent_storage() {
+		global $wpdb;
+		return array( $wpdb->prefix . 'fct_order_meta', 'order_id', 'id' );
+	}
+
+	/**
+	 * The meta tables that hold numbers: WooCommerce's with WooCommerce, FluentCart's with FluentCart.
+	 * One sequence runs across both shops, so a number is free only when neither has it.
+	 *
+	 * @return array[] Each table, order id column, whether it is FluentCart's.
+	 */
+	private static function tables() {
+		$tables = array();
+
+		if ( ! Shops::fluent_only() ) { // WooCommerce, or a test or tool without either shop loaded.
+			list( $table, $column ) = self::storage();
+			$tables[]               = array( $table, $column, false );
+		}
+
+		if ( Shops::has_fluent() ) {
+			list( $table, $column ) = self::fluent_storage();
+			$tables[]               = array( $table, $column, true );
+		}
+
+		return $tables;
+	}
+
+	/**
 	 * The saved number row of an order, or an empty row.
 	 *
 	 * @param \WC_Order $order Order.
@@ -165,13 +199,22 @@ class Numbering {
 	 */
 	private static function saved( $order, $meta ) {
 		global $wpdb;
-		list( $table, $column, $id ) = self::storage();
-		$args                        = array( $id, $table, $column, $order->get_id(), $meta, $id );
-		$key                         = self::key( 'saved', $args );
-		$rows                        = wp_cache_get( $key, self::CACHE_GROUP );
+		// A FluentCart order or refund: its row in fct_order_meta (a refund's under {key}:{transaction}).
+		if ( Orders::is_fluent( $order ) ) {
+			list( $table, $column, $id ) = self::fluent_storage();
+			$owner                       = $order->meta_owner();
+			$meta                        = $order->stored_key( $meta );
+		} else {
+			list( $table, $column, $id ) = self::storage();
+			$owner                       = $order->get_id();
+		}
+
+		$args = array( $id, $table, $column, $owner, $meta, $id );
+		$key  = self::key( 'saved', $args );
+		$rows = wp_cache_get( $key, self::CACHE_GROUP );
 		if ( ! is_array( $rows ) ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- reads the stored meta rows with their meta_id, past the HPOS metadata cache; no WordPress API returns them.
-			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT %i AS meta_id, meta_value FROM %i WHERE %i = %d AND meta_key = %s ORDER BY %i', $id, $table, $column, $order->get_id(), $meta, $id ) );
+			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT %i AS meta_id, meta_value FROM %i WHERE %i = %d AND meta_key = %s ORDER BY %i', $args[0], $args[1], $args[2], $args[3], $args[4], $args[5] ) );
 			if ( $wpdb->last_error ) {
 				throw new \RuntimeException( 'Could not read saved document number.' );
 			}
@@ -197,6 +240,10 @@ class Numbering {
 	 */
 	private static function sync( $order, $meta, $number, $row, $clean = false ) {
 		$order->update_meta_data( $meta, $number );
+		// FluentCart writes meta by key (updateMeta() finds the row itself), so there is no row id to keep.
+		if ( Orders::is_fluent( $order ) ) {
+			return;
+		}
 		// A stale order may not know the row inserted by another request. Keep its ID
 		// so a later WooCommerce save updates that row rather than inserting a duplicate.
 		foreach ( $order->get_meta_data() as $item ) {
@@ -227,6 +274,84 @@ class Numbering {
 	}
 
 	/**
+	 * The meta keys as exactly three values (the first one repeated), for the three placeholders of the queries.
+	 *
+	 * @param array $keys One to three meta keys.
+	 * @return array
+	 */
+	private static function padded( $keys ) {
+		return array_pad( array_values( $keys ), 3, reset( $keys ) );
+	}
+
+	/**
+	 * The record that holds the number under the keys, from the table of a shop (cached for a minute).
+	 *
+	 * @param bool  $fluent FluentCart's table, else WooCommerce's.
+	 * @param array $args   The values of the placeholders, in order.
+	 * @return string|null
+	 * @throws \RuntimeException When the read fails.
+	 */
+	private static function read_used( $fluent, $args ) {
+		global $wpdb;
+		$key = self::key( 'used', $args );
+		$hit = wp_cache_get( $key, self::CACHE_GROUP );
+
+		if ( is_array( $hit ) ) {
+			return $hit[0];
+		}
+
+		if ( $fluent ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- one lookup of a number across all orders under the lock; wc_get_orders() cannot compare meta as a number.
+			$value = $wpdb->get_var( $wpdb->prepare( 'SELECT %i FROM %i WHERE ( meta_key IN (%s, %s, %s) OR meta_key LIKE %s ) AND CAST(meta_value AS UNSIGNED) = %d AND NOT ( %i = %d AND meta_key LIKE %s AND meta_key NOT LIKE %s ) LIMIT 1', $args[0], $args[1], $args[2], $args[3], $args[4], $args[5], $args[6], $args[7], $args[8], $args[9], $args[10] ) );
+		} else {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- one lookup of a number across all orders under the lock; wc_get_orders() cannot compare meta as a number.
+			$value = $wpdb->get_var( $wpdb->prepare( 'SELECT %i FROM %i WHERE meta_key IN (%s, %s, %s) AND CAST(meta_value AS UNSIGNED) = %d AND %i <> %d LIMIT 1', $args[0], $args[1], $args[2], $args[3], $args[4], $args[5], $args[6], $args[7] ) );
+		}
+
+		if ( $wpdb->last_error ) {
+			throw new \RuntimeException( 'Could not read document numbering.' );
+		}
+
+		wp_cache_set( $key, array( $value ), self::CACHE_GROUP, MINUTE_IN_SECONDS );
+
+		return $value;
+	}
+
+	/**
+	 * The highest number under the keys, from the table of a shop (cached for a minute).
+	 *
+	 * @param bool  $fluent FluentCart's table, else WooCommerce's.
+	 * @param array $args   The values of the placeholders, in order.
+	 * @return string|null
+	 * @throws \RuntimeException When the read fails.
+	 */
+	private static function read_highest( $fluent, $args ) {
+		global $wpdb;
+		$key = self::key( 'highest', $args );
+		$hit = wp_cache_get( $key, self::CACHE_GROUP );
+
+		if ( is_array( $hit ) ) {
+			return $hit[0];
+		}
+
+		if ( $fluent ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the highest number across all orders under the lock; no WordPress API returns an aggregate of meta values.
+			$value = $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(CAST(meta_value AS UNSIGNED)) FROM %i WHERE meta_key IN (%s, %s, %s) OR meta_key LIKE %s', $args[0], $args[1], $args[2], $args[3], $args[4] ) );
+		} else {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the highest number across all orders under the lock; no WordPress API returns an aggregate of meta values.
+			$value = $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(CAST(meta_value AS UNSIGNED)) FROM %i WHERE meta_key IN (%s, %s, %s)', $args[0], $args[1], $args[2], $args[3] ) );
+		}
+
+		if ( $wpdb->last_error ) {
+			throw new \RuntimeException( 'Could not read document numbering.' );
+		}
+
+		wp_cache_set( $key, array( $value ), self::CACHE_GROUP, MINUTE_IN_SECONDS );
+
+		return $value;
+	}
+
+	/**
 	 * Id of an order that already uses the number in the sequence, or null.
 	 *
 	 * @param int    $number Number.
@@ -236,22 +361,51 @@ class Numbering {
 	 * @throws \RuntimeException When the read fails.
 	 */
 	private static function used( $number, $option, $except = 0 ) {
-		global $wpdb;
-		list( $table, $column ) = self::storage();
-		$keys                   = self::keys( $option );
-		$args                   = array_merge( array( $column, $table ), $keys, array( $number, $column, $except ) );
-		$key                    = self::key( 'used', $args );
-		$hit                    = wp_cache_get( $key, self::CACHE_GROUP );
-		if ( is_array( $hit ) ) {
-			return $hit[0];
+		$keys  = self::padded( self::keys( $option ) );
+		$value = null;
+
+		foreach ( self::tables() as list( $table, $column, $fluent ) ) {
+			if ( ! $fluent ) {
+				// A FluentCart record's id reads as 0 here: no WooCommerce order is left out.
+				$args = array_merge( array( $column, $table ), $keys, array( $number, $column, is_int( $except ) || ctype_digit( (string) $except ) ? (int) $except : 0 ) );
+			} else {
+				list( $refunds, $skip_order, $skip_like, $skip_unlike ) = self::fluent_except( $keys, $except );
+
+				$args = array_merge( array( $column, $table ), $keys, array( $refunds, $number, $column, $skip_order, $skip_like, $skip_unlike ) );
+			}
+
+			$value = self::read_used( $fluent, $args );
+
+			if ( null !== $value ) {
+				return $fluent ? Orders::PREFIX . $value : $value;
+			}
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- one indexed lookup of a number across all orders under the lock; wc_get_orders() cannot compare meta as a number.
-		$value = $wpdb->get_var( $wpdb->prepare( 'SELECT %i FROM %i WHERE meta_key IN (' . implode( ',', array_fill( 0, count( $keys ), '%s' ) ) . ') AND CAST(meta_value AS UNSIGNED) = %d AND %i <> %d LIMIT 1', $args ) );
-		if ( $wpdb->last_error ) {
-			throw new \RuntimeException( 'Could not read document numbering.' );
-		}
-		wp_cache_set( $key, array( $value ), self::CACHE_GROUP, MINUTE_IN_SECONDS );
+
 		return $value;
+	}
+
+	/**
+	 * The FluentCart part of a used() check: the LIKE of the refund keys of the sequence, and which rows
+	 * belong to the record left out (its order id and a LIKE of its keys: an order's have no ":", a refund's
+	 * end in ":{transaction}").
+	 *
+	 * @param array      $keys   Meta keys of the sequence.
+	 * @param int|string $except Id of the record left out: fc-{id}, fc-{id}-r{transaction}, or another.
+	 * @return array LIKE of refund keys ('' when the sequence has none), order id to skip (0 none), and the
+	 *               LIKE and NOT LIKE that pick that record's keys.
+	 */
+	private static function fluent_except( $keys, $except ) {
+		global $wpdb;
+		$refunds = in_array( '_nashenski_refund_number', $keys, true ) ? $wpdb->esc_like( '_nashenski_refund_number:' ) . '%' : '';
+
+		if ( ! preg_match( '/^fc-([1-9][0-9]*)(?:-r([1-9][0-9]*))?$/', (string) $except, $match ) ) {
+			return array( $refunds, 0, '', '' );
+		}
+
+		// A refund's keys end in :{transaction}; an order's have no ":" at all.
+		return isset( $match[2] )
+			? array( $refunds, (int) $match[1], '%' . $wpdb->esc_like( ':' . $match[2] ), '' )
+			: array( $refunds, (int) $match[1], '%', '%:%' );
 	}
 
 	/**
@@ -262,21 +416,26 @@ class Numbering {
 	 * @throws \RuntimeException When the read fails.
 	 */
 	private static function highest( $keys ) {
-		global $wpdb;
-		list( $table ) = self::storage();
-		$args          = array_merge( array( $table ), $keys );
-		$key           = self::key( 'highest', $args );
-		$hit           = wp_cache_get( $key, self::CACHE_GROUP );
-		if ( is_array( $hit ) ) {
-			return $hit[0];
+		$keys    = self::padded( $keys );
+		$highest = null;
+
+		foreach ( self::tables() as list( $table, $column, $fluent ) ) {
+			if ( $fluent ) {
+				list( $refunds ) = self::fluent_except( $keys, 0 );
+
+				$args = array_merge( array( $table ), $keys, array( $refunds ) );
+			} else {
+				$args = array_merge( array( $table ), $keys );
+			}
+
+			$value = self::read_highest( $fluent, $args );
+
+			if ( null !== $value && ( null === $highest || (int) $value > (int) $highest ) ) {
+				$highest = $value;
+			}
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the highest number across all orders under the lock; no WordPress API returns an aggregate of meta values.
-		$value = $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(CAST(meta_value AS UNSIGNED)) FROM %i WHERE meta_key IN (' . implode( ',', array_fill( 0, count( $keys ), '%s' ) ) . ')', $args ) );
-		if ( $wpdb->last_error ) {
-			throw new \RuntimeException( 'Could not read document numbering.' );
-		}
-		wp_cache_set( $key, array( $value ), self::CACHE_GROUP, MINUTE_IN_SECONDS );
-		return $value;
+
+		return $highest;
 	}
 
 	/**
@@ -300,6 +459,10 @@ class Numbering {
 			}
 		} catch ( \Throwable $error ) {
 			// Do not leave a failed assignment queued for a later, unlocked order save.
+			if ( Orders::is_fluent( $order ) ) {
+				$order->discard( $meta );
+				throw $error;
+			}
 			foreach ( $order->get_meta_data() as $item ) {
 				if ( $item->key === $meta ) {
 					if ( ! $item->id ) {

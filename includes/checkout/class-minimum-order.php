@@ -54,8 +54,19 @@ class Minimum_Order {
 			return '';
 		}
 
+		return self::message( self::price( $short / $scale ), self::price( $minimum ) );
+	}
+
+	/**
+	 * The refusal text from two prices already formatted (shared with Fluent_Minimum_Order).
+	 *
+	 * @param string $short   What is missing.
+	 * @param string $minimum The minimum.
+	 * @return string
+	 */
+	public static function message( $short, $minimum ) {
 		/* translators: 1: amount still missing, 2: minimum order amount */
-		return sprintf( __( 'Add %1$s more to place an order. The minimum order is %2$s.', 'nashenski-commerce' ), self::price( $short / $scale ), self::price( $minimum ) );
+		return sprintf( __( 'Add %1$s more to place an order. The minimum order is %2$s.', 'nashenski-commerce' ), $short, $minimum );
 	}
 
 	/**

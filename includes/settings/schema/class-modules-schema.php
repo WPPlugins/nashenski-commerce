@@ -40,6 +40,7 @@ class Modules_Schema extends Area_Schema {
 		$features['documents']   = array( 'check', __( 'Invoices and N-18', 'nashenski-commerce' ), __( 'Order documents, invoices, credit notes and the NRA audit file', 'nashenski-commerce' ) );
 		$features['quick_order'] = array( 'check', __( 'Quick order', 'nashenski-commerce' ), __( 'A "Quick order" button on the product page and cart. The shopper sends a short form, and the order waits for your confirmation', 'nashenski-commerce' ) );
 		$features['carts']       = array( 'check', __( 'Abandoned carts', 'nashenski-commerce' ), __( 'Keep the carts that were not ordered and send reminders to shoppers who typed an email', 'nashenski-commerce' ) );
+		$features['coupons']     = array( 'check', __( 'Extended Coupons', 'nashenski-commerce' ), __( 'Store credit, PDF vouchers and coupon restrictions, on the coupons of your shop', 'nashenski-commerce' ) );
 
 		$checks                  = self::checkbox_row(
 			array(
@@ -93,7 +94,7 @@ class Modules_Schema extends Area_Schema {
 			array(
 				'apis'     => array(
 					'title' => __( 'What Nashenski Commerce does in this store', 'nashenski-commerce' ),
-					'desc'  => __( 'Turn on the couriers you work with and the documents you need. Each one adds its own settings: couriers in the Couriers section, documents in the Documents section. Quick order and abandoned carts each have their own section, with the on/off switch.', 'nashenski-commerce' ),
+					'desc'  => __( 'Turn on the couriers you work with and the documents you need. Each one adds its own settings: couriers in the Couriers section, documents in the Documents section. Quick order, abandoned carts and coupons each have their own section, with the on/off switch.', 'nashenski-commerce' ),
 				),
 				'reports'  => array(
 					'title' => __( 'Customer checks', 'nashenski-commerce' ),

@@ -63,13 +63,13 @@ class Tracking_Steps {
 	/**
 	 * The steps of the order's waybill, or an empty array when it has none. Needs no order screen.
 	 *
-	 * @param \WC_Order|int $order Order or order id.
+	 * @param mixed $order Order of either shop, or its id.
 	 * @return array
 	 */
 	public static function steps( $order ) {
-		$order = $order instanceof \WC_Order ? $order : wc_get_order( $order );
+		$order = \Nashenski\Store\Orders::is_order( $order ) ? $order : \Nashenski\Store\Orders::get( $order );
 
-		if ( ! $order instanceof \WC_Order ) {
+		if ( ! \Nashenski\Store\Orders::is_order( $order ) ) {
 			return array();
 		}
 
@@ -340,7 +340,7 @@ class Tracking_Steps {
 		// Econt counts in milliseconds.
 		$time = 'econt' === $courier && is_numeric( $time ) ? (int) ( $time / 1000 ) : (int) $time;
 
-		return $time > 0 ? (string) wp_date( wc_date_format() . ' ' . wc_time_format(), $time ) : '';
+		return $time > 0 ? (string) wp_date( \Nashenski\Store\Shop::date_time_format(), $time ) : '';
 	}
 
 	/**
@@ -390,19 +390,10 @@ class Tracking_Steps {
 	 * logo, steps, public tracking page, delivery price and whether a courier can be requested.
 	 */
 	public static function localize_boxes() {
-		$logos = \Nashenski\Checkout\Courier_Logos::get_logos();
 		$boxes = array();
 
 		foreach ( self::$boxes as $courier => $order ) {
-			$steps             = self::box_steps( $order );
-			$boxes[ $courier ] = array(
-				'logo'     => $logos[ $courier ] ?? '',
-				'shipment' => ( $steps['courier'] ?? '' ) === $courier ? $steps : null,
-				'track'    => Automation::TRACKING[ $courier ] ?? '',
-				'pickup'   => in_array( $courier, Automation::PICKUP, true ),
-				'price'    => self::price( $order, $courier ),
-				'currency' => html_entity_decode( get_woocommerce_currency_symbol( $order->get_currency() ), ENT_QUOTES, 'UTF-8' ),
-			);
+			$boxes[ $courier ] = self::box_entry( $courier, $order );
 		}
 
 		wp_localize_script(
@@ -412,6 +403,28 @@ class Tracking_Steps {
 				'text'  => self::box_texts(),
 				'boxes' => $boxes,
 			)
+		);
+	}
+
+	/**
+	 * What the shared part of one courier's box knows about the order: logo, steps, public tracking page,
+	 * delivery price, currency sign and whether a courier can be requested. FluentCart's order screen
+	 * hands it to the box with the widget (Fluent_Waybills).
+	 *
+	 * @param string $courier Courier slug.
+	 * @param mixed  $order   Order of either shop.
+	 * @return array
+	 */
+	public static function box_entry( $courier, $order ) {
+		$steps = self::box_steps( $order );
+
+		return array(
+			'logo'     => \Nashenski\Checkout\Courier_Logos::get_logos()[ $courier ] ?? '',
+			'shipment' => ( $steps['courier'] ?? '' ) === $courier ? $steps : null,
+			'track'    => Automation::TRACKING[ $courier ] ?? '',
+			'pickup'   => in_array( $courier, Automation::PICKUP, true ),
+			'price'    => self::price( $order, $courier ),
+			'currency' => html_entity_decode( \Nashenski\Store\Shop::currency_sign( $order->get_currency() ), ENT_QUOTES, 'UTF-8' ),
 		);
 	}
 
@@ -429,7 +442,7 @@ class Tracking_Steps {
 				$fee    = (float) $line->get_meta( Fee::FEE_META );
 				$amount = $fee > 0 ? $fee : (float) $line->get_total() + (float) $line->get_total_tax();
 
-				return $amount > 0 ? html_entity_decode( wp_strip_all_tags( wc_price( $amount, array( 'currency' => $order->get_currency() ) ) ), ENT_QUOTES, 'UTF-8' ) : '';
+				return $amount > 0 ? \Nashenski\Store\Shop::price( $amount, $order->get_currency() ) : '';
 			}
 		}
 

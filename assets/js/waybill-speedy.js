@@ -7,7 +7,8 @@
  *
  * Everything the box knows lives in "state", "label" and "choice"; every redraw builds the markup again.
  */
-( function () {
+window.nashenskiWaybillMount = window.nashenskiWaybillMount || {};
+window.nashenskiWaybillMount.speedy = function () {
 	'use strict';
 
 	var mountPoint = document.getElementById( 'nashenski-waybill-speedy' );
@@ -599,4 +600,7 @@
 	}
 
 	box = L.mount( mountPoint, 'speedy', view );
-}() );
+};
+
+// WooCommerce prints the box with the page, so it mounts at once; FluentCart draws it later (waybill-fluent.js).
+window.nashenskiWaybillMount.speedy();

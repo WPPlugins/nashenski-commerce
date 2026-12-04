@@ -8,8 +8,12 @@
 
 namespace Nashenski\Orders;
 
+use FluentCart\App\Helpers\Helper;
+use FluentCart\App\Models\Order;
 use Nashenski\Courier\Automation;
 use Nashenski\Courier\Waybills;
+use Nashenski\Store\Fluent_Order;
+use Nashenski\Store\Shop;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -29,6 +33,11 @@ class Shipping_Stats {
 	const CACHE_KEY = 'nashenski_shipping_tiles';
 
 	/**
+	 * The same for FluentCart's orders, which have their own ids.
+	 */
+	const FLUENT_CACHE_KEY = self::CACHE_KEY . '_fluent';
+
+	/**
 	 * Days the orders list tiles look back.
 	 */
 	const DAYS = 30;
@@ -42,6 +51,17 @@ class Shipping_Stats {
 	 * Order statuses that never count: unpaid, failed, cancelled or not a real order yet.
 	 */
 	const SKIPPED_STATUSES = array( 'wc-pending', 'wc-failed', 'wc-cancelled', 'wc-checkout-draft', 'trash', 'auto-draft', 'draft' );
+
+	/**
+	 * FluentCart's order statuses that never count (its Status): cancelled, failed, a renewal invoice not paid yet (pending), a draft.
+	 */
+	const FLUENT_SKIPPED_STATUSES = array( 'canceled', 'failed', 'pending', 'draft' );
+
+	/**
+	 * LIKE pattern of FluentCart's orders shipped with one of the plugin's carriers (nashenski_econt and so on). FluentCart
+	 * stores the order's config as compact JSON; "_" is escaped because LIKE reads it as any one character.
+	 */
+	const FLUENT_CARRIER_LIKE = '%"shipping_carrier":"nashenski\_%';
 
 	/**
 	 * Hooks of the orders list (HPOS and the older posts screen).
@@ -63,6 +83,7 @@ class Shipping_Stats {
 	 */
 	public static function forget() {
 		delete_transient( self::CACHE_KEY );
+		delete_transient( self::FLUENT_CACHE_KEY );
 	}
 
 	/**
@@ -216,17 +237,89 @@ class Shipping_Stats {
 	}
 
 	/**
+	 * The rows of rows() for FluentCart's orders of the period that ship with one of the plugin's carriers (config.shipping_carrier),
+	 * read in pages by id. order_id is FluentCart's own number, so the ids never meet WooCommerce's. FluentCart makes every
+	 * checkout order on-hold with the payment pending and moves it to processing when it is paid, so an order whose payment is
+	 * pending or failed counts only when it is cash on delivery (the offline payment).
+	 *
+	 * @param string      $since GMT date "Y-m-d H:i:s", inclusive.
+	 * @param string|null $until GMT date, exclusive; null for no end (the tiles).
+	 * @return array[]
+	 */
+	public static function fluent_rows( $since, $until = null ) {
+		$rows     = array();
+		$after    = 0;
+		$currency = strtoupper( (string) Helper::shopConfig( 'currency' ) );
+		// shortcut: each order is read whole (its meta and lines), as the list tiles keep the result 5 minutes; a shop with thousands of courier orders a month may want a grouped read.
+		do {
+			$models = Order::query()
+				->where( 'config', 'like', self::FLUENT_CARRIER_LIKE )
+				->where( 'created_at', '>=', $since )
+				->where( 'created_at', '<', $until ?? '9999-12-31 23:59:59' )
+				->whereNotIn( 'status', self::FLUENT_SKIPPED_STATUSES )
+				->where(
+					function ( $paid ) {
+						$paid->whereNotIn( 'payment_status', array( 'pending', 'failed' ) )->orWhere( 'payment_method', 'offline_payment' );
+					}
+				)
+				->where( 'id', '>', $after )
+				->orderBy( 'id', 'ASC' )
+				->limit( self::BATCH )
+				->get();
+
+			foreach ( $models as $model ) {
+				$order = new Fluent_Order( $model );
+
+				foreach ( self::order_rows( $order ) as $row ) {
+					// Cash on delivery is the stored method, paid or not (get_payment_method() says cod only while unpaid, for the waybill);
+					// each order is in its own currency, so its cash and delivery count only in the shop's.
+					$own            = strtoupper( $order->get_currency() ) === $currency;
+					$row['payment'] = 'offline_payment' === $model->payment_method ? ( $own ? 'cod' : 'offline_payment' ) : $row['payment'];
+					$row['cost']    = $own ? $row['cost'] : 0.0;
+					$rows[]         = array( 'order_id' => (int) $model->id ) + $row;
+				}
+				$after = (int) $model->id;
+			}
+
+			$more = count( $models ) === self::BATCH;
+		} while ( $more );
+
+		return $rows;
+	}
+
+	/**
 	 * The orders list tiles of the last DAYS days, cached for five minutes.
 	 *
 	 * @return array Same shape as summarize().
 	 */
 	public static function list_summary() {
-		$cached = get_transient( self::CACHE_KEY );
+		return self::cached( self::CACHE_KEY, false );
+	}
+
+	/**
+	 * The same tiles for FluentCart's orders.
+	 *
+	 * @return array Same shape as summarize().
+	 */
+	public static function fluent_summary() {
+		return self::cached( self::FLUENT_CACHE_KEY, true );
+	}
+
+	/**
+	 * A summary of the last DAYS days kept in a transient for five minutes.
+	 *
+	 * @param string $key     Transient.
+	 * @param bool   $fluent  FluentCart's orders instead of WooCommerce's.
+	 * @return array
+	 */
+	private static function cached( $key, $fluent ) {
+		$cached = get_transient( $key );
 		if ( is_array( $cached ) ) {
 			return $cached;
 		}
-		$summary = self::summarize( self::rows( gmdate( 'Y-m-d H:i:s', time() - self::DAYS * DAY_IN_SECONDS ) ) );
-		set_transient( self::CACHE_KEY, $summary, 5 * MINUTE_IN_SECONDS );
+		$since   = gmdate( 'Y-m-d H:i:s', time() - self::DAYS * DAY_IN_SECONDS );
+		$summary = self::summarize( $fluent ? self::fluent_rows( $since ) : self::rows( $since ) );
+		set_transient( $key, $summary, 5 * MINUTE_IN_SECONDS );
 
 		return $summary;
 	}
@@ -271,8 +364,32 @@ class Shipping_Stats {
 			return $views;
 		}
 		$summary = self::list_summary()['states'];
+
+		self::print_tile_row( $summary, wp_strip_all_tags( wc_price( $summary['on_way']['cod'] ) ), remove_query_arg( array( self::FILTER_ARG, '_nashenski_tile', 'paged' ) ) );
+
+		return $views;
+	}
+
+	/**
+	 * Prints the tiles of FluentCart's courier orders, each a link to the Waybills screen kept to that tile; the caller checks the right to see orders.
+	 *
+	 * @param string $base Address the tile links start from, without the tile arguments.
+	 */
+	public static function print_fluent_tiles( $base ) {
+		$summary = self::fluent_summary()['states'];
+
+		self::print_tile_row( $summary, Shop::price( $summary['on_way']['cod'], (string) Helper::shopConfig( 'currency' ) ), $base );
+	}
+
+	/**
+	 * Prints the four tiles; the one the address names is marked and links back to the unfiltered list.
+	 *
+	 * @param array  $summary The 'states' of summarize().
+	 * @param string $cash    The cash on delivery amount as plain text.
+	 * @param string $base    Address the tile links start from, without the tile arguments.
+	 */
+	private static function print_tile_row( $summary, $cash, $base ) {
 		$current = self::current_filter();
-		$base    = remove_query_arg( array( self::FILTER_ARG, '_nashenski_tile', 'paged' ) );
 		$cod_ids = $summary['on_way']['cod_ids'];
 		$tiles   = array(
 			'to_make' => array( __( 'Waybill to make', 'nashenski-commerce' ), number_format_i18n( $summary['to_make']['count'] ), __( 'Processing or on hold', 'nashenski-commerce' ), $summary['to_make']['count'] ? 'needs' : '' ),
@@ -280,7 +397,7 @@ class Shipping_Stats {
 			'back'    => array( __( 'Coming back', 'nashenski-commerce' ), number_format_i18n( $summary['back']['count'] ), __( 'Refused or returned', 'nashenski-commerce' ), $summary['back']['count'] ? 'bad' : '' ),
 			'cod'     => array(
 				__( 'Cash on delivery out', 'nashenski-commerce' ),
-				wp_strip_all_tags( wc_price( $summary['on_way']['cod'] ) ),
+				$cash,
 				/* translators: %s: number of parcels. */
 				sprintf( _n( 'In %s parcel on the way', 'In %s parcels on the way', count( $cod_ids ), 'nashenski-commerce' ), number_format_i18n( count( $cod_ids ) ) ),
 				'',
@@ -308,8 +425,6 @@ class Shipping_Stats {
 			);
 		}
 		echo '</div>';
-
-		return $views;
 	}
 
 	/**
@@ -318,12 +433,31 @@ class Shipping_Stats {
 	 * @return int[]|null
 	 */
 	private static function filtered_ids() {
-		$current = self::current_filter();
-		if ( '' === $current || ! current_user_can( 'edit_shop_orders' ) ) {
+		if ( '' === self::current_filter() || ! current_user_can( 'edit_shop_orders' ) ) {
 			return null;
 		}
-		$states = self::list_summary()['states'];
-		$ids    = 'cod' === $current ? $states['on_way']['cod_ids'] : $states[ $current ]['ids'];
+
+		return self::tile_ids( self::list_summary()['states'] );
+	}
+
+	/**
+	 * The FluentCart order ids of the current tile, or null when the Waybills screen is not filtered; the caller checks the right to see orders.
+	 *
+	 * @return int[]|null
+	 */
+	public static function fluent_filtered_ids() {
+		return '' === self::current_filter() ? null : self::tile_ids( self::fluent_summary()['states'] );
+	}
+
+	/**
+	 * The ids a tile holds.
+	 *
+	 * @param array $states The 'states' of summarize().
+	 * @return int[]
+	 */
+	private static function tile_ids( $states ) {
+		$current = self::current_filter();
+		$ids     = 'cod' === $current ? $states['on_way']['cod_ids'] : $states[ $current ]['ids'];
 
 		// An empty list would mean "every order" to the query, so it gets an id that never exists.
 		return $ids ? $ids : array( 0 );

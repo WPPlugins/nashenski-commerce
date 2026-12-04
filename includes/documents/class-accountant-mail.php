@@ -39,7 +39,7 @@ class Accountant_Mail extends \WC_Email {
 	 * @param string[] $attachments File paths.
 	 */
 	public function trigger( $order_id, $attachments = array() ) {
-		$found = $order_id ? wc_get_order( $order_id ) : false;
+		$found = $order_id ? \Nashenski\Store\Orders::get( $order_id ) : false;
 
 		if ( ! $found ) {
 			return;

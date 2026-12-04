@@ -8,7 +8,8 @@
  * Before the waybill the box is the form; after it, the summary.
  * The price and the payer always start from what the server sent, never from the checkout cookie.
  */
-( function () {
+window.nashenskiWaybillMount = window.nashenskiWaybillMount || {};
+window.nashenskiWaybillMount.pigeon = function () {
 	'use strict';
 
 	var L = window.nashenskiWaybillBox;
@@ -39,8 +40,9 @@
 		payers: [
 			{ id: 'receiver', label: text.receiver },
 			{ id: 'sender', label: text.sender },
-			{ id: 'fixed', label: text.shopPrice },
-		],
+			// A FluentCart order keeps its checkout total: no price of the shop there.
+			page.noShopPrice ? null : { id: 'fixed', label: text.shopPrice },
+		].filter( Boolean ),
 		// "yes" is the test before paying: the value older versions saved.
 		checks: [
 			{ id: 'no', label: text.no },
@@ -497,4 +499,7 @@
 	} );
 
 	box = L.mount( mountPoint, 'pigeon', view );
-}() );
+};
+
+// WooCommerce prints the box with the page, so it mounts at once; FluentCart draws it later (waybill-fluent.js).
+window.nashenskiWaybillMount.pigeon();

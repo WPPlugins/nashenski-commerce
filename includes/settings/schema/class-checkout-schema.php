@@ -1,6 +1,6 @@
 <?php
 /**
- * Checkout fields section: the order notes switch and the minimum order amount.
+ * Checkout fields section: the order notes switch, the minimum order amount and the company lookup.
  *
  * @package Nashenski_Commerce
  */
@@ -52,12 +52,28 @@ class Checkout_Schema extends Area_Schema {
 			),
 		);
 
+		// Read by Company_Lookup: on only with a key; the key is a secret (Catalog::is_secret()).
+		$lookup = array(
+			'company_lookup'  => array(
+				'type'    => 'check',
+				'title'   => __( 'Fill in company details from the register', 'nashenski-commerce' ),
+				'desc'    => __( 'When a customer types the EIK at checkout, the company name, MOL, address and VAT number are filled in from CompanyBook. The customer can change them.', 'nashenski-commerce' ),
+				'default' => 'no',
+			),
+			'companybook_key' => array(
+				'type'  => 'password',
+				'title' => __( 'CompanyBook API key', 'nashenski-commerce' ),
+				'desc'  => __( 'Get a free key at companybook.bg (100 lookups a day).', 'nashenski-commerce' ),
+			),
+		);
+
 		$this->fields = apply_filters(
 			'nashenski_settings_schema',
 			self::build(
 				array(
 					Field_Editor::GROUP_CLASSIC => array( 'classic_order_comments' => $notes ),
 					'minimum_order'             => array( 'minimum_order' => $minimum ),
+					'company_lookup'            => $lookup,
 				)
 			),
 			'checkout'
@@ -78,6 +94,10 @@ class Checkout_Schema extends Area_Schema {
 			'minimum_order'             => array(
 				'title' => __( 'Minimum order', 'nashenski-commerce' ),
 				'desc'  => __( 'Customers see how much more they need to add, in the cart, at checkout and in the quick order form.', 'nashenski-commerce' ),
+			),
+			'company_lookup'            => array(
+				'title' => __( 'Company lookup', 'nashenski-commerce' ),
+				'desc'  => __( 'Off by default. Only the EIK the customer types is sent, and only to CompanyBook.', 'nashenski-commerce' ),
 			),
 		);
 	}

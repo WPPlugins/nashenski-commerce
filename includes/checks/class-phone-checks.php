@@ -146,6 +146,22 @@ class Phone_Checks {
 			return;
 		}
 
+		self::print_rows( $order );
+
+		$where = '<a href="#woocommerce-order-actions">' . esc_html__( 'Order actions', 'nashenski-commerce' ) . '</a>';
+
+		echo '<p class="nashenski-note">' . wp_kses_post( self::checked_text( $order ) );
+		/* translators: %s: link to the Order actions box */
+		echo wp_kses_post( sprintf( esc_html__( 'To check again, use %s.', 'nashenski-commerce' ), $where ) ) . '</p>';
+	}
+
+	/**
+	 * The rows of the Reports box, one list item per service: its name, its answer and its pill. Both
+	 * shops print them (Fluent_Phone_Checks draws them in FluentCart's order page).
+	 *
+	 * @param \WC_Order|\Nashenski\Store\Fluent_Order $order Order.
+	 */
+	public static function print_rows( $order ) {
 		echo '<ul class="nashenski-checks">';
 
 		$missing = self::missing_logins();
@@ -168,19 +184,23 @@ class Phone_Checks {
 		}
 
 		echo '</ul>';
+	}
 
+	/**
+	 * "Checked {date and time}. " (escaped) once every service was asked, else ''.
+	 *
+	 * @param \WC_Order|\Nashenski\Store\Fluent_Order $order Order.
+	 * @return string
+	 */
+	public static function checked_text( $order ) {
 		$checked = (int) $order->get_meta( self::CHECKED_META );
-		$where   = '<a href="#woocommerce-order-actions">' . esc_html__( 'Order actions', 'nashenski-commerce' ) . '</a>';
 
-		echo '<p class="nashenski-note">';
-
-		if ( $checked ) {
-			/* translators: %s: date and time */
-			echo esc_html( sprintf( __( 'Checked %s.', 'nashenski-commerce' ), wp_date( wc_date_format() . ' ' . wc_time_format(), $checked ) ) ) . ' ';
+		if ( ! $checked ) {
+			return '';
 		}
 
-		/* translators: %s: link to the Order actions box */
-		echo wp_kses_post( sprintf( esc_html__( 'To check again, use %s.', 'nashenski-commerce' ), $where ) ) . '</p>';
+		/* translators: %s: date and time */
+		return esc_html( sprintf( __( 'Checked %s.', 'nashenski-commerce' ), wp_date( \Nashenski\Store\Shop::date_time_format(), $checked ) ) ) . ' ';
 	}
 
 	/**
@@ -334,7 +354,9 @@ class Phone_Checks {
 	}
 
 	/**
-	 * Checkout: takes away cash on delivery when any service reports the phone typed.
+	 * Checkout and "Pay for order": takes away cash on delivery when any service reports a phone of the order
+	 * (billing or shipping, see checkout_phones()). On "Pay for order" WooCommerce then refuses a posted cash on
+	 * delivery itself, as a method not in this list.
 	 *
 	 * @param array $available_gateways Gateway id => gateway.
 	 * @return array
@@ -344,9 +366,9 @@ class Phone_Checks {
 			return $available_gateways;
 		}
 
-		$phone = self::checkout_phone();
+		$phones = self::checkout_phones();
 
-		if ( '' !== $phone && self::read_session_result( $phone ) ) {
+		if ( self::is_reported( $phones ) ) {
 			unset( $available_gateways['cod'] );
 		}
 
@@ -354,64 +376,163 @@ class Phone_Checks {
 	}
 
 	/**
-	 * Checkout validation: refuses cash on delivery when any service reports the phone.
+	 * Checkout validation: refuses cash on delivery when any service reports the billing phone or the shipping
+	 * phone. The classic checkout posts the shipping phone only with "Ship to a different address", and the block
+	 * checkout passes the phone of the order (Block_Checkout::validate()).
 	 *
 	 * @param array     $data   Posted checkout data.
 	 * @param \WP_Error $errors Errors.
 	 */
 	public static function validate_cod( $data, $errors ) {
-		$phone = $data['billing_phone'] ?? '';
+		$phones = self::distinct_phones( array( $data['billing_phone'] ?? '', $data['shipping_phone'] ?? '' ) );
 
-		if ( 'cod' !== ( $data['payment_method'] ?? '' ) || empty( $phone ) || ! WC()->session ) {
+		if ( 'cod' !== ( $data['payment_method'] ?? '' ) || ! $phones || ! WC()->session ) {
 			return;
 		}
 
-		if ( self::read_session_result( $phone ) ) {
+		if ( self::is_reported( $phones ) ) {
 			WC()->session->set( 'refresh_totals', true );
 			$errors->add( 'validation', __( 'Cash on delivery is not available for this order. Please choose another payment method.', 'nashenski-commerce' ) );
 		}
 	}
 
 	/**
-	 * Report texts of every service for a phone, each service asked at most once per session.
+	 * The numbers to ask about out of the phones of one order (billing and shipping), for both shops: blank ones
+	 * are dropped and a number written twice counts once, compared as the full number it is ("0888 123 456" and
+	 * "+359888123456" are one), so each is asked once. A number that is not complete yet is compared as typed.
 	 *
-	 * @param string $phone Phone number.
+	 * @param array $phones Phone numbers as typed.
 	 * @return string[]
 	 */
-	public static function read_session_result( $phone ) {
+	public static function distinct_phones( $phones ) {
+		$distinct = array();
+
+		foreach ( (array) $phones as $phone ) {
+			$phone = trim( is_scalar( $phone ) ? (string) $phone : '' );
+
+			if ( '' === $phone ) {
+				continue;
+			}
+
+			$key = \Nashenski\Checkout\Quick_Order::normalize_phone( $phone );
+			$key = '' === $key ? $phone : $key;
+
+			if ( ! isset( $distinct[ $key ] ) ) {
+				$distinct[ $key ] = $phone;
+			}
+		}
+
+		return array_values( $distinct );
+	}
+
+	/**
+	 * Whether any service reports any of the numbers: asks one service and number at a time and stops at the
+	 * first report, so a customer reported on the first number costs one lookup (a lookup counts against the
+	 * hourly limits, and over a limit a number counts as reported).
+	 *
+	 * @param string[] $phones The numbers of one order (see distinct_phones()).
+	 * @return bool
+	 */
+	public static function is_reported( $phones ) {
+		foreach ( (array) $phones as $phone ) {
+			foreach ( self::service_list() as $provider ) {
+				if ( self::lookup_once( $provider, $phone ) ) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Report texts of every service for a phone, each service asked at most once per session and number.
+	 *
+	 * @param string|string[] $phones Phone number, or the numbers of one order (see distinct_phones()).
+	 * @return string[]
+	 */
+	public static function read_session_result( $phones ) {
 		$texts = array();
 
-		foreach ( self::service_list() as $provider ) {
-			$texts = array_merge( $texts, self::lookup_once( $provider, $phone ) );
+		foreach ( (array) $phones as $phone ) {
+			foreach ( self::service_list() as $provider ) {
+				$texts = array_merge( $texts, self::lookup_once( $provider, $phone ) );
+			}
 		}
 
 		return $texts;
 	}
 
 	/**
-	 * The phone typed at checkout: the classic form ("update order review", then the placed order), else
-	 * the customer during a Store API request.
+	 * The phones typed at checkout: on "Pay for order" the order's (see pay_page_phones()), else the classic form
+	 * ("update order review", then the placed order), else the customer during a Store API request. The billing
+	 * phone, and the shipping phone when it is another number (the classic form's shipping phone counts only with
+	 * "Ship to a different address", as WooCommerce reads it).
 	 *
-	 * @return string
+	 * @return string[]
 	 */
-	public static function checkout_phone() {
-		$phone = \Nashenski\Core\Request::review_form( array( 'billing_phone' ) )['billing_phone'] ?? '';
+	public static function checkout_phones() {
+		$order = self::pay_page_order();
 
-		// Placing a classic order sends the form itself, not through "update order review".
-		if ( empty( $phone ) ) {
-			$phone = \Nashenski\Core\Request::checkout( 'billing_phone' );
+		if ( $order ) {
+			return self::distinct_phones( array( $order->get_billing_phone(), $order->get_shipping_phone() ) );
 		}
 
-		if ( empty( $phone ) && method_exists( WC(), 'is_store_api_request' ) && WC()->is_store_api_request() && WC()->customer ) {
-			$phone = WC()->customer->get_billing_phone();
+		$keys = array( 'billing_phone', 'shipping_phone', 'ship_to_different_address' );
+		$form = \Nashenski\Core\Request::review_form( $keys );
+
+		foreach ( $keys as $key ) {
+			// Placing a classic order sends the form itself, not through "update order review".
+			if ( empty( $form[ $key ] ) ) {
+				$form[ $key ] = \Nashenski\Core\Request::checkout( $key );
+			}
 		}
 
-		return (string) $phone;
+		$phones = self::distinct_phones( array( $form['billing_phone'], empty( $form['ship_to_different_address'] ) ? '' : $form['shipping_phone'] ) );
+
+		if ( ! $phones && method_exists( WC(), 'is_store_api_request' ) && WC()->is_store_api_request() && WC()->customer ) {
+			$phones = self::distinct_phones( array( WC()->customer->get_billing_phone(), WC()->customer->get_shipping_phone() ) );
+		}
+
+		return $phones;
 	}
 
 	/**
-	 * Checkout: hides the payment methods a service lists in its settings when that service reports
-	 * the phone typed.
+	 * The order of "Pay for order" (after a failed payment): the page and its form post (woocommerce-pay-nonce,
+	 * not the checkout's; WC_Form_Handler::pay_action() runs on the wp action) carry the order's id in the
+	 * order-pay endpoint and its key in the address, not the checkout form, and WooCommerce works the payment list
+	 * out there too. Only an order that still needs payment (pending or failed, not free) and is no block checkout
+	 * draft, whose key matches, counts, as pay_action() checks it. Only on that page and its own form post: an ajax,
+	 * Store API or other REST request (the checkout, wc-ajax included; WooCommerce before 11.1 does not call a
+	 * ?rest_route= request a Store API one) is checked by the phones it carries, else a crafted request naming an
+	 * old clean order would stand for them. Its shipping phone is read as saved: the checkout copies the billing
+	 * phone there unless the customer shipped elsewhere, and distinct_phones() drops the same number.
+	 *
+	 * @return \WC_Order|null
+	 */
+	private static function pay_page_order() {
+		global $wp;
+
+		$id = is_object( $wp ) ? absint( $wp->query_vars['order-pay'] ?? 0 ) : 0;
+
+		if ( ! $id || ! function_exists( 'wc_get_order' ) || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || ( method_exists( WC(), 'is_store_api_request' ) && WC()->is_store_api_request() ) ) {
+			return null;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the order key is the credential here, as in WooCommerce.
+		$key   = isset( $_GET['key'] ) ? sanitize_text_field( wp_unslash( $_GET['key'] ) ) : '';
+		$order = wc_get_order( $id );
+
+		if ( ! $order instanceof \WC_Order || '' === $key || ! hash_equals( (string) $order->get_order_key(), $key ) || ! $order->needs_payment() || $order->has_status( 'checkout-draft' ) ) {
+			return null;
+		}
+
+		return $order;
+	}
+
+	/**
+	 * Checkout and "Pay for order": hides the payment methods a service lists in its settings when that service
+	 * reports a phone of the order (billing or shipping, see checkout_phones()).
 	 *
 	 * @param array $gateways Gateway id => gateway.
 	 * @return array
@@ -421,23 +542,59 @@ class Phone_Checks {
 			return $gateways;
 		}
 
-		$phone = self::checkout_phone();
+		$phones = self::checkout_phones();
 
-		if ( '' === $phone ) {
+		if ( ! $phones ) {
 			return $gateways;
 		}
 
+		$hidden = self::hidden_payments_for(
+			$phones,
+			static function ( $provider, $number ) {
+				return self::lookup_once( $provider, $number );
+			}
+		);
+
+		return array_diff_key( $gateways, array_flip( $hidden ) );
+	}
+
+	/**
+	 * The payment method ids the services hide for the phones of an order: each service with a login and a list
+	 * asks $lookup, and its list counts when the service reports any of the phones. Both shops use it, each with
+	 * its own ids: FluentCart's carry the prefix of Store\Fluent_Gateways::PREFIX (Fluent_Phone_Checks passes
+	 * $fluent), WooCommerce's do not. A list with none of the calling shop's ids asks no service.
+	 *
+	 * @param string|string[] $phones Phone number, or the numbers of one order (see distinct_phones()).
+	 * @param callable        $lookup Takes a provider and a phone, returns its report texts.
+	 * @param bool            $fluent Whether the caller is FluentCart.
+	 * @return string[]
+	 */
+	public static function hidden_payments_for( $phones, $lookup, $fluent = false ) {
 		$hidden = array();
 
 		foreach ( self::SERVICES as $slug => $service ) {
-			$ids = self::hidden_payments( $slug );
+			$ids = array_values(
+				array_filter(
+					self::hidden_payments( $slug ),
+					static function ( $id ) use ( $fluent ) {
+						return ( 0 === strpos( (string) $id, \Nashenski\Store\Fluent_Gateways::PREFIX ) ) === (bool) $fluent;
+					}
+				)
+			);
 
-			if ( $ids && self::is_ready( $slug, $service[0] ) && self::lookup_once( new $service[1](), $phone ) ) {
-				$hidden = array_merge( $hidden, $ids );
+			if ( ! $ids || ! self::is_ready( $slug, $service[0] ) ) {
+				continue;
+			}
+
+			foreach ( (array) $phones as $phone ) {
+				if ( $lookup( new $service[1](), $phone ) ) {
+					$hidden = array_merge( $hidden, $ids );
+					break;
+				}
 			}
 		}
 
-		return array_diff_key( $gateways, array_flip( $hidden ) );
+		return $hidden;
 	}
 
 	/**
@@ -453,20 +610,46 @@ class Phone_Checks {
 	}
 
 	/**
-	 * Enabled payment gateways for the "hide payment methods" settings: id => title.
+	 * Enabled payment gateways for the "hide payment methods" settings: id => title. WooCommerce's first,
+	 * then FluentCart's (id fluent_{slug}, "(FluentCart)" after the name while WooCommerce runs too).
 	 *
 	 * @return array
 	 */
 	public static function payment_method_choices() {
 		$choices = array();
 
-		foreach ( WC()->payment_gateways()->payment_gateways() as $id => $gateway ) {
+		// WooCommerce's payment methods; a shop without WooCommerce has none here.
+		foreach ( function_exists( 'WC' ) ? WC()->payment_gateways()->payment_gateways() : array() as $id => $gateway ) {
 			if ( 'yes' === $gateway->enabled ) {
 				$choices[ $id ] = $gateway->get_title();
 			}
 		}
 
+		foreach ( \Nashenski\Store\Fluent_Gateways::enabled() as $slug => $title ) {
+			$choices[ \Nashenski\Store\Fluent_Gateways::PREFIX . $slug ] = function_exists( 'WC' ) ? $title . ' (FluentCart)' : $title;
+		}
+
 		return $choices;
+	}
+
+	/**
+	 * What the screen row of a "hide payment methods" list needs beyond its choices on a shop without
+	 * WooCommerce: the row stays (its list is FluentCart's methods) and an empty list says so for FluentCart.
+	 * With WooCommerce nothing is added, so its row is as it was.
+	 *
+	 * @return array
+	 */
+	public static function methods_row_extras() {
+		if ( \Nashenski\Store\Shops::has_woo() ) {
+			return array();
+		}
+
+		$empty = __( 'No payment method is turned on in FluentCart yet.', 'nashenski-commerce' );
+
+		return array(
+			'nashenski_any_host' => true,
+			'nashenski_empty'    => $empty,
+		);
 	}
 
 	/**
@@ -521,7 +704,35 @@ class Phone_Checks {
 	 */
 	private static function lookup_once( $provider, $phone ) {
 		$session = WC()->session;
-		$found   = $session ? (array) $session->get( self::SESSION_KEY ) : array();
+
+		return self::lookup_for(
+			$provider,
+			$phone,
+			$session ? (string) $session->get_customer_id() : '',
+			static function () use ( $session ) {
+				return $session ? (array) $session->get( self::SESSION_KEY ) : array();
+			},
+			static function ( $found ) use ( $session ) {
+				if ( $session ) {
+					$session->set( self::SESSION_KEY, $found );
+				}
+			}
+		);
+	}
+
+	/**
+	 * The lookup of lookup_once() for either shop: WooCommerce keeps the answers in its session,
+	 * Fluent_Phone_Checks in a transient of the visitor.
+	 *
+	 * @param Service  $provider Provider.
+	 * @param string   $phone    Phone number.
+	 * @param string   $visitor  What tells this visitor from others behind the same address (the customer id of the session, the cart hash).
+	 * @param callable $read     Returns the kept answers: md5( phone ) => provider class => report texts.
+	 * @param callable $keep     Takes the answers to keep.
+	 * @return string[]
+	 */
+	public static function lookup_for( $provider, $phone, $visitor, $read, $keep ) {
+		$found   = (array) $read();
 		$phone_k = md5( $phone );
 		$class   = get_class( $provider );
 
@@ -538,24 +749,21 @@ class Phone_Checks {
 		// the address cap stops calls that start a new session each time.
 		// shortcut: read and write of the counters are not atomic, so parallel requests can pass the limit by a few; a real lock if that matters.
 		$ip           = \Nashenski\Checkout\Quick_Order::client_ip();
-		$visitor      = 'nashenski_lookups_' . md5( $ip . '|' . ( $session ? $session->get_customer_id() : '' ) );
+		$counter      = 'nashenski_lookups_' . md5( $ip . '|' . $visitor );
 		$address      = 'nashenski_lookups_ip_' . md5( $ip );
-		$used_visitor = (int) get_transient( $visitor );
+		$used_visitor = (int) get_transient( $counter );
 		$used_address = (int) get_transient( $address );
 
 		if ( $used_visitor >= self::LOOKUPS_PER_HOUR || $used_address >= self::LOOKUPS_PER_ADDRESS ) {
 			return array( 'lookup limit reached' );
 		}
 
-		set_transient( $visitor, $used_visitor + 1, HOUR_IN_SECONDS );
+		set_transient( $counter, $used_visitor + 1, HOUR_IN_SECONDS );
 		set_transient( $address, $used_address + 1, HOUR_IN_SECONDS );
 
 		$texts                       = (array) $provider::screen_checkout_phone( $phone );
 		$found[ $phone_k ][ $class ] = $texts;
-
-		if ( $session ) {
-			$session->set( self::SESSION_KEY, $found );
-		}
+		$keep( $found );
 
 		return $texts;
 	}

@@ -57,6 +57,7 @@ class Checks_Nepostop_Schema extends Area_Schema {
 				'title'   => __( 'Hide these payment methods', 'nashenski-commerce' ),
 				'help'    => __( 'The checked payment methods are not offered to a customer that this service flags at the level of warning above.', 'nashenski-commerce' ),
 				'choices' => Phone_Checks::payment_method_choices(),
+				'wc'      => Phone_Checks::methods_row_extras(),
 			),
 			'nepostop_share_waybills' => array( 'check', __( 'Share waybill numbers with nepostop.com', 'nashenski-commerce' ), __( 'Sends your Speedy and Econt tracking numbers to nepostop.com, where you can follow them. This helps the service.', 'nashenski-commerce' ) ),
 		);

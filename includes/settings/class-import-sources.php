@@ -408,8 +408,8 @@ class Import_Sources {
 			return array( self::first_text( $slug ) );
 		}
 
-		// A shop with thousands of old orders must not stop halfway: documents stay paused until the import ends.
-		wc_set_time_limit( 0 );
+		// A shop with thousands of old orders must not stop halfway: documents stay paused until the import ends. Ten minutes, not unlimited.
+		wc_set_time_limit( 600 );
 
 		$count  = array(
 			'settings'  => 0,

@@ -88,14 +88,15 @@ class Request {
 	}
 
 	/**
-	 * The order a label request is about; the request ends when there is none.
+	 * The order a label request is about (a FluentCart order's id is fc-{id}); the request ends when there
+	 * is none.
 	 *
-	 * @return \WC_Order
+	 * @return \WC_Order|\Nashenski\Store\Fluent_Order
 	 */
 	public static function label_order() {
 		$id    = self::label( 'waybill_order', 0 );
-		$order = is_scalar( $id ) ? wc_get_order( absint( $id ) ) : false;
-		if ( ! $order instanceof \WC_Order ) {
+		$order = is_scalar( $id ) ? \Nashenski\Store\Orders::get( \Nashenski\Store\Orders::from_request( $id ) ) : false;
+		if ( ! \Nashenski\Store\Orders::is_order( $order ) ) {
 			self::incomplete();
 		}
 

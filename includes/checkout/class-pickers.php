@@ -68,7 +68,7 @@ class Pickers {
 		add_action( 'wp_ajax_nopriv_nashenski_search_towns', array( __CLASS__, 'search_towns' ) );
 
 		// Late, so add-ons filter the couriers' own data before the names change language.
-		add_filter( 'nashenski_places_list', fn( $items, $kind, $courier ) => self::localize_places( $items, $courier ), 99, 3 );
+		add_filter( 'nashenski_places_list', array( __CLASS__, 'localize_list' ), 99, 3 );
 	}
 
 	/**
@@ -81,6 +81,18 @@ class Pickers {
 		$locale = '' !== $locale ? $locale : determine_locale();
 
 		return (bool) apply_filters( 'nashenski_latin_place_names', 0 !== strpos( $locale, 'bg' ), $locale );
+	}
+
+	/**
+	 * The nashenski_places_list filter: localize_places() of the list.
+	 *
+	 * @param mixed  $items   Offices or lockers as the courier sends them.
+	 * @param string $kind    List kind.
+	 * @param string $courier Courier.
+	 * @return mixed
+	 */
+	public static function localize_list( $items, $kind, $courier ) {
+		return self::localize_places( $items, $courier );
 	}
 
 	/**
@@ -174,7 +186,7 @@ class Pickers {
 		}
 
 		// The towns come from Econt: the checkout does not contact it when the shop has not turned the town search on.
-		if ( 'nashenski_pickers' === $action && ! self::town_picker() ) {
+		if ( 'nashenski_pickers' === $action && ! self::town_picker() && ! Fluent_Pickers::town_picker() ) {
 			wp_send_json_error( array(), 404 );
 		}
 
@@ -426,24 +438,13 @@ class Pickers {
 			return;
 		}
 
-		$why = array(
-			On_Request::SIZE   => __( 'the parcel is too big for the courier\'s automatic price', 'nashenski-commerce' ),
-			On_Request::ABROAD => __( 'the courier could not price the delivery abroad', 'nashenski-commerce' ),
-		);
-
 		foreach ( $order->get_shipping_methods() as $item ) {
-			$asked = (string) $item->get_meta( On_Request::META );
+			$note = self::on_request_note( (string) $item->get_meta( On_Request::META ), $item->get_name() );
 
-			if ( isset( $why[ $asked ] ) ) {
-				/* translators: 1: shipping method name, for example Econt office, 2: the reason */
-				$note = sprintf( __( 'The delivery price of "%1$s" is to be agreed with the customer (%2$s). Contact the customer and add the delivery price to the order.', 'nashenski-commerce' ), $item->get_name(), $why[ $asked ] );
-			} elseif ( On_Request::SHOP_PRICE === $asked ) {
-				/* translators: %s: shipping method name, for example Econt office */
-				$note = sprintf( __( 'The courier could not price or carry the parcel of "%s", so the order has the shop\'s own delivery price. Check the delivery with the courier before sending.', 'nashenski-commerce' ), $item->get_name() );
-			} elseif ( Public_Price::is_public( array( 'price_source' => $item->get_meta( 'price_source' ) ) ) ) {
+			if ( '' === $note && Public_Price::is_public( array( 'price_source' => $item->get_meta( 'price_source' ) ) ) ) {
 				/* translators: %s: shipping method name, for example Econt office */
 				$note = sprintf( __( 'The courier did not answer at checkout, so "%s" was priced from the public price list. The customer was told the price may differ. Check the courier login and the courier page.', 'nashenski-commerce' ), $item->get_name() );
-			} else {
+			} elseif ( '' === $note ) {
 				continue;
 			}
 
@@ -452,6 +453,33 @@ class Pickers {
 			$order->save_meta_data();
 			return;
 		}
+	}
+
+	/**
+	 * The shop's note for a delivery price to be agreed, or for the shop's own price of a parcel the courier
+	 * could not price or carry (both shops: Fluent_Pickers::save() too).
+	 *
+	 * @param string $asked The delivery line's On_Request::META.
+	 * @param string $name  Shipping method name.
+	 * @return string The note, empty for any other delivery.
+	 */
+	public static function on_request_note( $asked, $name ) {
+		$why = array(
+			On_Request::SIZE   => __( 'the parcel is too big for the courier\'s automatic price', 'nashenski-commerce' ),
+			On_Request::ABROAD => __( 'the courier could not price the delivery abroad', 'nashenski-commerce' ),
+		);
+
+		if ( isset( $why[ $asked ] ) ) {
+			/* translators: 1: shipping method name, for example Econt office, 2: the reason */
+			return sprintf( __( 'The delivery price of "%1$s" is to be agreed with the customer (%2$s). Contact the customer and add the delivery price to the order.', 'nashenski-commerce' ), $name, $why[ $asked ] );
+		}
+
+		if ( On_Request::SHOP_PRICE === $asked ) {
+			/* translators: %s: shipping method name, for example Econt office */
+			return sprintf( __( 'The courier could not price or carry the parcel of "%s", so the order has the shop\'s own delivery price. Check the delivery with the courier before sending.', 'nashenski-commerce' ), $name );
+		}
+
+		return '';
 	}
 
 	/**
@@ -743,6 +771,45 @@ class Pickers {
 	 * @return array
 	 */
 	public static function config() {
+		return array_merge(
+			self::list_config(),
+			array(
+				'rates'      => self::rate_types(),
+				'townPicker' => self::town_picker(),
+				'logos'      => Courier_Logos::for_checkout(),
+				'showType'   => 'no' !== \Nashenski\Core\Settings::get( 'checkout', 'look_delivery_kind' ),
+				'pending'    => self::pending_text(),
+				'publicNote' => Public_Price::buyer_note(),
+				// Short texts of the block checkout's option cards (the long ones go to its summary).
+				'cardTexts'  => 'plain' === Appearance::layout() ? null : array(
+					'pending'   => __( 'Price after address', 'nashenski-commerce' ),
+					'toCourier' => __( 'to the courier', 'nashenski-commerce' ),
+				),
+				/* translators: %s: delivery price, for example 6,50 € */
+				'courierFee' => __( '%s, paid to the courier on delivery, not included in the total', 'nashenski-commerce' ),
+				'freeOver'   => 'yes' === \Nashenski\Core\Settings::get( 'checkout', 'look_free_label' ),
+				'freeBar'    => 'yes' === \Nashenski\Core\Settings::get( 'checkout', 'look_free_bar' ),
+				// The store's money format, for amounts the script writes ("Free shipping over 50,00 €").
+				'currency'   => array(
+					'symbol'   => html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' ),
+					'format'   => html_entity_decode( get_woocommerce_price_format(), ENT_QUOTES, 'UTF-8' ),
+					'decimals' => wc_get_price_decimals(),
+					'decimal'  => wc_get_price_decimal_separator(),
+					'thousand' => wc_get_price_thousand_separator(),
+				),
+				// Fees paid to the courier are in the store's currency (Courier_Fee::rate()).
+				'feeSymbol'  => html_entity_decode( get_woocommerce_currency_symbol( get_option( 'woocommerce_currency' ) ), ENT_QUOTES, 'UTF-8' ),
+			)
+		);
+	}
+
+	/**
+	 * The picker settings and texts that need no WooCommerce: the lists, the map and the messages. The
+	 * FluentCart checkout uses only these (Fluent_Pickers).
+	 *
+	 * @return array
+	 */
+	public static function list_config() {
 		$connected = array();
 
 		foreach ( \Nashenski\Core\Commerce::COURIERS as $courier ) {
@@ -759,46 +826,21 @@ class Pickers {
 		}
 
 		return array(
-			'ajaxUrl'    => admin_url( 'admin-ajax.php' ),
-			'nonce'      => wp_create_nonce( 'nashenski_pickers' ),
-			'locale'     => determine_locale(),
-			'latin'      => self::latin_names(),
-			'rates'      => self::rate_types(),
-			'connected'  => $connected,
-			'townPicker' => self::town_picker(),
-			'logos'      => 'no' === \Nashenski\Core\Settings::get( 'checkout', 'courier_logos' ) ? array() : Courier_Logos::get_logos(),
-			'showType'   => 'no' !== \Nashenski\Core\Settings::get( 'checkout', 'look_delivery_kind' ),
-			'pending'    => self::pending_text(),
-			'publicNote' => Public_Price::buyer_note(),
+			'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
+			'nonce'     => wp_create_nonce( 'nashenski_pickers' ),
+			'locale'    => determine_locale(),
+			'latin'     => self::latin_names(),
+			'connected' => $connected,
 			// Price to be agreed, or a locker that cannot take the cart: the price text and the note, by reason.
-			'onRequest'  => $on_request,
-			// Short texts of the block checkout's option cards (the long ones go to its summary).
-			'cardTexts'  => 'plain' === Appearance::layout() ? null : array(
-				'pending'   => __( 'Price after address', 'nashenski-commerce' ),
-				'toCourier' => __( 'to the courier', 'nashenski-commerce' ),
-			),
-			/* translators: %s: delivery price, for example 6,50 € */
-			'courierFee' => __( '%s, paid to the courier on delivery, not included in the total', 'nashenski-commerce' ),
-			'freeOver'   => 'yes' === \Nashenski\Core\Settings::get( 'checkout', 'look_free_label' ),
-			'freeBar'    => 'yes' === \Nashenski\Core\Settings::get( 'checkout', 'look_free_bar' ),
-			// The store's money format, for amounts the script writes ("Free shipping over 50,00 €").
-			'currency'   => array(
-				'symbol'   => html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' ),
-				'format'   => html_entity_decode( get_woocommerce_price_format(), ENT_QUOTES, 'UTF-8' ),
-				'decimals' => wc_get_price_decimals(),
-				'decimal'  => wc_get_price_decimal_separator(),
-				'thousand' => wc_get_price_thousand_separator(),
-			),
-			// Fees paid to the courier are in the store's currency (Courier_Fee::rate()).
-			'feeSymbol'  => html_entity_decode( get_woocommerce_currency_symbol( get_option( 'woocommerce_currency' ) ), ENT_QUOTES, 'UTF-8' ),
-			'types'      => array(
+			'onRequest' => $on_request,
+			'types'     => array(
 				'office'  => __( 'To an office', 'nashenski-commerce' ),
 				'automat' => __( 'To a parcel locker', 'nashenski-commerce' ),
 				'locker'  => __( 'To a parcel locker', 'nashenski-commerce' ),
 				'apm'     => __( 'To a parcel locker', 'nashenski-commerce' ),
 				'address' => __( 'To your address', 'nashenski-commerce' ),
 			),
-			'i18n'       => array(
+			'i18n'      => array(
 				'office'       => __( 'Office', 'nashenski-commerce' ),
 				'automat'      => __( 'Parcel locker', 'nashenski-commerce' ),
 				'locker'       => __( 'Parcel locker', 'nashenski-commerce' ),
@@ -839,7 +881,7 @@ class Pickers {
 				/* translators: %s: region name */
 				'region'       => __( '%s region', 'nashenski-commerce' ),
 			),
-			'maps'       => array(
+			'maps'      => array(
 				'econt'  => 'https://officelocator.econt.com/',
 				'speedy' => 'https://services.speedy.bg/office_locator_widget_v3/office_locator.php',
 			),

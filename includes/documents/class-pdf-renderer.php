@@ -39,6 +39,13 @@ class Pdf_Renderer {
 	private $view;
 
 	/**
+	 * Paper chosen with use_paper(), '' for the one of the PDF appearance settings.
+	 *
+	 * @var string
+	 */
+	private $paper = '';
+
+	/**
 	 * Folders Dompdf may read local files from (the logo's), for this request.
 	 *
 	 * @var string[]
@@ -90,6 +97,16 @@ class Pdf_Renderer {
 	}
 
 	/**
+	 * Sets the paper of this printer, A4 or letter, for a PDF whose look is not the invoices' (the voucher). Without it
+	 * the paper of Documents > PDF appearance is used.
+	 *
+	 * @param string $paper A4 or letter.
+	 */
+	public function use_paper( $paper ) {
+		$this->paper = (string) $paper;
+	}
+
+	/**
 	 * Lets Dompdf open local files in a folder.
 	 *
 	 * @param string $folder Folder.
@@ -126,7 +143,7 @@ class Pdf_Renderer {
 
 		$dompdf = new Dompdf( new Options( $settings ) );
 		$dompdf->setBasePath( Cache_Files::cache_folder( 'pdf-logo' ) );
-		$dompdf->setPaper( 'letter' === ( Pdf_Style::get()['paper'] ?? '' ) ? 'letter' : 'A4' );
+		$dompdf->setPaper( 'letter' === ( '' !== $this->paper ? $this->paper : ( Pdf_Style::get()['paper'] ?? '' ) ) ? 'letter' : 'A4' );
 
 		do_action( 'nashenski_document_renderer_ready', $dompdf, $dompdf->getOptions() );
 
@@ -231,7 +248,12 @@ class Pdf_Renderer {
 
 			if ( ! isset( self::$failed_views[ $this->view ] ) ) {
 				self::$failed_views[ $this->view ] = true;
-				wc_get_logger()->warning( sprintf( 'The PDF template %s failed (%s), so the bundled template was used. A template copied from 0.21 must be made again from includes/documents/views/document.php.', $this->view, $e->getMessage() ), array( 'source' => 'nashenski' ) );
+				$line                              = sprintf( 'The PDF template %s failed (%s), so the bundled template was used. A template copied from 0.21 must be made again from includes/documents/views/document.php.', $this->view, $e->getMessage() );
+				if ( function_exists( 'wc_get_logger' ) ) {
+					wc_get_logger()->warning( $line, array( 'source' => 'nashenski' ) );
+				} else {
+					\Nashenski\Store\Shop::log( $line );
+				}
 			}
 			$this->view = $this->default_view();
 

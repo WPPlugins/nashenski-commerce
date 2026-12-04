@@ -18,6 +18,10 @@ defined( 'ABSPATH' ) || exit;
  * subject and body in WooCommerce > Settings > Emails. Each reminder carries a link that refills the
  * cart and a single-use coupon made for that cart. Nothing leaves the site.
  *
+ * FluentCart carts come into the same table through Fluent_Carts (session key "fct:" and the FluentCart
+ * cart hash, which the row also keeps in fluent_cart): one list, one schedule, the same links. Their
+ * reminders go out with wp_mail and the same texts, and name only the manual coupon.
+ *
  * Cart row states: open (counts and can get reminders), recovered (an order was placed from it),
  * emptied (the shopper emptied the cart), unsubscribed (the shopper clicked the link in a reminder).
  * A row keeps its session key only while it is open, so each finished cart frees the key for the next one.
@@ -29,7 +33,7 @@ defined( 'ABSPATH' ) || exit;
 class Tracker {
 	const TABLE           = 'nashenski_carts';
 	const DB_OPTION       = 'nashenski_carts_db_version';
-	const DB_VERSION      = '2';
+	const DB_VERSION      = '3';
 	const SEND_HOOK       = 'nashenski_job_carts_remind';
 	const CLEAN_HOOK      = 'nashenski_job_carts_clean';
 	const GROUP           = 'nashenski';
@@ -191,6 +195,7 @@ class Tracker {
 			created_at datetime NOT NULL,
 			last_activity datetime NOT NULL,
 			last_email datetime DEFAULT NULL,
+			fluent_cart varchar(64) NOT NULL DEFAULT '',
 			PRIMARY KEY  (id),
 			UNIQUE KEY session_key (session_key),
 			KEY status_activity (status,last_activity),
@@ -315,7 +320,7 @@ class Tracker {
 	 * @param string $key Session key.
 	 * @return int
 	 */
-	private static function session_row( $key ) {
+	public static function session_row( $key ) {
 		global $wpdb;
 
 		$cache = self::cache_key( 'session', $key );
@@ -353,12 +358,50 @@ class Tracker {
 	 * @param string $key    Session key.
 	 * @param string $status New status: emptied or recovered.
 	 */
-	private static function close_open( $key, $status ) {
+	public static function close_open( $key, $status ) {
 		global $wpdb;
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own carts table; WordPress has no API for it.
 		$wpdb->query( $wpdb->prepare( 'UPDATE %i SET status = %s, session_key = NULL WHERE session_key = %s AND status = %s', self::table(), $status, $key, 'open' ) );
 		wp_cache_delete( 'last_changed', self::CACHE_GROUP );
+	}
+
+	/**
+	 * Saves a cart by its session key: updates the open row, or makes one when $create. Used for the
+	 * FluentCart carts (Fluent_Carts).
+	 *
+	 * @param string $key    Session key.
+	 * @param array  $fields Columns to write.
+	 * @param bool   $create Make a row when the key has none.
+	 * @return bool Whether a row was written.
+	 */
+	public static function record( $key, $fields, $create ) {
+		global $wpdb;
+
+		$id = self::session_row( $key );
+
+		if ( $id ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own carts table; WordPress has no API for it.
+			$wpdb->update( self::table(), $fields, array( 'id' => $id ) );
+		} elseif ( $create ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own carts table; WordPress has no API for it.
+			$wpdb->insert(
+				self::table(),
+				$fields + array(
+					'session_key' => $key,
+					'status'      => 'open',
+					'step'        => 'cart',
+					'token'       => wp_generate_password( 32, false ),
+					'created_at'  => current_time( 'mysql', true ),
+				)
+			);
+		} else {
+			return false;
+		}
+
+		wp_cache_delete( 'last_changed', self::CACHE_GROUP );
+
+		return true;
 	}
 
 	/**
@@ -586,6 +629,10 @@ class Tracker {
 		$coupon = self::coupon_for( $row );
 		$data   = self::email_data( $row, $coupon );
 
+		if ( ! empty( $row->fluent_cart ) ) {
+			return Fluent_Carts::send( $row, $data );
+		}
+
 		$mailer = function_exists( 'WC' ) && WC()->mailer() ? WC()->mailer() : null;
 
 		if ( $mailer && isset( $mailer->emails[ self::EMAIL_ID ] ) && $mailer->emails[ self::EMAIL_ID ] instanceof Reminder_Mail ) {
@@ -611,7 +658,7 @@ class Tracker {
 			$lines[] = sprintf( '- %s x %d', isset( $item['name'] ) ? $item['name'] : '', isset( $item['quantity'] ) ? (int) $item['quantity'] : 1 );
 		}
 
-		$total = html_entity_decode( wp_strip_all_tags( wc_price( $row->cart_total, array( 'currency' => $row->currency ) ) ), ENT_QUOTES, 'UTF-8' );
+		$total = self::price( $row->cart_total, $row->currency );
 
 		return array(
 			// The name is typed by anyone at checkout: no web addresses in a mail the shop sends.
@@ -625,9 +672,48 @@ class Tracker {
 				: '',
 			'resume_link'      => add_query_arg( self::RESUME_VAR, $row->token, home_url( '/' ) ),
 			'unsubscribe_link' => add_query_arg( self::UNSUBSCRIBE_VAR, $row->token, home_url( '/' ) ),
-			'cart_url'         => wc_get_cart_url(),
+			'cart_url'         => function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : home_url( '/' ),
 			'site_title'       => get_bloginfo( 'name' ),
 			'email'            => $row->email,
+		);
+	}
+
+	/**
+	 * An amount as plain text in the shop's price format: WooCommerce's when it is active, else
+	 * FluentCart's (FluentCart-only shops).
+	 *
+	 * @param float  $amount   Amount.
+	 * @param string $currency Currency code.
+	 * @return string
+	 */
+	public static function price( $amount, $currency = '' ) {
+		if ( function_exists( 'wc_price' ) ) {
+			$html = wc_price( (float) $amount, '' !== (string) $currency ? array( 'currency' => (string) $currency ) : array() );
+		} elseif ( class_exists( \FluentCart\App\Helpers\Helper::class ) ) {
+			$html = \FluentCart\App\Helpers\Helper::toDecimal( (int) round( (float) $amount * 100 ) );
+		} else {
+			$html = number_format_i18n( (float) $amount, 2 ) . ' ' . $currency;
+		}
+
+		return trim( html_entity_decode( wp_strip_all_tags( (string) $html ), ENT_QUOTES, 'UTF-8' ) );
+	}
+
+	/**
+	 * The default subject, heading and body of a reminder, with the placeholders in braces.
+	 *
+	 * @return string[]
+	 */
+	public static function reminder_texts() {
+		return array(
+			/* translators: %s: site name (the {site_title} placeholder) */
+			'subject' => __( 'You left items in your cart at {site_title}', 'nashenski-commerce' ),
+			'heading' => __( 'You left something in your cart', 'nashenski-commerce' ),
+			'message' => sprintf(
+				/* translators: 1: link back to the cart, 2: link that stops the emails. The words in braces are filled in when the email is sent. */
+				__( "Hello {name},\n\nYou left these items in your cart:\n\n{items}\n\nTotal: {cart_total}\n\n{coupon_line}\n\n%1\$s\n\nDo not want these emails? %2\$s", 'nashenski-commerce' ),
+				'<a href="{resume_link}">' . esc_html__( 'Go back to your cart', 'nashenski-commerce' ) . '</a>',
+				'<a href="{unsubscribe_link}">' . esc_html__( 'Unsubscribe here', 'nashenski-commerce' ) . '</a>'
+			),
 		);
 	}
 
@@ -638,6 +724,11 @@ class Tracker {
 	 * @param mixed $row Row.
 	 */
 	public static function coupon_for( $row ) {
+		// The automatic coupon is a WooCommerce coupon, which a FluentCart checkout does not take.
+		if ( ! empty( $row->fluent_cart ) ) {
+			return self::manual_coupon();
+		}
+
 		$amount = (float) str_replace( ',', '.', (string) \Nashenski\Core\Settings::get( 'carts', 'coupon_amount' ) );
 
 		if ( 'yes' !== \Nashenski\Core\Settings::get( 'carts', 'coupon_auto' ) || $amount <= 0 ) {
@@ -774,7 +865,7 @@ class Tracker {
 		$token = is_scalar( $token ) ? sanitize_text_field( (string) $token ) : '';
 		$row   = null;
 
-		if ( '' !== $token && get_option( self::DB_OPTION ) && function_exists( 'WC' ) && WC()->cart && WC()->session ) {
+		if ( '' !== $token && get_option( self::DB_OPTION ) ) {
 			global $wpdb;
 
 			$cache = self::cache_key( 'token', $token );
@@ -787,8 +878,14 @@ class Tracker {
 			}
 		}
 
+		// A FluentCart cart opens again in FluentCart's checkout.
+		if ( $row && ! empty( $row->fluent_cart ) && \Nashenski\Store\Shops::has_fluent() ) {
+			wp_safe_redirect( Fluent_Carts::resume_url( $row ) );
+			exit;
+		}
+
 		// A link we cannot use goes to the home page: with a registered query var in the address WordPress would show the posts list, not the static front page.
-		if ( ! $row ) {
+		if ( ! $row || ! empty( $row->fluent_cart ) || ! function_exists( 'WC' ) || ! WC()->cart || ! WC()->session ) {
 			wp_safe_redirect( home_url( '/' ) );
 			exit;
 		}
@@ -1043,7 +1140,7 @@ class Tracker {
 		}
 
 		foreach ( array_filter( array_map( 'absint', (array) $coupons ) ) as $coupon_id ) {
-			if ( 'shop_coupon' !== get_post_type( $coupon_id ) ) {
+			if ( ! class_exists( 'WC_Coupon' ) || 'shop_coupon' !== get_post_type( $coupon_id ) ) {
 				continue;
 			}
 
@@ -1082,6 +1179,8 @@ class Tracker {
 			__( 'When the customer opens the office map at checkout, the map page of Econt or Speedy loads with the town of the delivery. The Speedy map uses Google Maps.', 'nashenski-commerce' ),
 			__( 'When the store turns on customer checks, the phone number of the order is sent to the services it chose: nekorekten.com, Connectix or NepoStop. A report the store sends to nekorekten.com carries the name, phone and email of that order.', 'nashenski-commerce' ),
 			__( 'A VAT number a company types at checkout is sent to the VIES service of the European Commission to be checked.', 'nashenski-commerce' ),
+			__( 'When the store turns on the company lookup, the EIK a company types at checkout is sent to CompanyBook to fill in the company details.', 'nashenski-commerce' ),
+			__( 'Nothing is sent to nashenski.com, the plugin author\'s site. Only the plugin\'s help page in the admin links to it.', 'nashenski-commerce' ),
 		);
 
 		wp_add_privacy_policy_content( 'Nashenski Commerce', '<p>' . implode( '</p><p>', array_map( 'esc_html', $lines ) ) . '</p>' );

@@ -9,6 +9,8 @@ namespace Nashenski\Accounting\Nra;
 
 use Nashenski\Documents\Order_Files;
 use Nashenski\Courier\Fee;
+use Nashenski\Store\Orders;
+use Nashenski\Store\Shop;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -96,7 +98,7 @@ class Sale {
 	public function __construct( $woo_order, $generate_files ) {
 		Fee::decide( $woo_order );
 
-		list( $this->vat_group, $this->vat_groups, $this->tax ) = array( \Nashenski\Core\Settings::get( 'nra', 'vat_group' ), \Nashenski\Core\Lists::vat_groups(), new \WC_Tax() );
+		list( $this->vat_group, $this->vat_groups, $this->tax ) = array( \Nashenski\Core\Settings::get( 'nra', 'vat_group' ), \Nashenski\Core\Lists::vat_groups(), class_exists( 'WC_Tax' ) ? new \WC_Tax() : null );
 
 		$this->order_id_to_show = apply_filters( 'nashenski_export_nra_order_number', $woo_order->get_order_number(), $woo_order );
 		$this->read_document_number( $woo_order, 'true' === $generate_files );
@@ -118,7 +120,7 @@ class Sale {
 
 			Order_Files::make_documents( $id );
 
-			$order  = wc_get_order( $id ) ? wc_get_order( $id ) : $order;
+			$order  = Orders::get( $id ) ? Orders::get( $id ) : $order;
 			$number = (string) $order->get_meta( '_nashenski_receipt_number' );
 		}
 
@@ -134,6 +136,12 @@ class Sale {
 		$saved                = $this->wc_order->get_meta( '_nashenski_nra_payment' );
 		$this->payment_method = $saved;
 
+		// Vouchers paid it all: the payment type is "Another payment type" (the order has no gateway to ask).
+		if ( \Nashenski\Coupons\Voucher::pays_all( $this->wc_order ) ) {
+			$this->payment_kind = \Nashenski\Coupons\Voucher::PAYM;
+			return;
+		}
+
 		if ( is_array( $saved ) && $saved ) {
 			$this->payment_kind = $saved['type'] ?? null;
 			$this->pos_number   = $saved['pos_number'] ?? null;
@@ -141,10 +149,19 @@ class Sale {
 			return;
 		}
 
-		$gateway  = $this->wc_order->get_payment_method();
-		$gateways = WC()->payment_gateways()->payment_gateways();
+		$gateway = $this->wc_order->get_payment_method();
 
-		if ( empty( $gateways[ $gateway ] ) || ! wc_string_to_bool( $gateways[ $gateway ]->enabled ) ) {
+		if ( Orders::is_fluent( $this->wc_order ) ) {
+			// FluentCart's methods have their own rows (fluent_{slug}); the view calls unpaid cash on delivery cod.
+			$slug    = 'cod' === $gateway ? 'offline_payment' : $gateway;
+			$on      = isset( \Nashenski\Store\Fluent_Gateways::enabled()[ $slug ] );
+			$gateway = \Nashenski\Store\Fluent_Gateways::PREFIX . $slug;
+		} else {
+			$gateways = WC()->payment_gateways()->payment_gateways();
+			$on       = ! empty( $gateways[ $gateway ] ) && wc_string_to_bool( $gateways[ $gateway ]->enabled );
+		}
+
+		if ( ! $on ) {
 			return;
 		}
 
@@ -162,15 +179,15 @@ class Sale {
 		$order    = $this->wc_order;
 		$discount = $order->get_total_discount();
 
-		if ( ! wc_tax_enabled() ) {
+		if ( ! Shop::tax_enabled( $order ) ) {
 			$discount = \Nashenski\Core\Vat::net_price( $discount, $this->shop_rate(), true );
 		}
 
 		return array(
 			'order_id'              => $this->order_id_to_show,
-			'date_created'          => $order->get_date_created()->format( 'Y-m-d' ),
+			'date_created'          => self::day( $order->get_date_created() ),
 			'order_document_number' => $this->order_document_number,
-			'date_modified'         => $order->get_date_modified()->format( 'Y-m-d' ),
+			'date_modified'         => self::day( $order->get_date_modified() ),
 			'total_discount'        => apply_filters( 'nashenski_export_nra_discount', $discount, $order ),
 			'payment_method_type'   => $this->payment_kind,
 			'pos_number'            => $this->pos_number,
@@ -191,13 +208,13 @@ class Sale {
 
 		foreach ( $order->get_items() as $item ) {
 			// A line with no amount before discount stays out; a fully discounted one stays in.
-			if ( $item->get_subtotal() ) {
+			if ( $this->has_amount( $item->get_subtotal() ) ) {
 				$lines[] = $this->goods_line( $item, round( $item->get_subtotal() + $item->get_subtotal_tax(), 2 ), $item->get_total() );
 			}
 		}
 
 		foreach ( $order->get_items( 'fee' ) as $item ) {
-			if ( $item->get_total() ) {
+			if ( $this->has_amount( $item->get_total() ) ) {
 				$gross   = $item->get_total() + $item->get_total_tax();
 				$lines[] = $this->goods_line( $item, $gross, $gross );
 			}
@@ -207,7 +224,7 @@ class Sale {
 		$shipping = Fee::shop_collects( $order ) ? $order->get_items( 'shipping' ) : array();
 
 		foreach ( $shipping as $item ) {
-			if ( $item->get_total() ) {
+			if ( $this->has_amount( $item->get_total() ) ) {
 				$lines[] = $this->delivery_line( $item );
 			}
 		}
@@ -224,9 +241,10 @@ class Sale {
 	 * @return array
 	 */
 	private function goods_line( $item, $gross, $net ) {
-		$line = $this->line( $item, $item->get_name(), $gross, \Nashenski\Core\Vat::line_rate( $item, $this->wc_order ) );
+		$taxes = Shop::tax_enabled( $this->wc_order );
+		$line  = $this->line( $item, $item->get_name(), $gross, \Nashenski\Core\Vat::line_rate( $item, $this->wc_order ) );
 
-		$line['line_tax'] = wc_tax_enabled() ? $item->get_total_tax() : \Nashenski\Core\Vat::vat_in( $net, $line['vat_rate'] );
+		$line['line_tax'] = $taxes ? $item->get_total_tax() : \Nashenski\Core\Vat::vat_in( $net, $line['vat_rate'] );
 
 		return $line;
 	}
@@ -242,9 +260,11 @@ class Sale {
 		$order = $this->wc_order;
 		$rate  = $this->shop_rate();
 
-		if ( wc_tax_enabled() && $item->get_total_tax() ) { // Truthy as in v0.21.12: a stored '0.00' counts as taxed.
+		$taxes = Shop::tax_enabled( $order );
+
+		if ( $taxes && $item->get_total_tax() ) { // Truthy as in v0.21.12: a stored '0.00' counts as taxed.
 			$rate = \Nashenski\Core\Vat::delivery_rate( $order );
-		} elseif ( wc_tax_enabled() && \Nashenski\Core\Vat::delivery_untaxed( $item, $order ) ) {
+		} elseif ( $taxes && \Nashenski\Core\Vat::delivery_untaxed( $item, $order ) ) {
 			$rate = 0;
 		}
 
@@ -270,6 +290,27 @@ class Sale {
 			'total'    => $gross,
 			'vat_rate' => apply_filters( 'nashenski_export_nra_line_vat', $rate, $item, $this->wc_order ),
 		);
+	}
+
+	/**
+	 * Whether a line amount counts. A FluentCart line gives "0.00" for nothing, so it is read as a number;
+	 * a WooCommerce line keeps the test it always had (its file output stays the same).
+	 *
+	 * @param mixed $amount Amount.
+	 * @return bool
+	 */
+	private function has_amount( $amount ) {
+		return Orders::is_fluent( $this->wc_order ) ? 0.0 !== (float) $amount : (bool) $amount;
+	}
+
+	/**
+	 * A date as the day in the site time zone (WooCommerce dates carry that zone; FluentCart's are UTC).
+	 *
+	 * @param \DateTimeInterface $date Date.
+	 * @return string Y-m-d.
+	 */
+	public static function day( $date ) {
+		return wp_date( 'Y-m-d', $date->getTimestamp() );
 	}
 
 	/**

@@ -8,7 +8,8 @@
  * value. Before the waybill the box is the form; after it, the summary with one row per parcel
  * number (the other boxes of the order are waybills of their own).
  */
-( function () {
+window.nashenskiWaybillMount = window.nashenskiWaybillMount || {};
+window.nashenskiWaybillMount.boxnow = function () {
 	'use strict';
 
 	var L = window.nashenskiWaybillBox;
@@ -291,4 +292,7 @@
 	}
 
 	box = L.mount( mountPoint, 'boxnow', view );
-}() );
+};
+
+// WooCommerce prints the box with the page, so it mounts at once; FluentCart draws it later (waybill-fluent.js).
+window.nashenskiWaybillMount.boxnow();

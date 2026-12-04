@@ -160,7 +160,7 @@ class Boxnow_Schema extends Area_Schema {
 	 * @return array
 	 */
 	private static function price_tables() {
-		$currency = get_woocommerce_currency_symbol();
+		$currency = function_exists( 'get_woocommerce_currency_symbol' ) ? get_woocommerce_currency_symbol() : ( class_exists( '\FluentCart\Api\CurrencySettings' ) ? (string) \FluentCart\Api\CurrencySettings::get( 'currency_sign' ) : '' );
 		$texts    = array(
 			'separator_text' => ' ' . _x( 'up to', 'between the two numbers of a range', 'nashenski-commerce' ) . ' ',
 			'price_text'     => __( 'Price', 'nashenski-commerce' ),

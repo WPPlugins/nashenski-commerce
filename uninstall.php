@@ -2,13 +2,20 @@
 /**
  * Runs when the plugin is deleted from the Plugins screen.
  *
- * Removes scheduled jobs, the abandoned carts table (customer emails and phones), transients, the courier cache
- * and the options that only remember the state of a screen, on every site of a network.
+ * Removes scheduled jobs, the abandoned carts table (customer emails and phones), transients, the courier cache,
+ * the courier account data the plugin downloads again after a login, and the options that only remember the
+ * state of a screen, on every site of a network.
  *
  * What stays, because invoices and store data are legal records:
- * - the settings (nashenski_settings_*, the shipping method settings WooCommerce keeps, nashenski_export_templates);
+ * - the settings: one option per area (nashenski_store, nashenski_documents, nashenski_nra, nashenski_checkout,
+ *   nashenski_checks, nashenski_carts, nashenski_coupons, nashenski_modules, nashenski_quick_order,
+ *   nashenski_shipping, nashenski_courier_econt, nashenski_courier_speedy, nashenski_courier_boxnow,
+ *   nashenski_courier_pigeon), the shop's own price lists nashenski_price_list_*, the 0.21 names
+ *   nashenski_settings_*, the shipping method settings WooCommerce keeps and nashenski_export_templates.
+ *   Their secrets go: courier logins and passwords, API keys and tokens, the CompanyBook key;
  * - order data and the document files, with nashenski_documents_dir, the name of their folder;
- * - document numbering: the next numbers in the settings and nashenski_n18_state, so no number repeats;
+ * - document numbering: nashenski_counter_invoice, nashenski_counter_receipt, nashenski_n18_state and
+ *   nashenski_bulcom_state, so no number repeats;
  * - nashenski_version and the flags of what was already migrated or imported from another plugin
  *   (nashenski_documents_migration*, nashenski_migrated_from_woo_bg, nashenski_imported_sources,
  *   nashenski_imported_checkout_fields), so a reinstall does not migrate or import twice;
@@ -486,6 +493,28 @@ foreach ( $nashenski_sites as $nashenski_site ) {
 			}
 		}
 	}
+	// Logins, passwords, keys and tokens go (the keys the settings screen masks); the rest of each area stays.
+	// After the 0.21 names above, which go only where this 16A key still held a value.
+	$nashenski_secret_keys = array(
+		'nashenski_courier_econt'  => array( 'account_user', 'account_password' ),
+		'nashenski_courier_speedy' => array( 'account_user', 'account_password' ),
+		'nashenski_courier_boxnow' => array( 'account_id', 'account_secret' ),
+		'nashenski_courier_pigeon' => array( 'account_key', 'account_secret' ),
+		'nashenski_checkout'       => array( 'companybook_key' ),
+		'nashenski_checks'         => array( 'nekorekten_key', 'nepostop_key', 'connectix_token', 'connectix_secret' ),
+	);
+	foreach ( $nashenski_secret_keys as $nashenski_option => $nashenski_secrets ) {
+		$nashenski_value = get_option( $nashenski_option );
+		if ( is_array( $nashenski_value ) && array_intersect_key( $nashenski_value, array_flip( $nashenski_secrets ) ) ) {
+			update_option( $nashenski_option, array_diff_key( $nashenski_value, array_flip( $nashenski_secrets ) ) );
+		}
+	}
+	// The same secrets under their 0.21 names, on a site the data update never reached.
+	foreach ( $nashenski_old_names['settings'] as $nashenski_old => $nashenski_place ) {
+		if ( preg_match( '/^(nashenski_[a-z0-9_]+)\[(\w+)\]$/', $nashenski_place, $nashenski_key ) && in_array( $nashenski_key[2], $nashenski_secret_keys[ $nashenski_key[1] ] ?? array(), true ) ) {
+			delete_option( $nashenski_old );
+		}
+	}
 	foreach ( $nashenski_old_names['cron'] as $nashenski_hook ) {
 		wp_clear_scheduled_hook( $nashenski_hook );
 		if ( function_exists( 'as_unschedule_all_actions' ) ) {
@@ -519,6 +548,16 @@ foreach ( $nashenski_sites as $nashenski_site ) {
 		// Hashes of unsubscribed reminder emails: they belong to the dropped carts table.
 		'nashenski_carts_unsubscribed',
 	) as $nashenski_option ) {
+		delete_option( $nashenski_option );
+	}
+	// The courier account data (profiles, contract clients) and whether the login works: they belong to the logins
+	// removed above, and the plugin asks the courier again after a login. Their 0.21 copies go too, so a reinstall
+	// does not bring them back.
+	$nashenski_account = array( 'nashenski_state_account_econt', 'nashenski_state_account_speedy', 'nashenski_state_senders_speedy', 'nashenski_state_login_econt', 'nashenski_state_login_speedy', 'nashenski_state_login_pigeon' );
+	foreach ( $nashenski_account as $nashenski_option ) {
+		delete_option( $nashenski_option );
+	}
+	foreach ( array_keys( array_intersect( $nashenski_old_names['settings'], $nashenski_account ) ) as $nashenski_option ) {
 		delete_option( $nashenski_option );
 	}
 	// The 0.21 names of the two notice flags, also on a site the update never reached (the plugin updated while inactive).

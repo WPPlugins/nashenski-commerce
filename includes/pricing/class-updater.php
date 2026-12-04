@@ -574,7 +574,7 @@ class Updater {
 			wp_send_json_error( array( 'message' => __( 'You are not allowed to do this.', 'nashenski-commerce' ) ), 403 );
 		}
 
-		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+		if ( ! current_user_can( \Nashenski\Store\Shops::capability() ) ) {
 			wp_send_json_error( array( 'message' => __( 'You are not allowed to do this.', 'nashenski-commerce' ) ), 403 );
 		}
 

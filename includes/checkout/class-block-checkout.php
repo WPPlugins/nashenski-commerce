@@ -100,11 +100,17 @@ class Block_Checkout {
 	public static function validate( $order ) {
 		$errors = new \WP_Error();
 		$data   = array(
-			'billing_country' => $order->get_billing_country(),
-			'billing_phone'   => $order->get_billing_phone(),
-			'billing_email'   => $order->get_billing_email(),
-			'payment_method'  => $order->get_payment_method(),
-			'shipping_method' => WC()->session ? (array) WC()->session->get( 'chosen_shipping_methods' ) : array(),
+			'billing_country'   => $order->get_billing_country(),
+			'billing_phone'     => $order->get_billing_phone(),
+			'shipping_phone'    => $order->get_shipping_phone(),
+			'billing_email'     => $order->get_billing_email(),
+			'payment_method'    => $order->get_payment_method(),
+			'shipping_method'   => WC()->session ? (array) WC()->session->get( 'chosen_shipping_methods' ) : array(),
+			// The address the coupon location rule reads (Coupons\Woo_Rules).
+			'billing_city'      => $order->get_billing_city(),
+			'billing_postcode'  => $order->get_billing_postcode(),
+			'shipping_city'     => $order->get_shipping_city(),
+			'shipping_postcode' => $order->get_shipping_postcode(),
 		);
 
 		foreach ( self::own_callbacks( 'woocommerce_after_checkout_validation' ) as $callback ) {

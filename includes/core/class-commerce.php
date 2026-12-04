@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Commerce {
 
-	const RELEASE = '0.24.0';
+	const RELEASE = '0.26.1';
 
 	/**
 	 * WP-Cron job of the 0.21.8 step that reads the order lines.
@@ -98,6 +98,52 @@ class Commerce {
 	 * Starts the plugin.
 	 */
 	public function boot() {
+		if ( \Nashenski\Store\Shops::has_woo() ) {
+			$this->boot_woo();
+		} else {
+			$this->boot_fluent();
+		}
+		if ( \Nashenski\Store\Shops::has_fluent() ) {
+			// FluentCart runs its own checkout, so its courier carriers come in beside WooCommerce too.
+			add_filter( 'fluent_cart/shipping/carrier_providers', array( \Nashenski\Courier\Fluent_Carrier::class, 'register' ) );
+			add_filter( 'fluent_cart/shipping/available_rates', array( \Nashenski\Courier\Fluent_Carrier::class, 'order_rates' ) );
+			\Nashenski\Checkout\Fluent_Pickers::start();
+			\Nashenski\Checkout\Fluent_Look::start();
+			\Nashenski\Courier\Fluent_Waybills::start();
+			\Nashenski\Courier\Fluent_Fee::start();
+			\Nashenski\Checkout\Fluent_Minimum_Order::start();
+			add_action( 'admin_init', array( Text::class, 'shop_ajax_locale' ) );
+			\Nashenski\Carts\Fluent_Carts::start();
+			\Nashenski\Checkout\Fluent_Company::start();
+			\Nashenski\Documents\Fluent_Documents::start();
+			\Nashenski\Documents\Fluent_Rebuild::start();
+			\Nashenski\Checks\Fluent_Phone_Checks::start();
+			\Nashenski\Orders\Courier_Info::start_fluent();
+			\Nashenski\Orders\Cancel_Note::start_fluent();
+			\Nashenski\Pricing\Fluent_Price_Fix::start();
+			\Nashenski\Orders\Fluent_Waybill_List::start();
+			\Nashenski\Orders\Fluent_Couriers_Report::start();
+			\Nashenski\Orders\Fluent_Delivery_Filter::start();
+			if ( \Nashenski\Documents\Mode::enabled() ) {
+				\Nashenski\Orders\Fluent_Vies_Recheck::start();
+			}
+		}
+		// Opt-in: nothing is hooked until the shop turns it on and saves a key.
+		\Nashenski\Checkout\Company_Lookup::start();
+		// With any shop. On a shop without WooCommerce (FluentCart only) the settings and the carriers start so
+		// far: the other FluentCart parts come in with their phases (docs/plans/fluentcart.md). The public
+		// `nashenski_services_ready` and `nashenski_modules_started` actions fire only with WooCommerce,
+		// because Nashenski Pro listens to them and needs it.
+		\Nashenski\Coupons\Credit::start();
+		Pro_Handshake::start();
+		add_filter( 'robots_txt', array( __CLASS__, 'hide_documents_from_robots' ), 99, 1 );
+		add_filter( 'rest_attachment_query', array( __CLASS__, 'hide_pdfs_in_rest' ), 10, 1 );
+	}
+
+	/**
+	 * Starts the WooCommerce parts, the 16A data update (it reads WooCommerce orders) and the 0.21 upgrade steps.
+	 */
+	private function boot_woo() {
 		// The 16A data update first: its sync step must run before anything below writes settings.
 		\Nashenski\Upgrade\Upgrade::start();
 		// Before WooCommerce's own handlers, so the posted form is kept for the shipping methods.
@@ -107,20 +153,52 @@ class Commerce {
 		$stored = get_option( 'nashenski_version' );
 		$this->maybe_upgrade();
 		\Nashenski\Documents\Mode::upgrade( $stored ); // Not tied to a version change: early 0.21.10 builds need it too.
+		\Nashenski\Coupons\Voucher_Style::adopt_invoice_look( $stored ); // Once, with a flag, not tied to a version change; before the defaults below, which mark a shop as not new.
 		$this->settings_defaults();
 		\Nashenski\Compat\Hook_Bridge::start(); // The compat series: the next minor release deletes this line with includes/compat/.
 		$this->start_parts();
-		Pro_Handshake::start();
 
 		add_filter( 'plugin_action_links_' . plugin_basename( nashenski()->base_path() . 'nashenski-commerce.php' ), array( __CLASS__, 'row_links' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'load_admin_assets' ) );
-		add_filter( 'robots_txt', array( __CLASS__, 'hide_documents_from_robots' ), 99, 1 );
-		add_filter( 'rest_attachment_query', array( __CLASS__, 'hide_pdfs_in_rest' ), 10, 1 );
+	}
+
+	/**
+	 * A shop without WooCommerce (FluentCart only): the settings page and the setup under the FluentCart
+	 * menu, their scripts, the price check of the carriers' price lists, abandoned carts, the NRA monthly
+	 * mail and data exports, the waybill sharing with Connectix and NepoStop, the Plugins row link and
+	 * the settings command.
+	 */
+	private function boot_fluent() {
+		\Nashenski\Settings\Page_Links::use_fluent();
+		\Nashenski\Coupons\Voucher_Style::adopt_invoice_look( get_option( 'nashenski_version' ) ); // As in boot_woo(), before the defaults.
+		$this->settings_defaults();
+		// With WooCommerce this runs from Settings\Screens on the same hook; boot() calls only one of the two boots.
+		add_action( 'wp_loaded', array( \Nashenski\Courier\Waybill_Sharing::class, 'start' ) );
+
+		add_filter( 'plugin_action_links_' . plugin_basename( nashenski()->base_path() . 'nashenski-commerce.php' ), array( __CLASS__, 'row_links' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'load_admin_assets' ) );
+		// The "Check the courier website" button and the weekly price check.
+		new \Nashenski\Pricing\Updater();
+		// Abandoned carts: the table, the reminder and clean-up jobs, the email links and the privacy tools (FluentCart's carts come in through Fluent_Carts).
+		new \Nashenski\Carts\Tracker();
+		// The NRA audit file to the accountant on the 1st (wp_mail here).
+		new \Nashenski\Accounting\Nra\Monthly_Mail();
+
+		if ( is_admin() ) {
+			new \Nashenski\Settings\Fluent_Page();
+			new \Nashenski\Settings\Setup_Wizard();
+			new \Nashenski\Carts\Admin_Page();
+			// The Data exports buttons: the NRA audit file, the invoice archive and the Delta file.
+			\Nashenski\Accounting\Export_Screen::hook_requests();
+		}
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			\WP_CLI::add_command( 'nashenski setting', \Nashenski\Cli\Settings_Command::class );
+		}
 	}
 
 	/**
 	 * Starts the plugin, or says why it cannot (PHP or WordPress too old, Bulgarisation for WooCommerce
-	 * active, WooCommerce missing, Composer files missing).
+	 * active, no WooCommerce and no FluentCart, Composer files missing).
 	 *
 	 * @return Commerce|null
 	 */
@@ -136,8 +214,8 @@ class Commerce {
 		} elseif ( function_exists( 'woo_bg_init' ) || function_exists( 'bulgarisation_init' ) ) {
 			// Bulgarisation for WooCommerce is active: both would number the same documents.
 			$stop = 'paused';
-		} elseif ( ! class_exists( 'WooCommerce' ) ) {
-			$stop = 'woocommerce';
+		} elseif ( ! \Nashenski\Store\Shops::any() ) {
+			$stop = 'shop';
 		} elseif ( ! file_exists( $composer ) ) {
 			$stop = 'composer';
 		}
@@ -153,8 +231,8 @@ class Commerce {
 						$text = sprintf( esc_html__( 'Nashenski Commerce is off: it needs PHP %1$s or newer and WordPress %2$s or newer.', 'nashenski-commerce' ), NASHENSKI_PHP_MINIMUM_VERSION, NASHENSKI_WP_MINIMUM_VERSION );
 					} elseif ( 'paused' === $stop ) {
 						$text = esc_html__( 'Nashenski Commerce is paused: please deactivate Bulgarisation for WooCommerce first. Your settings and orders can be imported afterwards.', 'nashenski-commerce' );
-					} elseif ( 'woocommerce' === $stop ) {
-						$text = esc_html__( 'Nashenski Commerce is off: turn on WooCommerce to use it.', 'nashenski-commerce' );
+					} elseif ( 'shop' === $stop ) {
+						$text = esc_html__( 'Nashenski Commerce is off: install and activate WooCommerce or FluentCart to use it.', 'nashenski-commerce' );
 					} else {
 						$text = esc_html__( 'Nashenski Commerce is off: its libraries are missing. Run `composer install` in its plugin folder.', 'nashenski-commerce' );
 					}
@@ -188,7 +266,7 @@ class Commerce {
 			return false;
 		}
 
-		return in_array( $screen->id, array( 'dashboard', 'plugins', 'edit-shop_order', 'shop_order' ), true ) || false !== strpos( $screen->id, 'woocommerce' );
+		return in_array( $screen->id, array( 'dashboard', 'plugins', 'edit-shop_order', 'shop_order' ), true ) || false !== strpos( $screen->id, 'woocommerce' ) || false !== strpos( $screen->id, 'fluent-cart' );
 	}
 
 	/**
@@ -255,6 +333,18 @@ class Commerce {
 			return;
 		}
 
+		self::label_assets( $assets );
+	}
+
+	/**
+	 * The styles and scripts of the label boxes. WooCommerce's order screen prints its boxes with the
+	 * page, so their courier scripts load with it; FluentCart's order screen draws them later
+	 * (Courier\Fluent_Waybills), which loads the courier scripts itself.
+	 *
+	 * @param string $assets   Address of the assets folder.
+	 * @param bool   $couriers Load the courier scripts.
+	 */
+	public static function label_assets( $assets, $couriers = true ) {
 		wp_enqueue_style( 'nashenski-orders', $assets . 'css/orders.css', array( 'nashenski-admin-base' ), self::RELEASE );
 		wp_enqueue_script( 'nashenski-orders-tools', $assets . 'js/orders-tools.js', array( 'jquery' ), self::RELEASE, true );
 		wp_enqueue_style( 'nashenski-admin-screens', $assets . 'css/admin-screens.css', array(), self::RELEASE );
@@ -262,7 +352,7 @@ class Commerce {
 		wp_localize_script( 'nashenski-waybill-box', 'nashenskiWaybillBoxText', array( 'error' => __( 'The request failed. Reload the page and try again.', 'nashenski-commerce' ) ) );
 		wp_register_script( 'nashenski-courier-pdf', $assets . 'js/courier-pdf.js', array(), self::RELEASE, true );
 		foreach ( self::COURIERS as $slug ) {
-			if ( 'yes' === \Nashenski\Core\Settings::get( 'modules', $slug ) ) {
+			if ( $couriers && 'yes' === \Nashenski\Core\Settings::get( 'modules', $slug ) ) {
 				$needs = 'econt' === $slug ? array( 'nashenski-waybill-box', 'nashenski-courier-pdf' ) : array( 'nashenski-waybill-box' );
 				wp_enqueue_script( 'nashenski-waybill-' . $slug, $assets . 'js/waybill-' . $slug . '.js', $needs, self::RELEASE, true );
 			}
@@ -420,7 +510,10 @@ class Commerce {
 		if ( $admin ) {
 			self::build( array( \Nashenski\Orders\Delivery_Box::class, \Nashenski\Orders\Courier_Info::class ) );
 		}
-		self::build( array( \Nashenski\Carts\Tracker::class, \Nashenski\Pricing\Updater::class, \Nashenski\Checks\Phone_Checks::class ) );
+		self::build( array( \Nashenski\Carts\Tracker::class, \Nashenski\Pricing\Updater::class, \Nashenski\Checks\Phone_Checks::class, \Nashenski\Coupons\Woo_Credit::class, \Nashenski\Coupons\Woo_Voucher::class, \Nashenski\Coupons\Woo_Rules::class, \Nashenski\Coupons\Woo_Fixed_Over::class ) );
+		if ( $admin ) {
+			new \Nashenski\Coupons\Smart_Coupons();
+		}
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			\WP_CLI::add_command( 'nashenski setting', \Nashenski\Cli\Settings_Command::class );
 			\WP_CLI::add_command( 'nashenski courier', \Nashenski\Cli\Courier_Command::class );

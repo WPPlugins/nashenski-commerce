@@ -26,7 +26,7 @@ defined( 'ABSPATH' ) || exit;
  * are read as Cyrillic, so Latin typing finds them too), and the offices or lockers of a town.
  * With a login those come from the Pigeon API for the matched town; without one from the list
  * Pigeon publishes on its website, kept in a file of the cache folder. Guests ask too, so there
- * is no capability check; Picker_Lists::verify() checks the nonce first (wp_verify_nonce, picker
+ * is no capability check; each handler checks the nonce first (wp_verify_nonce, picker
  * or order screen action).
  *
  * It also sizes the price request. With "auto size" on, a delivery to a locker is priced with one
@@ -110,7 +110,18 @@ class Checkout {
 	 * AJAX: the streets matching the typed text (ids are the keys), or the towns of the region.
 	 */
 	public static function send_address_matches() {
-		Picker_Lists::verify();
+		// The checkout pickers send their own nonce, the order screen sends the label one.
+		$nonce    = isset( $_REQUEST['nonce'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ) : '';
+		$verified = false;
+		foreach ( array( 'nashenski_pickers', 'nashenski_waybill' ) as $action ) {
+			if ( wp_verify_nonce( $nonce, $action ) ) {
+				$verified = true;
+				break;
+			}
+		}
+		if ( ! $verified ) {
+			wp_send_json_error( Picker_Lists::expired(), 403 );
+		}
 
 		// Each text is a request to Pigeon and a cache file: two letters at least, as the picker asks.
 		if ( mb_strlen( trim( (string) Picker_Lists::field( 'query' ) ) ) < 2 ) {
@@ -139,7 +150,18 @@ class Checkout {
 	 * AJAX: every street of the town (ids are the names), or the towns of the region.
 	 */
 	public static function send_streets() {
-		Picker_Lists::verify();
+		// The checkout pickers send their own nonce, the order screen sends the label one.
+		$nonce    = isset( $_REQUEST['nonce'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ) : '';
+		$verified = false;
+		foreach ( array( 'nashenski_pickers', 'nashenski_waybill' ) as $action ) {
+			if ( wp_verify_nonce( $nonce, $action ) ) {
+				$verified = true;
+				break;
+			}
+		}
+		if ( ! $verified ) {
+			wp_send_json_error( Picker_Lists::expired(), 403 );
+		}
 
 		$found = self::find_town();
 
@@ -190,7 +212,18 @@ class Checkout {
 	 * AJAX: the offices of the town.
 	 */
 	public static function send_offices() {
-		Picker_Lists::verify();
+		// The checkout pickers send their own nonce, the order screen sends the label one.
+		$nonce    = isset( $_REQUEST['nonce'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ) : '';
+		$verified = false;
+		foreach ( array( 'nashenski_pickers', 'nashenski_waybill' ) as $action ) {
+			if ( wp_verify_nonce( $nonce, $action ) ) {
+				$verified = true;
+				break;
+			}
+		}
+		if ( ! $verified ) {
+			wp_send_json_error( Picker_Lists::expired(), 403 );
+		}
 
 		list( $offices, $before ) = self::places( 'office' );
 
@@ -303,7 +336,18 @@ class Checkout {
 	 * AJAX: the lockers of the town.
 	 */
 	public static function send_lockers() {
-		Picker_Lists::verify();
+		// The checkout pickers send their own nonce, the order screen sends the label one.
+		$nonce    = isset( $_REQUEST['nonce'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ) : '';
+		$verified = false;
+		foreach ( array( 'nashenski_pickers', 'nashenski_waybill' ) as $action ) {
+			if ( wp_verify_nonce( $nonce, $action ) ) {
+				$verified = true;
+				break;
+			}
+		}
+		if ( ! $verified ) {
+			wp_send_json_error( Picker_Lists::expired(), 403 );
+		}
 
 		list( $lockers, $before ) = self::places( 'locker' );
 
@@ -353,7 +397,7 @@ class Checkout {
 	/**
 	 * Whether the cart weighs no more than a locker takes.
 	 *
-	 * @param mixed $package WooCommerce package.
+	 * @param mixed $package WooCommerce package; its products may be FluentCart lines (Store\Fluent_Line).
 	 * @return bool
 	 * @throws Limit_Exceeded When a quantity or the weight is not a finite number.
 	 */
@@ -363,14 +407,14 @@ class Checkout {
 		foreach ( empty( $package['contents'] ) ? array() : $package['contents'] as $line ) {
 			$product = $line['data'] ?? null;
 
-			if ( is_a( $product, 'WC_Product' ) && $product->get_weight() ) {
+			if ( ( is_a( $product, 'WC_Product' ) || $product instanceof \Nashenski\Store\Fluent_Line ) && $product->get_weight() ) {
 				$count = $line['quantity'] ?? 1;
 
 				if ( is_numeric( $count ) && ! is_finite( (float) $count ) ) {
 					throw new Limit_Exceeded( 'Shipping quantity must be finite.' );
 				}
 
-				$kg += wc_get_weight( $product->get_weight(), 'kg' ) * ( empty( $count ) ? 1 : absint( $count ) );
+				$kg += \Nashenski\Store\Shop::kg( $product ) * ( empty( $count ) ? 1 : absint( $count ) );
 			}
 		}
 

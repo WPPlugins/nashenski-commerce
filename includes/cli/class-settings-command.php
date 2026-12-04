@@ -9,7 +9,7 @@ namespace Nashenski\Cli;
 
 use Nashenski\Core\Settings;
 use Nashenski\Settings\Catalog;
-use Nashenski\Settings\Page;
+use Nashenski\Settings\Screen;
 use Nashenski\Pricing\Price_Lists;
 
 defined( 'ABSPATH' ) || exit;
@@ -174,7 +174,7 @@ class Settings_Command {
 
 		if ( 0 === strpos( $setting['type'], 'nashenski_' ) ) {
 			// The same sanitizers the settings page runs on save (price lists, rows, methods, layout, style, image).
-			$value = Page::sanitize_value( $value, $setting );
+			$value = Screen::sanitize_value( $value, $setting );
 		}
 
 		self::store( $setting, $value );
@@ -236,10 +236,6 @@ class Settings_Command {
 
 		if ( null !== $all ) {
 			return $all;
-		}
-
-		if ( ! class_exists( 'WC_Settings_Page', false ) ) {
-			require_once WC_ABSPATH . 'includes/admin/settings/class-wc-settings-page.php';
 		}
 
 		$all = Catalog::all();

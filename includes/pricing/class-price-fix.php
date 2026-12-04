@@ -89,7 +89,7 @@ class Price_Fix {
 	 *
 	 * @return array
 	 */
-	private static function script_texts() {
+	public static function script_texts() {
 		$changing = __( 'Changing...', 'nashenski-commerce' );
 
 		return array(
@@ -137,6 +137,15 @@ class Price_Fix {
 			wp_die( esc_html__( 'Only shop managers can open this page.', 'nashenski-commerce' ), '', array( 'response' => 403 ) );
 		}
 
+		self::print_page( self::prices_include_tax() );
+	}
+
+	/**
+	 * The scan page's markup, also FluentCart's (Fluent_Price_Fix).
+	 *
+	 * @param bool $gross Whether the shop's prices are entered with tax.
+	 */
+	public static function print_page( $gross ) {
 		$texts    = self::script_texts();
 		$headings = array(
 			__( 'Product ID', 'nashenski-commerce' ),
@@ -156,8 +165,8 @@ class Price_Fix {
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Prices that VAT cannot split', 'nashenski-commerce' ); ?></h1>
 			<p><?php esc_html_e( 'The scan lists the product prices that need a fix.', 'nashenski-commerce' ); ?> <?php esc_html_e( 'For such a price with VAT, no net price rounded to the cent gives it back once VAT is added.', 'nashenski-commerce' ); ?></p>
-			<p><strong><?php esc_html_e( 'Prices in this shop:', 'nashenski-commerce' ); ?></strong> <?php echo esc_html( self::prices_include_tax() ? __( 'entered with tax', 'nashenski-commerce' ) : __( 'entered without tax', 'nashenski-commerce' ) ); ?></p>
-			<?php if ( ! self::prices_include_tax() ) : ?>
+			<p><strong><?php esc_html_e( 'Prices in this shop:', 'nashenski-commerce' ); ?></strong> <?php echo esc_html( $gross ? __( 'entered with tax', 'nashenski-commerce' ) : __( 'entered without tax', 'nashenski-commerce' ) ); ?></p>
+			<?php if ( ! $gross ) : ?>
 				<div class="notice notice-warning inline"><p><?php esc_html_e( 'The check matters most when prices are entered with tax.', 'nashenski-commerce' ); ?></p></div>
 			<?php endif; ?>
 			<p>
@@ -234,7 +243,10 @@ class Price_Fix {
 	 */
 	public static function handle_fix() {
 		check_ajax_referer( self::NONCE, 'nonce' );
-		self::stop_without_capability();
+
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Only shop managers can do this.', 'nashenski-commerce' ) ), 403 );
+		}
 
 		$id     = absint( wp_unslash( $_POST['product_id'] ?? 0 ) );
 		$key    = sanitize_key( wp_unslash( $_POST['price_key'] ?? '' ) );
@@ -339,13 +351,12 @@ class Price_Fix {
 			return null;
 		}
 
-		$gross = (float) wc_format_decimal( $price, 2 );
+		$prices = self::price_fields( (float) wc_format_decimal( $price, 2 ), $rate, array( __CLASS__, 'shown' ) );
 
-		if ( self::is_possible( $gross, $rate ) ) {
+		if ( ! $prices ) {
 			return null;
 		}
 
-		$near = self::neighbours( $gross, $rate );
 		$link = $product->get_id();
 
 		// A variation has no edit screen of its own: its product's screen holds it.
@@ -354,23 +365,41 @@ class Price_Fix {
 		}
 
 		return array(
-			'product_id'        => $product->get_id(),
-			'name'              => $product->get_name(),
-			'type'              => $product->get_type(),
-			'sku'               => $product->get_sku(),
-			'price_key'         => $key,
-			'which_price'       => 'sale_price' === $key ? __( 'Price on sale', 'nashenski-commerce' ) : __( 'Normal price', 'nashenski-commerce' ),
+			'product_id'  => $product->get_id(),
+			'name'        => $product->get_name(),
+			'type'        => $product->get_type(),
+			'sku'         => $product->get_sku(),
+			'price_key'   => $key,
+			'which_price' => 'sale_price' === $key ? __( 'Price on sale', 'nashenski-commerce' ) : __( 'Normal price', 'nashenski-commerce' ),
+		) + $prices + array( 'product_link' => get_edit_post_link( $link, '' ) );
+	}
+
+	/**
+	 * The price columns of a row, or null when the price is possible; Fluent_Price_Fix uses them too.
+	 *
+	 * @param float    $gross Price with VAT.
+	 * @param float    $rate  VAT in percent.
+	 * @param callable $shown Formats an amount for the screen.
+	 * @return array|null
+	 */
+	public static function price_fields( $gross, $rate, $shown ) {
+		if ( self::is_possible( $gross, $rate ) ) {
+			return null;
+		}
+
+		$near = self::neighbours( $gross, $rate );
+
+		return array(
 			'entered_price_raw' => self::cents( $gross ),
-			'price_now_text'    => self::shown( $gross ),
+			'price_now_text'    => $shown( $gross ),
 			'tax_percent_raw'   => self::cents( $rate ),
-			'rate_text'         => self::shown( $rate ),
+			'rate_text'         => $shown( $rate ),
 			'best_raw'          => $near['nearest'],
-			'best_text'         => self::shown( $near['nearest'] ),
+			'best_text'         => $shown( $near['nearest'] ),
 			'lower_raw'         => $near['down'],
-			'lower_text'        => self::shown( $near['down'] ),
+			'lower_text'        => $shown( $near['down'] ),
 			'higher_raw'        => $near['up'],
-			'higher_text'       => self::shown( $near['up'] ),
-			'product_link'      => get_edit_post_link( $link, '' ),
+			'higher_text'       => $shown( $near['up'] ),
 		);
 	}
 
@@ -381,7 +410,7 @@ class Price_Fix {
 	 * @param float $rate  VAT in percent.
 	 * @return bool
 	 */
-	private static function is_possible( $gross, $rate ) {
+	public static function is_possible( $gross, $rate ) {
 		if ( $gross < 0 ) {
 			return false;
 		}
@@ -410,7 +439,7 @@ class Price_Fix {
 	 * @param float $rate  VAT in percent.
 	 * @return array nearest, down, up.
 	 */
-	private static function neighbours( $gross, $rate ) {
+	public static function neighbours( $gross, $rate ) {
 		$found = array( $gross );
 
 		if ( $rate > 0 ) {
@@ -459,7 +488,7 @@ class Price_Fix {
 	 * @param float $rate  VAT in percent.
 	 * @return string
 	 */
-	private static function highest_below( $limit, $rate ) {
+	public static function highest_below( $limit, $rate ) {
 		if ( $limit <= 0 ) {
 			return '';
 		}
@@ -520,7 +549,7 @@ class Price_Fix {
 	 *
 	 * @return float
 	 */
-	private static function shop_rate() {
+	public static function shop_rate() {
 		return (float) ( \Nashenski\Core\Lists::vat_groups()[ \Nashenski\Core\Settings::get( 'nra', 'vat_group' ) ] ?? 0 );
 	}
 
@@ -539,7 +568,7 @@ class Price_Fix {
 	 * @param float $amount Amount.
 	 * @return string
 	 */
-	private static function cents( $amount ) {
+	public static function cents( $amount ) {
 		return number_format( (float) $amount, 2, '.', '' );
 	}
 

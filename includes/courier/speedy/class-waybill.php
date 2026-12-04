@@ -12,6 +12,8 @@ use Nashenski\Courier\Fee;
 use Nashenski\Packing\Budget;
 use Nashenski\Packing\Limit_Exceeded;
 use Nashenski\Courier\Speedy\Rates;
+use Nashenski\Store\Orders;
+use Nashenski\Store\Shop;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -21,6 +23,20 @@ defined( 'ABSPATH' ) || exit;
  * where it is and serves the label file. The browser side is assets/js/waybill-speedy.js.
  */
 class Waybill {
+	/**
+	 * Most parcels one shipment may have, unless the filter says otherwise. Here and not on Rates, a
+	 * WooCommerce shipping method, so FluentCart orders read it too (Rates keeps it as an alias).
+	 */
+	const PARCEL_LIMIT = 10;
+
+	/**
+	 * Speedy's cubic cm per kg, and its parcel locker compartment (length, width, height in cm; the most it
+	 * takes in kg). Here for the FluentCart checkout's locker check (Fluent_Carrier); Rates keeps aliases.
+	 */
+	const VOLUMETRIC_DIVISOR = 5000;
+	const LOCKER_CM          = array( 62, 36, 38 );
+	const LOCKER_KG          = 20;
+
 	/**
 	 * The detail fields of an address: request field and saved choice key => Speedy's key.
 	 */
@@ -46,6 +62,13 @@ class Waybill {
 	private const FIXED_ADDED = '_nashenski_speedy_fixed_added';
 
 	/**
+	 * The fixed price with_delivery() put on the amount of the label being sent, by order id.
+	 *
+	 * @var array
+	 */
+	private static $fixed = array();
+
+	/**
 	 * Hooks the box, its four actions and the parcel weights of a price request. The weights are
 	 * only checked when a price is asked for, never when a label is made or changed.
 	 */
@@ -69,10 +92,35 @@ class Waybill {
 	 * Prints the mount point of the box and hands its data to the script.
 	 */
 	public static function print_box() {
-		$order = wc_get_order( $GLOBALS['theorder'] ?? get_the_ID() );
-		$line  = null;
+		$order = Orders::get( $GLOBALS['theorder'] ?? get_the_ID() );
 
-		foreach ( $order ? $order->get_items( 'shipping' ) : array() as $item ) {
+		if ( ! $order ) {
+			return;
+		}
+
+		$data = self::box_data( $order );
+
+		if ( null === $data ) {
+			return;
+		}
+
+		\Nashenski\Courier\Waybills::print_notes( $order, 'speedy' );
+		echo '<div id="nashenski-waybill-speedy"></div>';
+
+		wp_localize_script( 'nashenski-waybill-speedy', 'nashenskiWaybillSpeedy', array_merge( $data, array( 'nonce' => wp_create_nonce( \Nashenski\Courier\Waybill_Box::NONCE ) ) ) );
+	}
+
+	/**
+	 * What the box script draws from (window.nashenskiWaybillSpeedy), or null for an order that does not
+	 * ship with Speedy. WooCommerce's order screen prints it with the page, FluentCart's in its widget.
+	 *
+	 * @param \WC_Order|\Nashenski\Store\Fluent_Order $order Order.
+	 * @return array|null
+	 */
+	public static function box_data( $order ) {
+		$line = null;
+
+		foreach ( $order->get_items( 'shipping' ) as $item ) {
 			if ( 'nashenski_speedy' === $item->get_method_id() ) {
 				$line = $item;
 				break;
@@ -80,7 +128,7 @@ class Waybill {
 		}
 
 		if ( ! $line ) {
-			return;
+			return null;
 		}
 
 		$saved = $order->get_meta( '_nashenski_waybill_speedy' );
@@ -122,29 +170,21 @@ class Waybill {
 			$label['payment']['courierServicePayer'] = 'SENDER';
 		}
 
-		\Nashenski\Courier\Waybills::print_notes( $order, 'speedy' );
-		echo '<div id="nashenski-waybill-speedy"></div>';
-
-		wp_localize_script(
-			'nashenski-waybill-speedy',
-			'nashenskiWaybillSpeedy',
-			array(
-				'waybill'      => $label,
-				'tracking'     => $order->get_meta( '_nashenski_tracking_speedy' ),
-				'trackingLog'  => $order->get_meta( '_nashenski_tracking_log_speedy' ),
-				'pickup'       => $choice,
-				'payer'        => $order->get_payment_method(),
-				'sender'       => self::sender_data(),
-				'offices'      => self::offices( $order ),
-				'streets'      => self::streets( $choice, $order ),
-				'order'        => $order->get_id(),
-				'parcelChecks' => \Nashenski\Core\Lists::select_rows( \Nashenski\Core\Lists::parcel_checks() ),
-				'parcelCheck'  => self::parcel_check( $label ),
-				'parcelLimit'  => Rates::PARCEL_LIMIT,
-				'text'         => self::texts(),
-				'feeNotice'    => Fee::receiver_notice( $order ),
-				'nonce'        => wp_create_nonce( \Nashenski\Courier\Waybill_Box::NONCE ),
-			)
+		return array(
+			'waybill'      => $label,
+			'tracking'     => $order->get_meta( '_nashenski_tracking_speedy' ),
+			'trackingLog'  => $order->get_meta( '_nashenski_tracking_log_speedy' ),
+			'pickup'       => $choice,
+			'payer'        => $order->get_payment_method(),
+			'sender'       => self::sender_data(),
+			'offices'      => self::offices( $order ),
+			'streets'      => self::streets( $choice, $order ),
+			'order'        => $order->get_id(),
+			'parcelChecks' => \Nashenski\Core\Lists::select_rows( \Nashenski\Core\Lists::parcel_checks() ),
+			'parcelCheck'  => self::parcel_check( $label ),
+			'parcelLimit'  => self::PARCEL_LIMIT,
+			'text'         => self::texts(),
+			'feeNotice'    => Fee::receiver_notice( $order ),
 		);
 	}
 
@@ -215,13 +255,13 @@ class Waybill {
 	 * names a country, else the billing address.
 	 *
 	 * @param \WC_Order $order Order.
-	 * @return array country, state, city and postcode.
+	 * @return array country, state, city, postcode and the street lines address_1 and address_2.
 	 */
 	private static function place( $order ) {
 		$kind  = \Nashenski\Courier\Waybills::ships_elsewhere( $order ) && '' !== (string) $order->get_shipping_country() ? 'shipping' : 'billing';
 		$place = array();
 
-		foreach ( array( 'country', 'state', 'city', 'postcode' ) as $part ) {
+		foreach ( array( 'country', 'state', 'city', 'postcode', 'address_1', 'address_2' ) as $part ) {
 			$place[ $part ] = $order->{"get_{$kind}_{$part}"}();
 		}
 
@@ -336,15 +376,15 @@ class Waybill {
 	 */
 	public static function repair_cod( $label_data, $order ) {
 		$to_courier = 'customer' === Fee::payer( $order ) ? (float) $order->get_shipping_total() + (float) $order->get_shipping_tax() : 0;
-		$cash       = array( 'amount' => wc_format_decimal( (float) $order->get_total() - $to_courier, wc_get_price_decimals() ) );
+		$cash       = array( 'amount' => Shop::decimal( (float) $order->get_total() - $to_courier ) );
 
 		if ( '505' === (string) ( $label_data['service']['serviceId'] ?? '' ) ) {
-			$cash['processingType'] = wc_string_to_bool( \Nashenski\Core\Settings::get( 'courier_speedy', 'cod_postal_transfer' ) ) ? 'POSTAL_MONEY_TRANSFER' : 'CASH';
+			$cash['processingType'] = Shop::yes( \Nashenski\Core\Settings::get( 'courier_speedy', 'cod_postal_transfer' ) ) ? 'POSTAL_MONEY_TRANSFER' : 'CASH';
 		}
 
 		$label_data['service']['additionalServices']['cod'] = $cash;
 
-		if ( wc_string_to_bool( \Nashenski\Core\Settings::get( 'courier_speedy', 'insure' ) ) ) {
+		if ( Shop::yes( \Nashenski\Core\Settings::get( 'courier_speedy', 'insure' ) ) ) {
 			$label_data['service']['additionalServices']['declaredValue'] = self::declared( $order->get_total() );
 		}
 
@@ -667,10 +707,19 @@ class Waybill {
 			return $amount;
 		}
 
+		// shortcut: a FluentCart order gets no new delivery line, so the fixed price is left off; upgrade when its orders can take one.
+		if ( Orders::is_fluent( $order ) ) {
+			$order->add_order_note( __( 'Speedy: the fixed delivery price is not added to the cash on delivery amount of a FluentCart order. Collect the delivery in the order itself.', 'nashenski-commerce' ) );
+
+			return $amount;
+		}
+
 		// Saved with the label, so only once Speedy made it.
 		$order->update_meta_data( self::FIXED_ADDED, $price );
+		$amount                          = number_format( (float) $amount + (float) $price, 2, '.', '' );
+		self::$fixed[ $order->get_id() ] = array( $price, $amount );
 
-		return number_format( (float) $amount + (float) $price, 2, '.', '' );
+		return $amount;
 	}
 
 	/**
@@ -776,7 +825,7 @@ class Waybill {
 	public static function change_fiscal_lines( $label, $order ) {
 		unset( $label['service']['additionalServices']['cod']['fiscalReceiptItems'] );
 
-		if ( 'BG' !== self::country( $order ) || 'cod' !== $order->get_payment_method() || ! wc_string_to_bool( \Nashenski\Core\Settings::get( 'courier_speedy', 'cod_cash_receipt' ) ) ) {
+		if ( 'BG' !== self::country( $order ) || 'cod' !== $order->get_payment_method() || ! Shop::yes( \Nashenski\Core\Settings::get( 'courier_speedy', 'cod_cash_receipt' ) ) ) {
 			return $label;
 		}
 
@@ -807,7 +856,8 @@ class Waybill {
 			$rows[] = array(
 				'description'   => \Nashenski\Core\Text::for_label( 'Доставка', 49 ),
 				'vatGroup'      => \Nashenski\Core\Vat::group_letter( $rate ),
-				'amount'        => \Nashenski\Core\Vat::net_price( $delivery, $rate ),
+				// A FluentCart delivery's rate is its own tax (0 when it has none), so the VAT comes out whatever WooCommerce's tax setting says.
+				'amount'        => \Nashenski\Core\Vat::net_price( $delivery, $rate, Orders::is_fluent( $order ) ),
 				'amountWithVat' => self::money( $delivery ),
 			);
 		}
@@ -843,7 +893,7 @@ class Waybill {
 	 * @param mixed $context The shipping method that asks, or nothing.
 	 * @return float
 	 */
-	private static function max_parcel_kg( $label, $context ) {
+	private static function label_max_kg( $label, $context ) {
 		$to   = $context instanceof Rates && isset( $context->delivery_type ) ? $context->delivery_type : self::picked( 'type' );
 		$from = self::sender_type();
 
@@ -856,7 +906,29 @@ class Waybill {
 			return (float) apply_filters( 'nashenski_rate_max_parcel_weight', 32, $to, $from, 'speedy' );
 		}
 
-		return Rates::max_parcel_kg( $to, $from );
+		return self::max_parcel_kg( $to, $from );
+	}
+
+	/**
+	 * Heaviest parcel in kg: 50 from an address to an address, 32 otherwise (Rates::max_parcel_kg()).
+	 *
+	 * @param mixed $delivery_type  Where the parcel goes.
+	 * @param mixed $send_from_type Where the shop hands it over.
+	 * @return float
+	 */
+	public static function max_parcel_kg( $delivery_type = null, $send_from_type = null ): float {
+		$door_to_door = 'address' === $delivery_type && 'office' !== $send_from_type && ! self::apply_volumetric_kg();
+
+		return (float) apply_filters( 'nashenski_rate_max_parcel_weight', $door_to_door ? 50 : 32, $delivery_type, $send_from_type, 'speedy' );
+	}
+
+	/**
+	 * Whether parcels are counted by volume (the declared value setting turns it on).
+	 *
+	 * @return bool
+	 */
+	public static function apply_volumetric_kg(): bool {
+		return Shop::yes( \Nashenski\Core\Settings::get( 'courier_speedy', 'insure' ) );
 	}
 
 	/**
@@ -880,7 +952,7 @@ class Waybill {
 		}
 
 		$least = (float) apply_filters( 'nashenski_waybill_min_weight', 0.100, 'speedy' );
-		$most  = self::max_parcel_kg( $label, $context );
+		$most  = self::label_max_kg( $label, $context );
 		$limit = $context instanceof Rates ? $context->get_max_parcels() : 0;
 
 		if ( ! is_finite( $least ) || $least <= 0 || ! is_finite( $most ) ) {
@@ -947,7 +1019,9 @@ class Waybill {
 	 * @return string
 	 */
 	private static function failed( $order, $error ) {
-		wc_get_logger()->error( sprintf( 'Speedy label for order #%d failed: %s', $order->get_id(), $error->getMessage() ), array( 'source' => 'nashenski' ) );
+		$id = $order->get_id();
+
+		Shop::log( 'Speedy label for order #' . ( is_string( $id ) ? sanitize_key( $id ) : (int) $id ) . ' failed: ' . $error->getMessage() );
 
 		return __( 'The Speedy label could not be made, and the order was not changed. Please try again.', 'nashenski-commerce' );
 	}
@@ -958,13 +1032,15 @@ class Waybill {
 	 *
 	 * @param array $response Speedy's reply.
 	 * @param int   $order_id Order id.
+	 * @return bool Whether a fixed price went on the order's delivery lines.
 	 */
 	protected static function sync_order_delivery_price( $response, $order_id ) {
 		$payer = self::picked( 'fee_payer' );
-		$order = '' === $payer ? false : wc_get_order( $order_id );
+		$order = '' === $payer ? false : Orders::get( $order_id );
 
-		if ( ! $order || 'cod' !== $order->get_payment_method() ) {
-			return;
+		// A FluentCart order keeps the total and the fee its checkout set (wc_tax_enabled() below runs before Fee::keep_total()).
+		if ( ! $order || 'cod' !== $order->get_payment_method() || Orders::is_fluent( $order ) ) {
+			return false;
 		}
 
 		$fee   = 0;
@@ -981,10 +1057,11 @@ class Waybill {
 		}
 
 		if ( Fee::keep_total( $order, $fee ) ) {
-			return;
+			return false;
 		}
 
-		foreach ( $order->get_items( 'shipping' ) as $line ) {
+		$lines = $order->get_items( 'shipping' );
+		foreach ( $lines as $line ) {
 			$line->set_total( $price );
 			$line->calculate_taxes();
 			$line->save();
@@ -992,6 +1069,58 @@ class Waybill {
 
 		$order->calculate_totals();
 		$order->save();
+
+		return 'fixed' === $payer && '' !== $fixed && $lines;
+	}
+
+	/**
+	 * A fixed delivery price added to the cash on delivery amount goes on the order too, so the
+	 * documents and the NRA file show what the shop collects: on a delivery line still at 0, else
+	 * on a new one, with VAT at the delivery's rate. An order with documents is not changed.
+	 *
+	 * @param \WC_Order $order  Order.
+	 * @param string    $price  Fixed price, VAT included.
+	 * @param string    $amount Cash on delivery amount sent, the fixed price included.
+	 */
+	private static function fixed_on_order( $order, $price, $amount ) {
+		// Only an order whose total lacks just this price: an order from an older checkout has it on its delivery line already.
+		if ( abs( (float) $order->get_total() + (float) $price - (float) $amount ) >= 0.01 ) {
+			return;
+		}
+
+		$money = wp_strip_all_tags( wc_price( $price, array( 'currency' => $order->get_currency() ) ) );
+
+		if ( $order->get_meta( '_nashenski_receipt_number' ) || $order->get_meta( '_nashenski_invoice_number' ) ) {
+			/* translators: %s: the fixed delivery price. */
+			$order->add_order_note( sprintf( __( 'Speedy collects a delivery price of %s that the order does not show. The order already has documents, so it was not changed: issue a corrected document.', 'nashenski-commerce' ), $money ) );
+
+			return;
+		}
+
+		$line = null;
+		foreach ( $order->get_items( 'shipping' ) as $item ) {
+			// Our own line only: another plugin's line may get no delivery VAT.
+			if ( 0.0 === (float) $item->get_total() && 0 === strpos( (string) $item->get_method_id(), 'nashenski' ) ) {
+				$line = $item;
+				break;
+			}
+		}
+
+		if ( ! $line ) {
+			$line = new \WC_Order_Item_Shipping();
+			$line->set_method_title( __( 'Delivery (Speedy)', 'nashenski-commerce' ) );
+			$line->set_method_id( 'nashenski_speedy' );
+			$order->add_item( $line );
+		}
+
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter, as its recalculation reads it
+		$exempt = apply_filters( 'woocommerce_order_is_vat_exempt', 'yes' === $order->get_meta( 'is_vat_exempt' ), $order );
+		$rate   = $exempt ? 0 : apply_filters( 'nashenski_rate_flat_vat', \Nashenski\Core\Vat::order_delivery_percent( $order ), $order->get_shipping_country(), 'speedy' );
+		$line->set_total( \Nashenski\Core\Vat::net_price( $price, $rate ) );
+		$order->calculate_totals();
+		$order->save();
+		/* translators: %s: the fixed delivery price. */
+		$order->add_order_note( sprintf( __( 'Speedy collects a fixed delivery price of %s, so it was added to the order.', 'nashenski-commerce' ), $money ) );
 	}
 
 	/**
@@ -1003,7 +1132,12 @@ class Waybill {
 	 * @return array Label and reply, or a message.
 	 */
 	public static function submit_waybill( $label, $order ) {
-		return \Nashenski\Courier\Waybills::send_once( $order, 'speedy', fn() => self::send_label( $label, $order ) );
+		try {
+			return \Nashenski\Courier\Waybills::send_once( $order, 'speedy', fn() => self::send_label( $label, $order ) );
+		} finally {
+			// Also when the lock, a stop or an error kept the label from going.
+			unset( self::$fixed[ $order->get_id() ] );
+		}
 	}
 
 	/**
@@ -1026,6 +1160,9 @@ class Waybill {
 		}
 
 		$reply = Places::of( 'api' )->send_waybill( $change ? 'update' : 'create', $label );
+		$fixed = self::$fixed[ $order->get_id() ] ?? array();
+
+		unset( self::$fixed[ $order->get_id() ] );
 
 		if ( is_array( $reply ) && ! isset( $reply['error'] ) && isset( $reply['id'] ) ) {
 			$label['id'] = $reply['id'];
@@ -1035,7 +1172,10 @@ class Waybill {
 			$order->save();
 			\Nashenski\Courier\Waybills::add_note( $order, 'Speedy', $change ? 'updated' : 'created', $reply['id'] );
 			Fee::label_made( $order, self::label_mode( $order ) );
-			self::sync_order_delivery_price( $reply, $order->get_id() );
+
+			if ( ! self::sync_order_delivery_price( $reply, $order->get_id() ) && $fixed ) {
+				self::fixed_on_order( $order, ...$fixed );
+			}
 
 			$data = array(
 				'shipmentStatus' => $reply,
@@ -1080,7 +1220,7 @@ class Waybill {
 	 * @return array|null Label and reply, or a message; null when the order has no saved label.
 	 */
 	public static function create_waybill_on_order( $order_id ) {
-		$order = wc_get_order( $order_id );
+		$order = Orders::get( $order_id );
 		$label = $order ? $order->get_meta( '_nashenski_waybill_speedy' ) : null;
 
 		if ( ! $label || ! is_array( $label ) ) {
@@ -1095,6 +1235,109 @@ class Waybill {
 			// Nothing thrown here may stop the checkout that called us.
 			return array( 'message' => self::failed( $order, $error ) );
 		}
+	}
+
+	/**
+	 * The customer's choice on a FluentCart order, as WooCommerce's picker leaves it: the office or automat
+	 * of the checkout, else the door with FluentCart's street lines as the typed address (Speedy takes free
+	 * text there, as the checkout sends a typed quarter), so the box shows it and sends that address.
+	 *
+	 * @param \Nashenski\Store\Fluent_Order $order Order.
+	 * @return array
+	 */
+	public static function order_choice( $order ) {
+		$lines  = $order->get_items( 'shipping' );
+		$line   = reset( $lines );
+		$picked = $line ? $line->get_meta( '_nashenski_pickup' ) : '';
+
+		if ( is_array( $picked ) && '' !== self::text( $picked['selectedOffice'] ?? '' ) ) {
+			return $picked;
+		}
+
+		$place = self::place( $order );
+
+		return array(
+			'type'          => 'address',
+			'mysticQuarter' => trim( $place['address_1'] . ' ' . $place['address_2'] ),
+			'country'       => $place['country'],
+			'state'         => $place['state'],
+			'city'          => $place['city'],
+			'postcode'      => $place['postcode'],
+		);
+	}
+
+	/**
+	 * The label WooCommerce's checkout leaves on a Speedy order (Rates::create_waybill(), kept by
+	 * Cart::keep_checkout_label()), for a FluentCart order, which has no rate step: the sender of the
+	 * settings, the receiver at the office or automat chosen or at the door, one parcel of the order's
+	 * weight, service 505 (202 abroad, where the shop pays: F3e), the payer of the checkout's decision
+	 * (the recipient when the customer pays the courier, else the shop, which collects the delivery)
+	 * and cash on delivery of the order total. The fiscal rows come when it is sent.
+	 *
+	 * @param \Nashenski\Store\Fluent_Order $order Order.
+	 * @return array
+	 */
+	public static function order_label( $order ) {
+		$choice = self::order_choice( $order );
+		$label  = self::change_contact( self::change_sender( array() ), $order );
+		$kg     = 0.0;
+		$names  = array();
+
+		if ( 'address' === $choice['type'] ) {
+			list( $country, $town ) = self::order_town( $order );
+			// As at checkout: no door for a town Speedy does not know; staff choose it in the box.
+			$door = null === $town ? array() : array(
+				'countryId' => $country,
+				'siteId'    => $town,
+			) + ( '' === $choice['mysticQuarter'] ? array() : array( 'addressNote' => $choice['mysticQuarter'] ) );
+
+			$label['recipient']['addressLocation'] = $door;
+			$label['recipient']['address']         = $door;
+		} else {
+			$label['recipient']['pickupOfficeId'] = self::text( $choice['selectedOffice'] );
+			$label['recipient']['country']        = self::country( $order );
+		}
+
+		foreach ( $order->get_items() as $item ) {
+			$product = $item->get_product();
+			$kg     += $product ? Shop::kg( $product ) * (float) $item->get_quantity() : 0;
+			$names[] = \Nashenski\Core\Text::for_label( $item->get_name() );
+		}
+
+		// shortcut: one parcel of the order weight (WooCommerce's checkout splits it at the weight limit and packs by product sizes), so staff split a heavier order in the box; split it as Rates::parcels_part() does when FluentCart shops ship heavy orders.
+		$parcel = array(
+			'seqNo'  => 1,
+			'weight' => round( max( (float) apply_filters( 'nashenski_waybill_min_weight', 0.100, 'speedy' ), $kg > 0 ? $kg : (float) apply_filters( 'nashenski_rate_default_weight', 1, array(), null, 'speedy' ) ), 3 ),
+		);
+
+		if ( Shop::yes( \Nashenski\Core\Settings::get( 'courier_speedy', 'locker_size' ) ) ) {
+			// Without product sizes every parcel is a 17 cm cube, as at checkout.
+			$parcel['size'] = apply_filters( 'nashenski_rate_default_size', array_fill_keys( array( 'width', 'depth', 'height' ), 17 ), array(), null, 'speedy' );
+		}
+
+		$label['content'] = array(
+			'package'  => 'BOX',
+			'contents' => \Nashenski\Core\Text::for_label( implode( ', ', $names ), 99 ),
+			'parcels'  => array( $parcel ),
+		);
+		$service          = 'BG' === self::country( $order ) ? '505' : '202';
+		$label['service'] = array(
+			'autoAdjustPickupDate' => true,
+			'serviceId'            => $service,
+			'serviceIds'           => array( $service ),
+		);
+		// As Rates::payer_part(): the extras follow the delivery's payer.
+		$label['payment'] = array_fill_keys( array( 'courierServicePayer', 'declaredValuePayer', 'packagePayer' ), 'customer' === Fee::payer( $order ) ? 'RECIPIENT' : 'SENDER' );
+
+		if ( 'yes' === \Nashenski\Core\Settings::get( 'courier_speedy', 'admin_fee' ) ) {
+			$label['payment']['administrativeFee'] = true;
+		}
+
+		if ( Shop::yes( \Nashenski\Core\Settings::get( 'courier_speedy', 'insure' ) ) ) {
+			$label['service']['additionalServices']['declaredValue'] = self::declared( $order->get_total() );
+		}
+
+		return self::order_cod( $label, $order );
 	}
 
 	/**
@@ -1133,7 +1376,12 @@ class Waybill {
 	 * Makes or changes the label the box asks for.
 	 */
 	public static function create_waybill() {
-		\Nashenski\Courier\Waybill_Box::check_ajax( current_user_can( 'manage_woocommerce' ) );
+		if ( ! check_ajax_referer( \Nashenski\Courier\Waybill_Box::NONCE, 'nonce', false ) ) {
+			wp_send_json_error( \Nashenski\Courier\Waybill_Box::expired() );
+		}
+		if ( ! current_user_can( \Nashenski\Courier\Waybill_Box::cap( 'manage_woocommerce' ) ) ) {
+			wp_send_json_error( \Nashenski\Courier\Waybill_Box::no_right() );
+		}
 
 		$order = \Nashenski\Core\Request::label_order();
 		$stop  = Fee::label_refusal( $order, self::label_mode( $order ) );
@@ -1163,7 +1411,12 @@ class Waybill {
 	 * Cancels the shipment of the order at Speedy. When Speedy does not cancel it, the label stays.
 	 */
 	public static function cancel_waybill() {
-		\Nashenski\Courier\Waybill_Box::check_ajax( current_user_can( 'manage_woocommerce' ) );
+		if ( ! check_ajax_referer( \Nashenski\Courier\Waybill_Box::NONCE, 'nonce', false ) ) {
+			wp_send_json_error( \Nashenski\Courier\Waybill_Box::expired() );
+		}
+		if ( ! current_user_can( \Nashenski\Courier\Waybill_Box::cap( 'manage_woocommerce' ) ) ) {
+			wp_send_json_error( \Nashenski\Courier\Waybill_Box::no_right() );
+		}
 
 		$order  = \Nashenski\Core\Request::label_order();
 		$number = self::shipment( $order );
@@ -1196,7 +1449,12 @@ class Waybill {
 	 * Asks Speedy where the shipment of the order is and saves the answer on the order.
 	 */
 	public static function refresh_tracking() {
-		\Nashenski\Courier\Waybill_Box::check_ajax( current_user_can( 'manage_woocommerce' ) );
+		if ( ! check_ajax_referer( \Nashenski\Courier\Waybill_Box::NONCE, 'nonce', false ) ) {
+			wp_send_json_error( \Nashenski\Courier\Waybill_Box::expired() );
+		}
+		if ( ! current_user_can( \Nashenski\Courier\Waybill_Box::cap( 'manage_woocommerce' ) ) ) {
+			wp_send_json_error( \Nashenski\Courier\Waybill_Box::no_right() );
+		}
 
 		$order = \Nashenski\Core\Request::label_order();
 
@@ -1255,6 +1513,9 @@ class Waybill {
 	 * Sends one PDF with the labels of the parcels named in the link to the browser.
 	 */
 	public static function handle_print() {
+		if ( ! check_ajax_referer( \Nashenski\Courier\Waybill_Box::NONCE, 'nonce', false ) ) {
+			wp_die( esc_html__( 'This link has expired. Reload the order page and try again.', 'nashenski-commerce' ), '', array( 'response' => 403 ) );
+		}
 		\Nashenski\Courier\Waybill_Box::check_download( current_user_can( 'manage_woocommerce' ) );
 
 		$ids = array_values( preg_grep( '/^[A-Za-z0-9_-]+$/', explode( '|', self::posted( 'parcels' ) ) ) );

@@ -375,6 +375,17 @@ class Fee {
 	 */
 	public static function label_made( $order, $mode ) {
 		$payer = self::payer( $order );
+
+		// A FluentCart order keeps the total its checkout set: only the fee text goes when the shop pays the courier after all.
+		if ( \Nashenski\Store\Orders::is_fluent( $order ) ) {
+			if ( 'sender' === $mode && 'customer' === $payer ) {
+				$order->delete_meta_data( self::FEE_META );
+				$order->save();
+			}
+
+			return;
+		}
+
 		$lines = array_filter( $order->get_items( 'shipping' ), array( __CLASS__, 'ours' ) );
 
 		if ( 'sender' === $mode && 'customer' === $payer ) {
@@ -466,8 +477,8 @@ class Fee {
 	 * @return string
 	 */
 	public static function payer( $order ) {
-		if ( is_a( $order, 'WC_Order_Refund' ) ) {
-			$order = wc_get_order( $order->get_parent_id() );
+		if ( \Nashenski\Store\Orders::is_refund( $order ) ) {
+			$order = \Nashenski\Store\Orders::get( $order->get_parent_id() );
 		}
 
 		foreach ( $order ? $order->get_items( 'shipping' ) : array() as $item ) {
@@ -496,8 +507,8 @@ class Fee {
 		}
 
 		// No decision on the order: the "Is ... courier?" rule, so documents and NRA files of these orders stay as they were. The update turns the retired "Remove delivery from documents" into it in a background job; until that ran, the option still counts.
-		if ( is_a( $order, 'WC_Order_Refund' ) ) {
-			$order = wc_get_order( $order->get_parent_id() );
+		if ( \Nashenski\Store\Orders::is_refund( $order ) ) {
+			$order = \Nashenski\Store\Orders::get( $order->get_parent_id() );
 		}
 
 		if ( ! $order || 'cod' !== $order->get_payment_method() ) {

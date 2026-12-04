@@ -173,6 +173,16 @@ body {
 	margin: 12px 0 8px;
 }
 
+/* FluentCart's Dashboard gives each widget one cell of its stat grid; our tiles take the whole row. */
+.fct-dashboard-stat-widgets > .fct-card:has(.nashenski-tiles) {
+	grid-column: 1 / -1;
+}
+
+.fct-card .nashenski-tiles {
+	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+	margin: 0;
+}
+
 .nashenski-tile {
 	display: block;
 	padding: 12px 14px;

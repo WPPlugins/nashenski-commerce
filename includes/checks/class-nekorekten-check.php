@@ -8,6 +8,8 @@
 namespace Nashenski\Checks;
 
 use Nashenski\Checks\Nekorekten_Api as Client;
+use Nashenski\Store\Fluent_Order;
+use Nashenski\Store\Orders;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -202,7 +204,25 @@ class Nekorekten_Check extends Service {
 	}
 
 	/**
-	 * The Send, Save and Delete report buttons of the order screen.
+	 * Tells staff why a report did not go: WooCommerce shows it on the order screen after the save; a
+	 * FluentCart order has no such place, so the text goes to the activity log of the order.
+	 *
+	 * @param mixed  $order Order.
+	 * @param string $text  Text.
+	 */
+	private static function refuse( $order, $text ) {
+		if ( $order instanceof Fluent_Order ) {
+			$order->add_order_note( $text );
+
+			return;
+		}
+
+		\WC_Admin_Meta_Boxes::add_error( $text );
+	}
+
+	/**
+	 * The Send, Save and Delete report buttons of the order screen (WooCommerce's order id, or fc-{id} from
+	 * the FluentCart box, which posts the same fields: Fluent_Phone_Checks::handle()).
 	 *
 	 * @param mixed $order_id Order id.
 	 */
@@ -211,7 +231,7 @@ class Nekorekten_Check extends Service {
 			return;
 		}
 
-		if ( ! current_user_can( 'edit_shop_orders' ) ) {
+		if ( ! ( Orders::is_fluent( $order_id ) ? Fluent_Phone_Checks::may() : current_user_can( 'edit_shop_orders' ) ) ) {
 			return;
 		}
 
@@ -219,7 +239,7 @@ class Nekorekten_Check extends Service {
 			return;
 		}
 
-		$order = wc_get_order( $order_id );
+		$order = Orders::get( $order_id );
 
 		if ( ! $order ) {
 			return;
@@ -261,7 +281,7 @@ class Nekorekten_Check extends Service {
 	 */
 	private static function send( $order, $text, $sent ) {
 		if ( '' === $text ) {
-			\WC_Admin_Meta_Boxes::add_error( __( 'Report not sent: write what happened first.', 'nashenski-commerce' ) );
+			self::refuse( $order, __( 'Report not sent: write what happened first.', 'nashenski-commerce' ) );
 
 			return;
 		}
@@ -275,7 +295,7 @@ class Nekorekten_Check extends Service {
 
 		// nekorekten.com needs a phone or an email next to the text.
 		if ( '' === $person['phone'] && '' === $person['email'] ) {
-			\WC_Admin_Meta_Boxes::add_error( __( 'Report not sent: the order has no phone or email.', 'nashenski-commerce' ) );
+			self::refuse( $order, __( 'Report not sent: the order has no phone or email.', 'nashenski-commerce' ) );
 
 			return;
 		}
@@ -284,7 +304,7 @@ class Nekorekten_Check extends Service {
 
 		if ( ! is_array( $result ) ) {
 			/* translators: %s: reason from nekorekten.com */
-			\WC_Admin_Meta_Boxes::add_error( sprintf( __( 'nekorekten.com did not take the report: %s', 'nashenski-commerce' ), $result ) );
+			self::refuse( $order, sprintf( __( 'nekorekten.com did not take the report: %s', 'nashenski-commerce' ), $result ) );
 
 			return;
 		}
@@ -312,7 +332,7 @@ class Nekorekten_Check extends Service {
 	 */
 	private static function edit( $order, $id, $text, $sent ) {
 		if ( '' === $text ) {
-			\WC_Admin_Meta_Boxes::add_error( __( 'Report not saved: the text is empty. Use Delete report to remove it.', 'nashenski-commerce' ) );
+			self::refuse( $order, __( 'Report not saved: the text is empty. Use Delete report to remove it.', 'nashenski-commerce' ) );
 
 			return;
 		}
@@ -325,7 +345,7 @@ class Nekorekten_Check extends Service {
 
 		if ( true !== $result ) {
 			/* translators: %s: reason from nekorekten.com */
-			\WC_Admin_Meta_Boxes::add_error( sprintf( __( 'nekorekten.com did not save the report: %s', 'nashenski-commerce' ), $result ) );
+			self::refuse( $order, sprintf( __( 'nekorekten.com did not save the report: %s', 'nashenski-commerce' ), $result ) );
 
 			return;
 		}
@@ -350,7 +370,7 @@ class Nekorekten_Check extends Service {
 
 		if ( true !== $result ) {
 			/* translators: %s: reason from nekorekten.com */
-			\WC_Admin_Meta_Boxes::add_error( sprintf( __( 'nekorekten.com did not delete the report: %s', 'nashenski-commerce' ), $result ) );
+			self::refuse( $order, sprintf( __( 'nekorekten.com did not delete the report: %s', 'nashenski-commerce' ), $result ) );
 
 			return;
 		}

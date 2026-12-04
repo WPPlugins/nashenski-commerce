@@ -9,6 +9,7 @@
 namespace Nashenski\Courier\Speedy;
 
 use Nashenski\Checkout\Pickers;
+use Nashenski\Pricing\Delivery_Price;
 use Nashenski\Pricing\On_Request;
 use Nashenski\Pricing\Price_Lists;
 use Nashenski\Pricing\Public_Price;
@@ -30,12 +31,13 @@ class Rates extends \WC_Shipping_Method {
 
 	const ID = 'nashenski_speedy';
 
-	const VOLUMETRIC_DIVISOR = 5000;
+	const VOLUMETRIC_DIVISOR = Waybill::VOLUMETRIC_DIVISOR;
 
 	/**
-	 * Most parcels one shipment may have, unless the filter says otherwise.
+	 * Most parcels one shipment may have, unless the filter says otherwise (kept by Waybill, which
+	 * FluentCart orders read without this WooCommerce class).
 	 */
-	const PARCEL_LIMIT = 10;
+	const PARCEL_LIMIT = Waybill::PARCEL_LIMIT;
 
 	/**
 	 * Session key of the calculation body, which becomes the order's label.
@@ -45,17 +47,17 @@ class Rates extends \WC_Shipping_Method {
 	/**
 	 * The countries of Speedy's published price list.
 	 */
-	private const ABROAD = array( 'BG', 'RO', 'GR', 'CY', 'HU', 'CZ', 'HR', 'PL', 'SK', 'SI' );
+	private const ABROAD = array( 'BG', ...\Nashenski\Pricing\Delivery_Price::ABROAD['speedy'] );
 
 	/**
-	 * The parcel locker compartment: length, width and height in cm.
+	 * The parcel locker compartment: length, width and height in cm (kept by Waybill).
 	 */
-	private const LOCKER_CM = array( 62, 36, 38 );
+	private const LOCKER_CM = Waybill::LOCKER_CM;
 
 	/**
-	 * The most a locker compartment takes, in kg.
+	 * The most a locker compartment takes, in kg (kept by Waybill).
 	 */
-	private const LOCKER_KG = 20;
+	private const LOCKER_KG = Waybill::LOCKER_KG;
 
 	/**
 	 * Door details. The picker names each "<part>Number", Speedy "<part>No".
@@ -356,9 +358,7 @@ class Rates extends \WC_Shipping_Method {
 	 * @return float
 	 */
 	public static function max_parcel_kg( $delivery_type = null, $send_from_type = null ): float {
-		$door_to_door = 'address' === $delivery_type && 'office' !== $send_from_type && ! self::apply_volumetric_kg();
-
-		return (float) apply_filters( 'nashenski_rate_max_parcel_weight', $door_to_door ? 50 : 32, $delivery_type, $send_from_type, 'speedy' );
+		return Waybill::max_parcel_kg( $delivery_type, $send_from_type );
 	}
 
 	/**
@@ -367,7 +367,7 @@ class Rates extends \WC_Shipping_Method {
 	 * @return bool
 	 */
 	public static function apply_volumetric_kg(): bool {
-		return wc_string_to_bool( \Nashenski\Core\Settings::get( 'courier_speedy', 'insure' ) );
+		return Waybill::apply_volumetric_kg();
 	}
 
 	/**
@@ -882,7 +882,7 @@ class Rates extends \WC_Shipping_Method {
 
 		$free_from = Price_Lists::free_over( $this->label_country(), $this->free_shipping_over, $this->free_shipping_by_country );
 
-		if ( \Nashenski\Core\Cart::free_shipping_coupon() || ( (float) $free_from > 0 && (float) \Nashenski\Core\Cart::package_total() >= (float) $free_from ) ) {
+		if ( \Nashenski\Core\Cart::free_shipping_coupon() || Delivery_Price::reached( $free_from, array( \Nashenski\Core\Cart::class, 'package_total' ) ) ) {
 			$this->free_shipping = true;
 
 			if ( is_array( $this->cookie_data ) ) {
@@ -983,7 +983,7 @@ class Rates extends \WC_Shipping_Method {
 
 		return array(
 			'package'  => 'BOX',
-			'contents' => \Nashenski\Core\Text::for_label( implode( ',', $names ), 99 ),
+			'contents' => \Nashenski\Core\Text::for_label( implode( ', ', $names ), 99 ),
 			'parcels'  => $parcels,
 		);
 	}
@@ -1263,7 +1263,7 @@ class Rates extends \WC_Shipping_Method {
 		$url  = Automation::tracking_url( 'speedy', $status['id'] );
 		$link = '<a href="' . esc_url( $url ) . '" target="_blank">' . esc_html__( 'See where your parcel is.', 'nashenski-commerce' ) . '</a>';
 		/* translators: 1: parcel number, 2: link to the courier's tracking page. */
-		$text = sprintf( __( 'Your parcel number is %1$s. %2$s', 'nashenski-commerce' ), $status['id'], $link );
+		$text = sprintf( esc_html__( 'Your parcel number is %1$s. %2$s', 'nashenski-commerce' ), esc_html( $status['id'] ), $link );
 		$text = apply_filters( 'nashenski_tracking_email_text', $text, $order, $url, 'speedy' );
 
 		if ( $plain_text ) {

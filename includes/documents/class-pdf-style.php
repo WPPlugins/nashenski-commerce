@@ -324,14 +324,23 @@ class Pdf_Style {
 	}
 
 	/**
-	 * Logo box in pixels: array( width, height ).
+	 * The logo boxes in pixels by size name: array( width, height ).
+	 *
+	 * @return array[]
 	 */
-	public static function logo_box() {
-		$sizes = array(
+	public static function logo_boxes() {
+		return array(
 			'small'  => array( 160, 45 ),
 			'medium' => array( 220, 70 ),
 			'large'  => array( 280, 100 ),
 		);
+	}
+
+	/**
+	 * Logo box in pixels: array( width, height ).
+	 */
+	public static function logo_box() {
+		$sizes = self::logo_boxes();
 
 		return $sizes[ self::get()['logo_size'] ] ?? $sizes['medium'];
 	}

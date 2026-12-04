@@ -76,6 +76,8 @@ class Waybill {
 				return __( 'Choose a delivery type.', 'nashenski-commerce' );
 			case 'choose_office':
 				return __( 'Choose an office for the delivery.', 'nashenski-commerce' );
+			case 'choose_street':
+				return __( 'Choose a street for the delivery.', 'nashenski-commerce' );
 			case 'choose_payer':
 				return __( 'Choose who pays for the delivery.', 'nashenski-commerce' );
 			default:
@@ -177,14 +179,39 @@ class Waybill {
 	 */
 	public static function print_box() {
 		global $post;
-		$order = isset( $GLOBALS['theorder'] ) && is_object( $GLOBALS['theorder'] ) ? $GLOBALS['theorder'] : wc_get_order( $post ? $post->ID : 0 );
-		$ours  = false;
+		$order = isset( $GLOBALS['theorder'] ) && is_object( $GLOBALS['theorder'] ) ? $GLOBALS['theorder'] : \Nashenski\Store\Orders::get( $post ? $post->ID : 0 );
 
-		foreach ( $order ? $order->get_items( 'shipping' ) : array() as $line ) {
+		if ( ! $order ) {
+			return;
+		}
+
+		$data = self::box_data( $order );
+
+		if ( null === $data ) {
+			return;
+		}
+
+		\Nashenski\Courier\Waybills::print_notes( $order, 'econt' );
+		echo '<div id="nashenski-waybill-econt"></div>';
+
+		wp_localize_script( 'nashenski-waybill-econt', 'nashenskiWaybillEcont', array_merge( $data, array( 'nonce' => wp_create_nonce( \Nashenski\Courier\Waybill_Box::NONCE ) ) ) );
+	}
+
+	/**
+	 * What the box script draws from (window.nashenskiWaybillEcont), or null for an order that does not
+	 * ship with Econt. WooCommerce's order screen prints it with the page, FluentCart's in its widget.
+	 *
+	 * @param \WC_Order|\Nashenski\Store\Fluent_Order $order Order.
+	 * @return array|null
+	 */
+	public static function box_data( $order ) {
+		$ours = false;
+
+		foreach ( $order->get_items( 'shipping' ) as $line ) {
 			$ours = $ours || 'nashenski_econt' === $line->get_method_id();
 		}
 		if ( ! $ours ) {
-			return;
+			return null;
 		}
 
 		$choice = self::saved_choice( $order );
@@ -192,30 +219,22 @@ class Waybill {
 		$label  = is_array( $saved ) && ! empty( $saved['label'] ) ? $saved['label'] : self::draft_label( $order, is_array( $choice ) ? $choice : array() );
 		$place  = self::receiver_place( $order );
 
-		\Nashenski\Courier\Waybills::print_notes( $order, 'econt' );
-		echo '<div id="nashenski-waybill-econt"></div>';
-
-		wp_localize_script(
-			'nashenski-waybill-econt',
-			'nashenskiWaybillEcont',
-			array(
-				'order'              => $order->get_id(),
-				'nonce'              => wp_create_nonce( \Nashenski\Courier\Waybill_Box::NONCE ),
-				'payer'              => $order->get_payment_method(),
-				'waybill'            => $label,
-				'pickup'             => $choice,
-				'tracking'           => \Nashenski\Courier\Pdf_Proxy::status( 'econt', $order->get_meta( self::STATUS_META ) ),
-				'sender'             => self::sender_data(),
-				'offices'            => $place['offices'],
-				'streets'            => $place['streets'],
-				'parcelKinds'        => \Nashenski\Core\Lists::select_rows( self::parcel_kinds() ),
-				'parcelChecks'       => \Nashenski\Core\Lists::select_rows( \Nashenski\Core\Lists::parcel_checks() ),
-				'parcelCheck'        => self::parcel_check( $label ),
-				'invoiceAsReference' => self::invoice_as_reference(),
-				'invoiceReference'   => self::invoice_reference( $order->get_id() ),
-				'feeNotice'          => Fee::receiver_notice( $order ),
-				'text'               => self::texts(),
-			)
+		return array(
+			'order'              => $order->get_id(),
+			'payer'              => $order->get_payment_method(),
+			'waybill'            => $label,
+			'pickup'             => $choice,
+			'tracking'           => \Nashenski\Courier\Pdf_Proxy::status( 'econt', $order->get_meta( self::STATUS_META ) ),
+			'sender'             => self::sender_data(),
+			'offices'            => $place['offices'],
+			'streets'            => $place['streets'],
+			'parcelKinds'        => \Nashenski\Core\Lists::select_rows( self::parcel_kinds() ),
+			'parcelChecks'       => \Nashenski\Core\Lists::select_rows( \Nashenski\Core\Lists::parcel_checks() ),
+			'parcelCheck'        => self::parcel_check( $label ),
+			'invoiceAsReference' => self::invoice_as_reference(),
+			'invoiceReference'   => self::invoice_reference( $order->get_id() ),
+			'feeNotice'          => Fee::receiver_notice( $order ),
+			'text'               => self::texts(),
 		);
 	}
 
@@ -377,7 +396,7 @@ class Waybill {
 			$product = $item->get_product();
 
 			if ( $product && (float) $product->get_weight() > 0 ) {
-				$weight += (float) wc_get_weight( $product->get_weight(), 'kg' ) * (float) $item->get_quantity();
+				$weight += \Nashenski\Store\Shop::kg( $product ) * (float) $item->get_quantity();
 				$weighed = true;
 			}
 		}
@@ -388,7 +407,7 @@ class Waybill {
 			'phones' => array( empty( $cookie_data['phone'] ) ? $order->get_billing_phone() : $cookie_data['phone'] ),
 		);
 		$label    = array(
-			'receiverClient'      => $receiver,
+			'receiverClient'      => $receiver + array( 'juridicalEntity' => false ),
 			'receiverAgent'       => $receiver,
 			'packCount'           => 1,
 			'shipmentType'        => 'PACK',
@@ -428,7 +447,12 @@ class Waybill {
 	 * Box request: makes the label, or changes the one Econt already has.
 	 */
 	public static function create_waybill() {
-		\Nashenski\Courier\Waybill_Box::check_ajax( current_user_can( 'manage_woocommerce' ) );
+		if ( ! check_ajax_referer( \Nashenski\Courier\Waybill_Box::NONCE, 'nonce', false ) ) {
+			wp_send_json_error( \Nashenski\Courier\Waybill_Box::expired() );
+		}
+		if ( ! current_user_can( \Nashenski\Courier\Waybill_Box::cap( 'manage_woocommerce' ) ) ) {
+			wp_send_json_error( \Nashenski\Courier\Waybill_Box::no_right() );
+		}
 
 		$order  = \Nashenski\Core\Request::label_order();
 		$type   = \Nashenski\Core\Request::label( 'type', array() );
@@ -752,7 +776,7 @@ class Waybill {
 	public static function order_cod_amount( $order ) {
 		$delivery = 'shop' === Fee::payer( $order ) ? 0 : (float) $order->get_shipping_total() + (float) $order->get_shipping_tax();
 
-		return wc_format_decimal( (float) $order->get_total() - $delivery, wc_get_price_decimals() );
+		return \Nashenski\Store\Shop::decimal( (float) $order->get_total() - $delivery );
 	}
 
 	/**
@@ -824,7 +848,7 @@ class Waybill {
 	 * @return string
 	 */
 	public static function invoice_reference( $order_id ) {
-		$order = wc_get_order( $order_id );
+		$order = \Nashenski\Store\Orders::get( $order_id );
 
 		if ( ! $order || ! self::invoice_as_reference() || ! self::pays_on_delivery( $order ) ) {
 			return '';
@@ -892,7 +916,7 @@ class Waybill {
 	 * @return array
 	 */
 	protected static function change_pay_options( $label, $order_id ) {
-		$order = wc_get_order( $order_id );
+		$order = \Nashenski\Store\Orders::get( $order_id );
 		$way   = \Nashenski\Core\Settings::get( 'courier_econt', 'cod_agreement' );
 
 		if ( isset( $label['services'] ) && ! is_array( $label['services'] ) ) {
@@ -944,7 +968,7 @@ class Waybill {
 				continue;
 			}
 			$product = $item->get_product();
-			$weight  = $product && (float) $product->get_weight() > 0 ? (float) wc_get_weight( $product->get_weight(), 'kg' ) * (float) $item->get_quantity() : 0.100;
+			$weight  = $product && (float) $product->get_weight() > 0 ? \Nashenski\Store\Shop::kg( $product ) * (float) $item->get_quantity() : 0.100;
 			$list[]  = $row( $item_id, $text( $item ), number_format( $weight, 3, '.', '' ), \Nashenski\Core\Vat::line_gross( $item ) );
 		}
 
@@ -1005,7 +1029,7 @@ class Waybill {
 		$label['payAfterAccept'] = 'review' === $option || 'test' === $option;
 		$label['payAfterTest']   = 'test' === $option;
 
-		if ( 'test' === $option && wc_string_to_bool( \Nashenski\Core\Request::label( 'partialDelivery' ) ) ) {
+		if ( 'test' === $option && \Nashenski\Store\Shop::yes( \Nashenski\Core\Request::label( 'partialDelivery' ) ) ) {
 			$label['partialDelivery'] = true;
 		}
 
@@ -1020,7 +1044,7 @@ class Waybill {
 	 * @return array
 	 */
 	protected static function change_contact( $label, $order_id = null ) {
-		$order = wc_get_order( $order_id );
+		$order = \Nashenski\Store\Orders::get( $order_id );
 		if ( ! $order ) {
 			return $label;
 		}
@@ -1034,7 +1058,7 @@ class Waybill {
 		);
 
 		$label['receiverAgent']  = $person;
-		$label['receiverClient'] = $person;
+		$label['receiverClient'] = $person + array( 'juridicalEntity' => false ); // Unset, Econt takes a phone on its firm list for a firm.
 
 		if ( $order->get_meta( '_billing_nashenski_is_company' ) ) {
 			$label['receiverClient']['juridicalEntity'] = true;
@@ -1089,7 +1113,7 @@ class Waybill {
 
 		if ( is_numeric( $value ) && (float) $value > 0 ) {
 			$label['services']['declaredValueAmount']   = (float) $value;
-			$label['services']['declaredValueCurrency'] = get_woocommerce_currency();
+			$label['services']['declaredValueCurrency'] = \Nashenski\Store\Shop::currency();
 		}
 
 		return $label;
@@ -1137,7 +1161,7 @@ class Waybill {
 			return self::label_without_box( $order_id );
 		} catch ( \Throwable $problem ) {
 			// The order exists already: a failed label must not break the checkout or the order list.
-			wc_get_logger()->error( 'Econt label for order #' . (int) $order_id . ' failed: ' . $problem->getMessage(), array( 'source' => 'nashenski' ) );
+			\Nashenski\Store\Shop::log( 'Econt label for order #' . ( is_string( $order_id ) ? sanitize_key( $order_id ) : (int) $order_id ) . ' failed: ' . $problem->getMessage() );
 
 			return array( 'message' => self::text( 'refused' ) );
 		}
@@ -1150,7 +1174,7 @@ class Waybill {
 	 * @return array|null
 	 */
 	private static function label_without_box( $order_id ) {
-		$order = wc_get_order( $order_id );
+		$order = \Nashenski\Store\Orders::get( $order_id );
 		if ( ! $order ) {
 			return null;
 		}
@@ -1163,6 +1187,13 @@ class Waybill {
 			$kept  = isset( $saved[ Service_Policy::OVERRIDES ] ) && is_array( $saved[ Service_Policy::OVERRIDES ] ) ? $saved[ Service_Policy::OVERRIDES ] : array();
 		} else {
 			$choice = self::saved_choice( $order );
+			// A FluentCart door order has no street from Econt's list: one that FluentCart's street line names, or none.
+			if ( ( ! is_array( $choice ) || empty( $choice['type'] ) ) && \Nashenski\Store\Orders::is_fluent( $order ) ) {
+				$choice = self::fluent_door( $order );
+				if ( null === $choice ) {
+					return array( 'message' => self::text( 'choose_street' ) );
+				}
+			}
 			if ( ! is_array( $choice ) || empty( $choice['type'] ) ) {
 				return null;
 			}
@@ -1187,6 +1218,28 @@ class Waybill {
 	}
 
 	/**
+	 * The door choice of a FluentCart order, which the box-less label needs: the one street of the town that
+	 * FluentCart's street line starts with, its number, and the rest of the line and the second line as the
+	 * details. Null when Econt does not know the town or the words name no street or several.
+	 *
+	 * @param \Nashenski\Store\Fluent_Order $order Order.
+	 * @return array|null
+	 */
+	private static function fluent_door( $order ) {
+		$from  = \Nashenski\Courier\Waybills::ships_elsewhere( $order ) ? 'shipping' : 'billing';
+		$parts = \Nashenski\Courier\Picker_Lists::street_parts( $order->{"get_{$from}_address_1"}() );
+		$rows  = array_values( array_filter( self::receiver_place( $order )['streets'], fn( $row ) => 'streets' === $row['type'] ) );
+		$at    = \Nashenski\Courier\Picker_Lists::one_street( array_column( $rows, 'label' ), $parts[0] );
+
+		return null === $at ? null : array(
+			'type'            => 'address',
+			'selectedAddress' => $rows[ $at ],
+			'streetNumber'    => $parts[1],
+			'other'           => trim( $parts[2] . ' ' . $order->{"get_{$from}_address_2"}() ),
+		);
+	}
+
+	/**
 	 * Sends a label to Econt: a new one, or a change of the one the order has. A label Econt takes
 	 * is saved on the order with Econt's reply; anything else is a message and saves nothing.
 	 *
@@ -1195,7 +1248,7 @@ class Waybill {
 	 * @return array shipmentStatus and label, or message.
 	 */
 	public static function submit_waybill( $label, $order_id ) {
-		$order = wc_get_order( $order_id );
+		$order = \Nashenski\Store\Orders::get( $order_id );
 
 		return \Nashenski\Courier\Waybills::send_once( $order, 'econt', fn() => self::send_label( $label, $order ) );
 	}
@@ -1219,12 +1272,19 @@ class Waybill {
 			$request['label']['shipmentNumber'] = self::label_number( $order );
 
 			$request = apply_filters( 'nashenski_waybill_update_request', $request, $order, 'econt' );
-			$reply   = $client->send_waybill( 'update', $request );
+			$send    = fn( $request ) => $client->send_waybill( 'update', $request );
 		} else {
 			unset( $request['label']['shipmentNumber'] );
 			$request['mode'] = 'create';
 			$request         = apply_filters( 'nashenski_waybill_request', $request, $order, 'econt' );
-			$reply           = $client->send_waybill( 'create', $request, self::destination( $order, self::saved_choice( $order ) ) );
+			$send            = fn( $request ) => $client->send_waybill( 'create', $request, self::destination( $order, self::saved_choice( $order ) ) );
+		}
+
+		$reply = $send( $request );
+		$cash  = self::credit_refused( $request['label'], $reply );
+		if ( $cash ) {
+			$request['label']['paymentSenderMethod'] = 'cash';
+			$reply                                   = $send( $request );
 		}
 
 		$reply  = \Nashenski\Courier\Pdf_Proxy::status( 'econt', $reply );
@@ -1244,6 +1304,9 @@ class Waybill {
 			$order->save();
 
 			\Nashenski\Courier\Waybills::add_note( $order, 'Econt', $exists ? 'updated' : 'created', $number );
+			if ( $cash ) {
+				$order->add_order_note( __( 'Econt refused payment on credit, so this label is paid in cash. Without a credit agreement with Econt, choose "In cash" in the Econt settings.', 'nashenski-commerce' ) );
+			}
 			Fee::label_made( $order, self::label_mode() );
 			self::sync_order_delivery_price( $reply, $order_id, $label );
 		}
@@ -1251,6 +1314,22 @@ class Waybill {
 		do_action( 'nashenski_waybill_created', $data, $order, 'econt' );
 
 		return $data;
+	}
+
+	/**
+	 * Whether Econt refused a label because the shop pays on credit without a credit agreement
+	 * ("Посочили сте грешен клиентски номер за платец подател"); such a label is sent again in cash.
+	 *
+	 * @param array $label Label as sent.
+	 * @param mixed $reply Econt's reply.
+	 * @return bool
+	 */
+	public static function credit_refused( $label, $reply ) {
+		if ( 'credit' !== ( $label['paymentSenderMethod'] ?? '' ) || ! is_array( $reply ) || ! empty( $reply['label']['shipmentNumber'] ) ) {
+			return false;
+		}
+
+		return false !== mb_stripos( implode( ' ', Api::record_error( $reply ) ), 'платец подател' );
 	}
 
 	/**
@@ -1264,9 +1343,10 @@ class Waybill {
 	 */
 	protected static function sync_order_delivery_price( $response, $order_id, $request_body = array() ) {
 		$payer = \Nashenski\Core\Request::label( 'fee_payer', array() );
-		$order = wc_get_order( $order_id );
+		$order = \Nashenski\Store\Orders::get( $order_id );
 
-		if ( empty( $payer['id'] ) || ! $order || 'cod' !== $order->get_payment_method() ) {
+		// A FluentCart order keeps the total and the fee its checkout set (its fixed price would reach \WC_Tax).
+		if ( empty( $payer['id'] ) || ! $order || 'cod' !== $order->get_payment_method() || \Nashenski\Store\Orders::is_fluent( $order ) ) {
 			return;
 		}
 
@@ -1304,7 +1384,12 @@ class Waybill {
 	 * Box request: asks Econt where the shipment of the order is and saves the answer.
 	 */
 	public static function refresh_tracking() {
-		\Nashenski\Courier\Waybill_Box::check_ajax( current_user_can( 'manage_woocommerce' ) );
+		if ( ! check_ajax_referer( \Nashenski\Courier\Waybill_Box::NONCE, 'nonce', false ) ) {
+			wp_send_json_error( \Nashenski\Courier\Waybill_Box::expired() );
+		}
+		if ( ! current_user_can( \Nashenski\Courier\Waybill_Box::cap( 'manage_woocommerce' ) ) ) {
+			wp_send_json_error( \Nashenski\Courier\Waybill_Box::no_right() );
+		}
 
 		$order = \Nashenski\Core\Request::label_order();
 		$saved = self::fetch_tracking( $order );
@@ -1367,7 +1452,12 @@ class Waybill {
 	 * Box request: deletes the label of the order at Econt. The order loses it only when Econt did.
 	 */
 	public static function cancel_waybill() {
-		\Nashenski\Courier\Waybill_Box::check_ajax( current_user_can( 'manage_woocommerce' ) );
+		if ( ! check_ajax_referer( \Nashenski\Courier\Waybill_Box::NONCE, 'nonce', false ) ) {
+			wp_send_json_error( \Nashenski\Courier\Waybill_Box::expired() );
+		}
+		if ( ! current_user_can( \Nashenski\Courier\Waybill_Box::cap( 'manage_woocommerce' ) ) ) {
+			wp_send_json_error( \Nashenski\Courier\Waybill_Box::no_right() );
+		}
 
 		$order  = \Nashenski\Core\Request::label_order();
 		$number = self::label_number( $order );

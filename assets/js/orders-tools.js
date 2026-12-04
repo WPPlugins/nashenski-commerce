@@ -420,7 +420,7 @@
 				'data-target': plain( row.best_raw ),
 			} );
 			var cells = [
-				row.product_id,
+				row.shown_id || row.product_id,
 				row.name,
 				row.type,
 				row.sku,
@@ -475,7 +475,7 @@
 				type: 'POST',
 				dataType: 'json',
 				data: {
-					action: 'nashenski_pricefix_scan',
+					action: prices.scanAction || 'nashenski_pricefix_scan',
 					nonce: prices.nonce,
 					page: run.page,
 					per_page: 100,
@@ -548,7 +548,7 @@
 				type: 'POST',
 				dataType: 'json',
 				data: {
-					action: 'nashenski_pricefix_apply',
+					action: prices.fixAction || 'nashenski_pricefix_apply',
 					nonce: prices.nonce,
 					product_id: $row.attr( 'data-product' ),
 					price_key: $row.attr( 'data-price-field' ),

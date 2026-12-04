@@ -8,11 +8,12 @@
 namespace Nashenski\Carts;
 
 use Nashenski\Carts\Tracker;
+use Nashenski\Store\Shops;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * WooCommerce > Abandoned carts: the totals and the list of carts (List_Table), with per-cart and
+ * WooCommerce > Abandoned carts (FluentCart > Abandoned carts on a FluentCart-only shop): the totals and the list of carts (List_Table), with per-cart and
  * bulk actions (send a reminder, edit the contact, delete). Every action checks a nonce and the
  * capability. The bulk form and the list links carry the plugin's own nonces.
  */
@@ -44,7 +45,8 @@ class Admin_Page {
 	 * Construct.
 	 */
 	public function __construct() {
-		add_action( 'admin_menu', array( __CLASS__, 'add_menu' ) );
+		// FluentCart fires its action right after its own menu, so the parent item exists.
+		add_action( Shops::fluent_only() ? 'fluent_cart/admin_submenu_added' : 'admin_menu', array( __CLASS__, 'add_menu' ) );
 		add_action( 'admin_post_' . self::ACTION_BULK, array( __CLASS__, 'handle_bulk' ) );
 		add_action( 'admin_post_' . self::ACTION_REMIND, array( __CLASS__, 'handle_remind' ) );
 		add_action( 'admin_post_' . self::ACTION_DELETE, array( __CLASS__, 'handle_delete' ) );
@@ -60,10 +62,10 @@ class Admin_Page {
 		}
 
 		add_submenu_page(
-			'woocommerce',
+			Shops::fluent_only() ? 'fluent-cart' : 'woocommerce',
 			__( 'Abandoned carts', 'nashenski-commerce' ),
 			__( 'Abandoned carts', 'nashenski-commerce' ),
-			'manage_woocommerce',
+			Shops::capability(),
 			self::SLUG,
 			array( __CLASS__, 'render' )
 		);
@@ -160,7 +162,7 @@ class Admin_Page {
 	 * Guard: the capability. Each handler checks its own nonce.
 	 */
 	private static function guard() {
-		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+		if ( ! current_user_can( Shops::capability() ) ) {
 			wp_die( esc_html__( 'You are not allowed to do this.', 'nashenski-commerce' ), '', array( 'response' => 403 ) );
 		}
 	}
@@ -291,7 +293,7 @@ class Admin_Page {
 	 * Render.
 	 */
 	public static function render() {
-		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+		if ( ! current_user_can( Shops::capability() ) ) {
 			return;
 		}
 		$counts      = Tracker::counts_by_status();
@@ -309,7 +311,7 @@ class Admin_Page {
 				<a class="nashenski-tile" href="<?php echo esc_url( self::list_url( array( 'status' => 'open' ) ) ); ?>">
 					<span class="nashenski-tile__label"><?php esc_html_e( 'Open', 'nashenski-commerce' ); ?></span>
 					<span class="nashenski-tile__number"><?php echo esc_html( number_format_i18n( (int) ( $counts['open'] ?? 0 ) ) ); ?></span>
-					<span class="nashenski-tile__note"><?php echo esc_html( wp_strip_all_tags( wc_price( Tracker::open_value() ) ) ); ?></span>
+					<span class="nashenski-tile__note"><?php echo esc_html( Tracker::price( Tracker::open_value() ) ); ?></span>
 				</a>
 				<a class="nashenski-tile nashenski-tile--done" href="<?php echo esc_url( self::list_url( array( 'status' => 'recovered' ) ) ); ?>">
 					<span class="nashenski-tile__label"><?php esc_html_e( 'Ordered', 'nashenski-commerce' ); ?></span>

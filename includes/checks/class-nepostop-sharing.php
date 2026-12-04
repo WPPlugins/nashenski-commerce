@@ -38,8 +38,8 @@ class Nepostop_Sharing extends \Nashenski\Courier\Waybill_Sharing {
 	 * Sends the waybill with the shipping phone, else the billing phone; without both a waybill and
 	 * a phone nothing is sent.
 	 *
-	 * @param string         $waybill Waybill number.
-	 * @param \WC_Order|null $order   Order.
+	 * @param string                                       $waybill Waybill number.
+	 * @param \WC_Order|\Nashenski\Store\Fluent_Order|null $order Order.
 	 */
 	protected static function share( $waybill, $order ) {
 		if ( empty( $waybill ) || ! $order ) {

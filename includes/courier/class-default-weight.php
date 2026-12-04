@@ -81,7 +81,7 @@ class Default_Weight {
 					$count > self::LIMIT ? number_format_i18n( self::LIMIT ) . '+' : number_format_i18n( $count )
 				)
 			),
-			esc_url( admin_url( 'edit.php?post_type=product&' . self::FILTER . '=1' ) ),
+			esc_url( \Nashenski\Core\Request::notice_url( admin_url( 'edit.php?post_type=product&' . self::FILTER . '=1' ) ) ),
 			esc_html__( 'Show these products', 'nashenski-commerce' )
 		);
 	}
@@ -92,8 +92,8 @@ class Default_Weight {
 	 * @param \WP_Query $query Query.
 	 */
 	public static function filter_products( $query ) {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read-only list filter.
-		if ( empty( $_GET[ self::FILTER ] ) || ! is_admin() || ! $query->is_main_query() || 'product' !== $query->get( 'post_type' ) || ! current_user_can( 'edit_products' ) ) {
+		// A read-only list filter: the argument counts only with the notice nonce of the link that carries it.
+		if ( ! \Nashenski\Core\Request::notice_arg( self::FILTER ) || ! is_admin() || ! $query->is_main_query() || 'product' !== $query->get( 'post_type' ) || ! current_user_can( 'edit_products' ) ) {
 			return;
 		}
 

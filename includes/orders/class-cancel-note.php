@@ -10,11 +10,12 @@ namespace Nashenski\Orders;
 
 use Nashenski\Courier\Automation;
 use Nashenski\Courier\Waybills;
+use Nashenski\Store\Fluent_Order;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Hooks WooCommerce's own cancel step.
+ * Hooks the cancel step of WooCommerce and of FluentCart.
  */
 class Cancel_Note {
 
@@ -23,6 +24,14 @@ class Cancel_Note {
 	 */
 	public function __construct() {
 		add_action( 'woocommerce_order_status_cancelled', array( __CLASS__, 'note' ), 20, 2 );
+	}
+
+	/**
+	 * Hooks FluentCart's own cancel step (FluentCart active: with or without WooCommerce). FluentCart fires it
+	 * for the status change of its order screen; a canceled order cannot be changed again, so once per order.
+	 */
+	public static function start_fluent() {
+		add_action( 'fluent_cart/order_status_changed_to_canceled', array( __CLASS__, 'fluent_note' ) );
 	}
 
 	/**
@@ -49,9 +58,30 @@ class Cancel_Note {
 	 */
 	public static function note( $order_id, $order = null ) {
 		$order = $order instanceof \WC_Order ? $order : wc_get_order( $order_id );
-		if ( ! $order ) {
-			return;
+		if ( $order ) {
+			self::add_note( $order );
 		}
+	}
+
+	/**
+	 * Action fluent_cart/order_status_changed_to_canceled: the same note on FluentCart's order (its activity log).
+	 *
+	 * @param mixed $data Event data, FluentCart's order under "order".
+	 */
+	public static function fluent_note( $data ) {
+		$model = is_array( $data ) ? ( $data['order'] ?? null ) : null;
+
+		if ( is_object( $model ) && (int) $model->id ) {
+			self::add_note( new Fluent_Order( $model ) );
+		}
+	}
+
+	/**
+	 * The note of either shop's order.
+	 *
+	 * @param \WC_Order|Fluent_Order $order Cancelled order.
+	 */
+	private static function add_note( $order ) {
 		$waybill = Waybills::waybill( $order->get_id() );
 		$numbers = self::live_numbers( $waybill, (string) $order->get_meta( Automation::STATE_META ) );
 		if ( ! $numbers ) {

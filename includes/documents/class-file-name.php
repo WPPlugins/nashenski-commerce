@@ -33,10 +33,11 @@ class File_Name {
 			'_nashenski_credit_note_file'      => array( 'kreditno-izvestie', array( '_nashenski_invoice_number', '_nashenski_refund_number' ) ),
 			'_nashenski_credit_note_copy_file' => array( 'kreditno-izvestie-kopie', array( '_nashenski_invoice_number', '_nashenski_refund_number' ) ),
 			'_nashenski_proforma_file'         => array( 'proforma', array() ),
+			'_nashenski_voucher_file'          => array( 'vaucheri', array() ),
 		);
 		$base  = preg_replace( '/_en$/', '', (string) $meta );
 
-		if ( ! isset( $kinds[ $base ] ) || ! $record instanceof \WC_Abstract_Order ) {
+		if ( ! isset( $kinds[ $base ] ) || ! ( $record instanceof \WC_Abstract_Order || ( is_object( $record ) && \Nashenski\Store\Orders::is_fluent( $record ) ) ) ) {
 			return '';
 		}
 
@@ -51,7 +52,7 @@ class File_Name {
 			}
 		}
 
-		$order = $record instanceof \WC_Order_Refund ? wc_get_order( $record->get_parent_id() ) : $record;
+		$order = \Nashenski\Store\Orders::is_refund( $record ) ? \Nashenski\Store\Orders::get( $record->get_parent_id() ) : $record;
 		$parts = array(
 			$kind,
 			'' !== $number ? str_pad( $number, 10, '0', STR_PAD_LEFT ) : '',

@@ -37,6 +37,11 @@
 	object-fit: contain;
 }
 
+/* FluentCart spreads its label (flex, space-between): the price takes the free space, the logo stays beside the name. */
+.fct_shipping_methods_item input[value^="nashenski_"] + label .shipping-method-amount {
+	margin-inline-start: auto;
+}
+
 .nashenski-rate-type {
 	display: block;
 	margin-top: 0.15em;
@@ -758,6 +763,135 @@
 	display: none;
 }
 
+/* ---------- FluentCart checkout: cards and side by side (look-fluent.js puts the layout class on .fct_checkout_shipping_methods) ---------- */
+
+/* FluentCart draws one box with lines between the rates; here each rate is its own card. */
+:is(.nashenski-shipping--cards, .nashenski-shipping--buttons) .fct_shipping_methods_list {
+	display: grid;
+	gap: 0.6em;
+	border: 0;
+	background: transparent;
+}
+
+:is(.nashenski-shipping--cards, .nashenski-shipping--buttons) .fct_shipping_methods_list .fct_shipping_methods_item label {
+	box-sizing: border-box;
+	height: 100%;
+	padding-inline-end: 2.5em;
+	border: 1px solid var(--nashenski-border);
+	border-radius: var(--nashenski-radius);
+	background: transparent;
+	transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+:is(.nashenski-shipping--cards, .nashenski-shipping--buttons) .fct_shipping_methods_list .fct_shipping_methods_item label:hover {
+	border-color: var(--nashenski-accent);
+}
+
+:is(.nashenski-shipping--cards, .nashenski-shipping--buttons) .fct_shipping_methods_list .fct_shipping_methods_item input:checked + label {
+	border-color: var(--nashenski-accent);
+	background: var(--nashenski-selected-bg);
+	box-shadow: inset 0 0 0 1px var(--nashenski-accent);
+}
+
+:is(.nashenski-shipping--cards, .nashenski-shipping--buttons) .fct_shipping_methods_item input:checked + label::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	right: 0.85em;
+	display: block;
+	width: 1.15em;
+	height: 1.15em;
+	margin-top: -0.575em;
+	border-radius: 50%;
+	background: var(--nashenski-accent) var(--nashenski-check) center / 75% no-repeat;
+}
+
+/*
+ * Cards: FluentCart's label holds the logo, the title as bare text, the price, its check mark and the hint. A grid keeps
+ * a long title wrapping beside the logo, the price on the right and the hint under both; without a logo the title
+ * takes the first column.
+ */
+.nashenski-shipping--cards .fct_shipping_methods_list .fct_shipping_methods_item label {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	column-gap: 0.6em;
+}
+
+.nashenski-shipping--cards .fct_shipping_methods_list .fct_shipping_methods_item label:not(:has(> img)) {
+	grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.nashenski-shipping--cards .fct_shipping_methods_item label > .shipping-method-amount {
+	grid-row: 1;
+	grid-column: -2;
+	white-space: nowrap;
+}
+
+.nashenski-shipping--cards .fct_shipping_methods_item label > .fct_shipping_method_description {
+	grid-column: 1 / -1;
+}
+
+.nashenski-shipping--cards .fct_shipping_methods_item label > .fct-checkmark {
+	display: none;
+}
+
+/* The picker opens right under the chosen card, as part of it. */
+.nashenski-shipping--cards .fct_shipping_methods_item:has(input:checked):has(+ .nashenski-fluent-picker:not(:empty)) label {
+	border-bottom-right-radius: 0;
+	border-bottom-left-radius: 0;
+}
+
+.nashenski-shipping--cards .fct_shipping_methods_list > .nashenski-fluent-picker:not(:empty) {
+	margin-top: -0.6em;
+	padding: 0 1em 0.25em;
+	border: 1px solid var(--nashenski-accent);
+	border-top: 0;
+	border-radius: 0 0 var(--nashenski-radius) var(--nashenski-radius);
+	background: var(--nashenski-panel-bg);
+}
+
+/* Side by side: a grid of equal cards, logo, name, price and hint from top to bottom; the picker across the row under them. */
+.nashenski-shipping--buttons .fct_shipping_methods_list {
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+	gap: var(--nashenski-gap);
+}
+
+.nashenski-shipping--buttons .fct_shipping_methods_list .fct_shipping_methods_item label {
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: flex-start;
+	gap: 0.3em;
+	padding: 0.85em 2.2em 0.85em 0.9em;
+	line-height: 1.3;
+}
+
+.nashenski-shipping--buttons .fct_shipping_methods_item .fct-checkmark {
+	display: none;
+}
+
+.nashenski-shipping--buttons .fct_shipping_methods_list .fct_shipping_methods_item label .shipping-method-amount {
+	margin-inline-start: 0;
+}
+
+.nashenski-shipping--buttons .fct_shipping_methods_item input:checked + label::after {
+	top: 0.5em;
+	right: 0.5em;
+	margin-top: 0;
+}
+
+.nashenski-shipping--buttons .fct_shipping_methods_list > :is(.nashenski-fluent-picker, .fct_shipping_rates_loader) {
+	grid-column: 1 / -1;
+	order: 2;
+}
+
+.nashenski-shipping--buttons .fct_shipping_methods_list > .nashenski-fluent-picker:not(:empty) {
+	padding: 0 1em 0.25em;
+	border: 1px solid var(--nashenski-border);
+	border-radius: var(--nashenski-radius);
+	background: var(--nashenski-panel-bg);
+}
+
 .nashenski-map__note {
 	flex: 1;
 	color: #b32d2e;
@@ -791,4 +925,11 @@
 	font-size: calc(var(--nashenski-text-size, 0.875rem) * 0.875);
 	color: var(--nashenski-muted);
 	white-space: pre;
+}
+
+/* The company lookup line under the EIK field (Checkout\Company_Lookup). */
+.nashenski-company-lookup {
+	display: block;
+	margin-top: 4px;
+	font-size: 0.875em;
 }

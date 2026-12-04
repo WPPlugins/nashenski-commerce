@@ -63,7 +63,7 @@ class Box_Size {
 	/**
 	 * Read a product's sides in whole mm.
 	 *
-	 * @param object $product Anything with get_length(), get_width() and get_height().
+	 * @param object $product Anything with get_length(), get_width() and get_height(); a Store\Fluent_Line is in cm.
 	 * @return int[]|null Length, width, height, or null when a side is missing or absurd.
 	 */
 	public static function sides_mm( $product ) {
@@ -71,7 +71,7 @@ class Box_Size {
 		$mm   = array();
 
 		foreach ( array( $product->get_length(), $product->get_width(), $product->get_height() ) as $side ) {
-			$side = wc_get_dimension( (float) $side, 'mm', $unit );
+			$side = $product instanceof \Nashenski\Store\Fluent_Line ? (float) $side * 10 : wc_get_dimension( (float) $side, 'mm', $unit );
 			if ( ! is_finite( $side ) || $side < 1 || $side > self::MAX_SIDE ) {
 				return null;
 			}

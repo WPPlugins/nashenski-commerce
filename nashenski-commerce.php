@@ -8,11 +8,10 @@
 /*
 Plugin Name:  Nashenski Commerce
 Plugin URI:   https://nashenski.com/manual/
-Description:  WooCommerce for Bulgaria: Econt, Speedy, BOX NOW and Pigeon shipping, invoices and Ordinance N-18 documents.
-Requires Plugins: woocommerce
+Description:  WooCommerce and FluentCart for Bulgaria: Econt, Speedy, BOX NOW and Pigeon shipping, invoices and Ordinance N-18 documents.
 Author:       PristaDigital
 Author URI:   https://pristadigital.com/
-Version:      0.24.0
+Version:      0.26.1
 Requires at least: 6.5
 Requires PHP: 8.2
 WC requires at least: 9.4.0
@@ -29,8 +28,10 @@ defined( 'ABSPATH' ) || exit;
 // A second copy in another folder (an upload that did not replace the installed plugin, or the other
 // build) stays off: two copies would run every hook twice. The copy that loaded first runs.
 if ( function_exists( 'nashenski' ) ) {
-	$nashenski_copies = array( dirname( plugin_basename( ( new ReflectionFunction( 'nashenski' ) )->getFileName() ) ), dirname( plugin_basename( __FILE__ ) ) );
-	$nashenski_twice  = function () use ( $nashenski_copies ) {
+	// The running copy's main file: its constant, or the file that declares nashenski() in a copy older than 0.25.
+	$nashenski_running = defined( 'NASHENSKI_COMMERCE_FILE' ) ? NASHENSKI_COMMERCE_FILE : ( new ReflectionFunction( 'nashenski' ) )->getFileName();
+	$nashenski_copies  = array( dirname( plugin_basename( $nashenski_running ) ), dirname( plugin_basename( __FILE__ ) ) );
+	$nashenski_twice   = function () use ( $nashenski_copies ) {
 		/* translators: 1: folder of the copy that runs, 2: folder of the other copy */
 		return sprintf( __( 'Nashenski Commerce is installed twice, in the folders "%1$s" and "%2$s". Only the copy in "%1$s" runs. Deactivate and delete the other copy.', 'nashenski-commerce' ), $nashenski_copies[0], $nashenski_copies[1] );
 	};
@@ -55,6 +56,8 @@ defined( 'NASHENSKI_PHP_MINIMUM_VERSION' ) || define( 'NASHENSKI_PHP_MINIMUM_VER
 defined( 'NASHENSKI_WP_MINIMUM_VERSION' ) || define( 'NASHENSKI_WP_MINIMUM_VERSION', '6.5' );
 // The API Nashenski Pro talks to (Core\Pro_Handshake): 2 since the 16A names; 0.21 had none.
 define( 'NASHENSKI_COMMERCE_API', 2 );
+// The main file of the copy that runs, for the notice of a second copy.
+define( 'NASHENSKI_COMMERCE_FILE', __FILE__ );
 
 // Turned off: the jobs would fail without their callbacks, so they stop; nothing is deleted (uninstall.php does that).
 register_deactivation_hook(
@@ -88,6 +91,8 @@ register_activation_hook(
 );
 
 require_once __DIR__ . '/includes/autoload.php';
+// The function nashenski(), in a file of its own so a second copy of the plugin stops at the check above (see the file).
+require_once __DIR__ . '/includes/core/functions.php';
 // The 0.21 global functions, deprecated (compat series: the next minor release deletes this line with the folder).
 require_once __DIR__ . '/includes/compat/deprecated-functions.php';
 
@@ -103,20 +108,3 @@ add_action(
 		}
 	}
 );
-
-// Inside an if, so PHP declares it when this line runs: a top-level function would fail to compile in a
-// second copy before the check at the top could stop it.
-if ( ! function_exists( 'nashenski' ) ) {
-	/**
-	 * The plugin; it starts when it has not yet (null when it cannot start).
-	 *
-	 * @return mixed
-	 */
-	function nashenski() {
-		try {
-			return \Nashenski\Core\Commerce::app();
-		} catch ( \Exception $not_started ) {
-			return \Nashenski\Core\Commerce::start();
-		}
-	}
-}

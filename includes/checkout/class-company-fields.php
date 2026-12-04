@@ -98,6 +98,7 @@ class Company_Fields {
 				'optionalLabel' => __( 'I want an invoice for a company', 'nashenski-commerce' ),
 				'location'      => 'order',
 				'type'          => 'checkbox',
+				'hidden'        => \Nashenski\Coupons\Woo_Voucher::only_vouchers_rule(),
 			)
 		);
 

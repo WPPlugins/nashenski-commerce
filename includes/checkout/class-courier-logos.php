@@ -1,6 +1,7 @@
 <?php
 /**
- * Courier logos and the cart and checkout page test. The logos are placed by assets/js/pickers.js.
+ * Courier logos and the cart and checkout page test. The logos are placed by assets/js/pickers.js
+ * (WooCommerce) and assets/js/pickers-fluent.js (FluentCart).
  *
  * @package Nashenski_Commerce
  */
@@ -10,7 +11,7 @@ namespace Nashenski\Checkout;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Courier logos and the cart and checkout page test. The logos are placed by assets/js/pickers.js.
+ * Courier logos and the cart and checkout page test.
  */
 class Courier_Logos {
 	/**
@@ -31,6 +32,15 @@ class Courier_Logos {
 		}
 
 		return apply_filters( 'nashenski_courier_logos', $logos );
+	}
+
+	/**
+	 * The logos the checkout scripts place: none when the shop turned them off (Checkout > Courier logos).
+	 *
+	 * @return array Logo URL per courier slug.
+	 */
+	public static function for_checkout() {
+		return 'no' === \Nashenski\Core\Settings::get( 'checkout', 'courier_logos' ) ? array() : self::get_logos();
 	}
 
 	/**

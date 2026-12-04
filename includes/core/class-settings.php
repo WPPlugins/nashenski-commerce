@@ -21,7 +21,7 @@ class Settings {
 	/**
 	 * Settings areas.
 	 */
-	const AREAS = array( 'store', 'documents', 'nra', 'modules', 'checks', 'shipping', 'checkout', 'courier_econt', 'courier_speedy', 'courier_boxnow', 'courier_pigeon', 'carts', 'quick_order' );
+	const AREAS = array( 'store', 'documents', 'nra', 'modules', 'checks', 'shipping', 'checkout', 'courier_econt', 'courier_speedy', 'courier_boxnow', 'courier_pigeon', 'carts', 'quick_order', 'coupons' );
 
 	/**
 	 * A saved setting, or $fallback when it was never saved (false by default, as 0.21 read it).

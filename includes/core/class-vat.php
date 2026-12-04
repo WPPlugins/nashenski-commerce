@@ -24,6 +24,11 @@ class Vat {
 	);
 
 	/**
+	 * The VAT rate of a delivery, in percent: the courier charges 20% on it, whatever the goods carry.
+	 */
+	const DELIVERY_RATE = 20;
+
+	/**
 	 * The buyer's VAT number saved on an order (ours, or the WooCommerce EU VAT Number plugin's).
 	 *
 	 * @param mixed $order Order, false or null.
@@ -60,6 +65,8 @@ class Vat {
 	/**
 	 * The VAT rate of an order line. With taxes off: the default, else the shop's VAT group rate.
 	 * With taxes on: the rate of the first order tax the line carries (any sign, so refunds too).
+	 * A FluentCart line: the rate of its stored tax; a line without tax gets 0 while FluentCart's taxes are on,
+	 * and with them off what a WooCommerce line gets with taxes off.
 	 *
 	 * @param mixed $item         Order line.
 	 * @param mixed $order        Order or refund.
@@ -68,7 +75,13 @@ class Vat {
 	 * @return mixed
 	 */
 	public static function line_rate( $item, $order, $show_group = false, $default_rate = false ) {
-		if ( wc_tax_enabled() ) {
+		$fluent = \Nashenski\Store\Orders::is_fluent( $order );
+		$stored = $fluent && method_exists( $item, 'get_tax_rate' ) ? $item->get_tax_rate() : null;
+		$taxed  = $fluent && ( null !== $stored || 0.0 !== (float) $item->get_total_tax() || \Nashenski\Store\Shop::tax_enabled( $order ) );
+
+		if ( $taxed ) {
+			$found = null !== $stored ? $stored : self::fluent_rate( $item->get_total(), $item->get_total_tax() );
+		} elseif ( ! $fluent && wc_tax_enabled() ) {
 			$found = self::line_tax_rate( $item->get_taxes(), $order->get_taxes() );
 		} else {
 			$found = false !== $default_rate ? $default_rate : Lists::vat_groups()[ Settings::get( 'nra', 'vat_group' ) ] ?? 0;
@@ -79,14 +92,19 @@ class Vat {
 
 	/**
 	 * The VAT rate of an order's delivery: the first tax with delivery tax on it; else 20 when a
-	 * delivery line was taxed under the fake 20% rate (id 0), which has no tax line of its own.
+	 * delivery line was taxed under the fake 20% rate (id 0), which has no tax line of its own. A
+	 * FluentCart order: 20 when FluentCart taxed the delivery, else 0.
 	 *
 	 * @param mixed $order      Order.
 	 * @param bool  $show_group Prefix the group letter.
 	 * @return mixed
 	 */
 	public static function delivery_rate( $order, $show_group = false ) {
-		$found = wc_tax_enabled() ? self::delivery_tax_rate( $order ) : 0;
+		if ( \Nashenski\Store\Orders::is_fluent( $order ) ) {
+			$found = 0.0 !== (float) $order->get_shipping_tax() ? self::DELIVERY_RATE : 0;
+		} else {
+			$found = wc_tax_enabled() ? self::delivery_tax_rate( $order ) : 0;
+		}
 
 		return apply_filters( 'nashenski_vat_delivery_rate', $show_group ? self::with_group( $found ) : $found, $order );
 	}
@@ -121,7 +139,7 @@ class Vat {
 	 * @return string
 	 */
 	public static function net_price( $price, $rate = 20, $force = false ) {
-		$net = wc_tax_enabled() || $force ? $price - (float) self::vat_in( $price, $rate ) : $price;
+		$net = ( function_exists( 'wc_tax_enabled' ) && wc_tax_enabled() ) || $force ? $price - (float) self::vat_in( $price, $rate ) : $price;
 
 		return self::cents( $net );
 	}
@@ -137,16 +155,29 @@ class Vat {
 	}
 
 	/**
-	 * The VAT inside a price, two decimals (WooCommerce's maths, so its tax filters apply).
+	 * The VAT inside a price, two decimals (WooCommerce's maths, so its tax filters apply). Without
+	 * WooCommerce the same sum for one compound rate, rounded to WooCommerce's 6 decimals.
 	 *
 	 * @param mixed $price Price with VAT.
 	 * @param mixed $rate  Rate in percent.
 	 * @return string
 	 */
 	public static function vat_in( $price, $rate = 20 ) {
-		$taxes = \WC_Tax::calc_tax( $price, array( self::rate_row( $rate ) ), true );
+		$taxes = class_exists( 'WC_Tax' ) ? \WC_Tax::calc_tax( $price, array( self::rate_row( $rate ) ), true ) : array( round( (float) $price - (float) $price / ( 1 + (float) $rate / 100 ), 6 ) );
 
 		return number_format( round( $taxes[0], 3 ), 2, '.', '' );
+	}
+
+	/**
+	 * A FluentCart line's VAT rate in whole percent, from its amount without tax and its tax.
+	 *
+	 * @param mixed $net Amount without tax.
+	 * @param mixed $tax Its tax.
+	 * @return int
+	 */
+	public static function fluent_rate( $net, $tax ) {
+		// shortcut: worked back from the stored amounts, so an amount under about 1.00 may round to a neighbouring percent; a product line uses the rate FluentCart stored when there is one (Fluent_Line::get_tax_rate()), so only a product line with no stored rate comes here.
+		return (float) $net > 0 ? (int) round( (float) $tax / (float) $net * 100 ) : 0;
 	}
 
 	/**

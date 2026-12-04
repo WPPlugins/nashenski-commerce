@@ -11,6 +11,7 @@ namespace Nashenski\Orders;
 
 use Automattic\WooCommerce\Admin\PageController;
 use Nashenski\Carts\Tracker;
+use Nashenski\Store\Shop;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -165,11 +166,12 @@ class Analytics_Report {
 	/**
 	 * Builds the report from the summary of the period.
 	 *
-	 * @param array      $couriers Per method, from Shipping_Stats::summarize().
-	 * @param array|null $carts    Cart totals or null when abandoned carts are off.
+	 * @param array       $couriers Per method, from Shipping_Stats::summarize().
+	 * @param array|null  $carts    Cart totals or null when abandoned carts are off.
+	 * @param string|null $currency Money in this currency through Store\Shop::price() (FluentCart); null for WooCommerce's wc_price().
 	 * @return array
 	 */
-	public static function build( $couriers, $carts ) {
+	public static function build( $couriers, $carts, $currency = null ) {
 		$names  = self::courier_names();
 		$totals = array_fill_keys( array( 'orders', 'waybills', 'delivered', 'back', 'cod', 'cost' ), 0 );
 		$rows   = array();
@@ -181,18 +183,18 @@ class Analytics_Report {
 			foreach ( $totals as $key => $value ) {
 				$totals[ $key ] = $value + $row[ $key ];
 			}
-			$rows[] = self::with_display( array( 'courier' => $name ) + $row );
+			$rows[] = self::with_display( array( 'courier' => $name ) + $row, $currency );
 		}
 
 		return array(
-			'totals'   => self::with_display( $totals ),
+			'totals'   => self::with_display( $totals, $currency ),
 			'couriers' => $rows,
 			'carts'    => $carts ? array(
 				'saved'           => (int) $carts['saved'],
 				'recovered'       => (int) $carts['recovered'],
 				'recovered_value' => (float) $carts['recovered_value'],
 				'display'         => array(
-					'recovered_value' => html_entity_decode( wp_strip_all_tags( wc_price( (float) $carts['recovered_value'] ) ), ENT_QUOTES, 'UTF-8' ),
+					'recovered_value' => self::money( (float) $carts['recovered_value'], $currency ),
 				),
 			) : null,
 		);
@@ -201,19 +203,49 @@ class Analytics_Report {
 	/**
 	 * Adds the return rate and money shown as text in the shop currency.
 	 *
-	 * @param array $row Counts and sums.
+	 * @param array       $row      Counts and sums.
+	 * @param string|null $currency As in build().
 	 * @return array
 	 */
-	private static function with_display( $row ) {
+	private static function with_display( $row, $currency ) {
 		$finished           = $row['delivered'] + $row['back'];
 		$row['return_rate'] = $finished ? round( 100 * $row['back'] / $finished, 1 ) : 0;
 		$row['display']     = array(
-			'cod'         => html_entity_decode( wp_strip_all_tags( wc_price( $row['cod'] ) ), ENT_QUOTES, 'UTF-8' ),
-			'cost'        => html_entity_decode( wp_strip_all_tags( wc_price( $row['cost'] ) ), ENT_QUOTES, 'UTF-8' ),
+			'cod'         => self::money( $row['cod'], $currency ),
+			'cost'        => self::money( $row['cost'], $currency ),
 			'return_rate' => number_format_i18n( $row['return_rate'], 1 ) . '%',
 		);
 
 		return $row;
+	}
+
+	/**
+	 * An amount as plain text: WooCommerce's shop currency, or the currency given.
+	 *
+	 * @param float       $amount   Amount.
+	 * @param string|null $currency As in build().
+	 * @return string
+	 */
+	private static function money( $amount, $currency ) {
+		return null === $currency ? html_entity_decode( wp_strip_all_tags( wc_price( $amount ) ), ENT_QUOTES, 'UTF-8' ) : Shop::price( $amount, $currency );
+	}
+
+	/**
+	 * The GMT bounds of a range of local dates as Analytics sends them (a bare end date is the whole day), or null over MAX_DAYS.
+	 *
+	 * @param string $after  Local start, "Y-m-d" or "Y-m-d\TH:i:s".
+	 * @param string $before Local end, the same.
+	 * @return string[]|null GMT start (inclusive) and end (exclusive).
+	 */
+	public static function gmt_range( $after, $before ) {
+		$after  = get_gmt_from_date( str_replace( 'T', ' ', $after ) );
+		$before = str_replace( 'T', ' ', $before );
+		// A bare date as the end means the whole day.
+		$before = get_gmt_from_date( 10 === strlen( $before ) ? $before . ' 23:59:59' : $before );
+		$until  = gmdate( 'Y-m-d H:i:s', strtotime( $before . ' UTC' ) + 1 );
+
+		// Every order of the range is read, so the range has a cap.
+		return strtotime( $until . ' UTC' ) - strtotime( $after . ' UTC' ) > self::MAX_DAYS * DAY_IN_SECONDS ? null : array( $after, $until );
 	}
 
 	/**
@@ -223,19 +255,15 @@ class Analytics_Report {
 	 * @return \WP_REST_Response
 	 */
 	public static function data( $request ) {
-		$after  = get_gmt_from_date( str_replace( 'T', ' ', (string) $request['after'] ) );
-		$before = str_replace( 'T', ' ', (string) $request['before'] );
-		// A bare date as the end means the whole day.
-		$before = get_gmt_from_date( 10 === strlen( $before ) ? $before . ' 23:59:59' : $before );
-		$until  = gmdate( 'Y-m-d H:i:s', strtotime( $before . ' UTC' ) + 1 );
-
-		// Every order of the range is read, so the range has a cap and the result is kept 5 minutes.
-		if ( strtotime( $until . ' UTC' ) - strtotime( $after . ' UTC' ) > self::MAX_DAYS * DAY_IN_SECONDS ) {
+		$range = self::gmt_range( (string) $request['after'], (string) $request['before'] );
+		if ( ! $range ) {
 			return new \WP_Error( 'rest_invalid_param', __( 'Pick a period of one year or less.', 'nashenski-commerce' ), array( 'status' => 400 ) );
 		}
-		$skipped  = self::skipped_statuses();
-		$key      = 'nashenski_courier_report_' . md5( $after . '|' . $until . '|' . implode( ',', $skipped ) );
-		$couriers = get_transient( $key );
+		// The result is kept 5 minutes.
+		list( $after, $until ) = $range;
+		$skipped               = self::skipped_statuses();
+		$key                   = 'nashenski_courier_report_' . md5( $after . '|' . $until . '|' . implode( ',', $skipped ) );
+		$couriers              = get_transient( $key );
 		if ( ! is_array( $couriers ) ) {
 			$couriers = Shipping_Stats::summarize( Shipping_Stats::rows( $after, $until, $skipped ) )['couriers'];
 			set_transient( $key, $couriers, 5 * MINUTE_IN_SECONDS );
@@ -245,13 +273,14 @@ class Analytics_Report {
 	}
 
 	/**
-	 * Carts saved in the range and how many came back as an order, or null when the feature is off.
+	 * Carts saved in the range and how many came back as an order, or null when the feature is off. The table holds
+	 * WooCommerce's and FluentCart's carts, so on a shop with both the Couriers report of each shows the same numbers.
 	 *
 	 * @param string $since GMT, inclusive.
 	 * @param string $until GMT, exclusive.
 	 * @return array|null
 	 */
-	private static function carts( $since, $until ) {
+	public static function carts( $since, $until ) {
 		global $wpdb;
 		if ( ! Tracker::enabled() ) {
 			return null;

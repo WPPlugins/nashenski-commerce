@@ -7,6 +7,7 @@
 
 namespace Nashenski\Courier\Boxnow;
 
+use Nashenski\Pricing\Delivery_Price;
 use Nashenski\Pricing\On_Request;
 use Nashenski\Pricing\Price_Lists;
 use Nashenski\Courier\Automation;
@@ -22,22 +23,8 @@ defined( 'ABSPATH' ) || exit;
 class Rates extends \WC_Shipping_Method {
 	const ID = 'nashenski_boxnow';
 
-	/** Locker compartments, smallest first: size => height, width, length in cm. */
-	private const LOCKERS = array(
-		1 => array( 7, 44, 58 ),
-		2 => array( 16, 44, 58 ),
-		3 => array( 35, 44, 58 ),
-	);
-
 	/** Heaviest parcel in kg. */
-	private const MAX_KG = 20;
-
-	/** An item with a longer side in cm fits no locker at all. */
-	private const MAX_SIDE = 80.78;
-
-	/** A band with an empty upper end stops here: weight in kg, total as an amount. */
-	private const OPEN_KG    = 20;
-	private const OPEN_TOTAL = 999999;
+	private const MAX_KG = Delivery_Price::BOXNOW_MAX_KG;
 
 	/**
 	 * Method id.
@@ -186,8 +173,7 @@ class Rates extends \WC_Shipping_Method {
 		$this->package     = $package;
 
 		// Only a total above zero hides the method: 0, 0.00, a negative or a text hide nothing.
-		$limit = \Nashenski\Core\Settings::get( 'courier_boxnow', 'hide_over_total' );
-		if ( is_numeric( $limit ) && (float) $limit > 0 && (float) \Nashenski\Core\Cart::package_total() >= (float) $limit ) {
+		if ( Delivery_Price::reached( \Nashenski\Core\Settings::get( 'courier_boxnow', 'hide_over_total' ), array( \Nashenski\Core\Cart::class, 'package_total' ) ) ) {
 			return;
 		}
 
@@ -217,7 +203,7 @@ class Rates extends \WC_Shipping_Method {
 			return;
 		}
 
-		if ( $free_over && (float) \Nashenski\Core\Cart::package_total() >= (float) $this->free_shipping_over ) {
+		if ( Delivery_Price::reached( $this->free_shipping_over, array( \Nashenski\Core\Cart::class, 'package_total' ) ) ) {
 			$this->free_shipping   = true;
 			$meta['free_shipping'] = true;
 		} else {
@@ -286,63 +272,21 @@ class Rates extends \WC_Shipping_Method {
 	}
 
 	/**
-	 * The price of the first saved band of a table that holds the cart.
+	 * The price of the first saved band of a table that holds the cart (Pricing\Delivery_Price).
 	 *
 	 * @param string $type Table name: from_to_kg, from_to_order_total or from_to_kg_and_order_total.
 	 * @return mixed The price as saved, or null.
 	 */
 	private function band_price( $type ) {
-		// The row keys and the open end of the weight and of the total a table reads.
-		$weight = array( 'from', 'to', self::OPEN_KG );
-		$total  = array( 'from', 'to', self::OPEN_TOTAL );
+		$band = Delivery_Price::boxnow_band( $type, array( $this, 'total_kg' ), array( \Nashenski\Core\Cart::class, 'package_total' ) );
 
-		if ( 'from_to_kg' === $type ) {
-			$saved = \Nashenski\Core\Settings::get( 'courier_boxnow', 'prices_by_kg' );
-			$total = null;
-		} elseif ( 'from_to_order_total' === $type ) {
-			$saved  = \Nashenski\Core\Settings::get( 'courier_boxnow', 'prices_by_total' );
-			$weight = null;
-		} elseif ( 'from_to_kg_and_order_total' === $type ) {
-			$saved = \Nashenski\Core\Settings::get( 'courier_boxnow', 'prices_by_kg_and_total' );
-			$total = array( 'from_price', 'to_price', self::OPEN_TOTAL );
-		} else {
+		if ( null === $band ) {
 			return null;
 		}
 
-		$rows = json_decode( (string) $saved, true );
-		$axes = array();
+		$this->band_ends = $band['ends'];
 
-		if ( $weight ) {
-			$axes[] = array_merge( $weight, array( $this->total_kg(), true ) );
-		}
-
-		if ( $total ) {
-			$axes[] = array_merge( $total, array( \Nashenski\Core\Cart::package_total(), false ) );
-		}
-
-		foreach ( is_array( $rows ) ? array_filter( $rows ) : array() as $row ) {
-			$ends = array();
-
-			foreach ( $axes as list( $from, $to, $open, $value, $is_kg ) ) {
-				// The lower end counts, the upper end does not; an empty end is 0 or the open value.
-				$low  = empty( $row[ $from ] ) ? 0 : $row[ $from ];
-				$high = empty( $row[ $to ] ) ? $open : $row[ $to ];
-
-				if ( $low > $value || $high <= $value ) {
-					continue 2;
-				}
-
-				if ( ! empty( $row[ $to ] ) ) {
-					$ends[] = array( $row[ $to ], $is_kg );
-				}
-			}
-
-			$this->band_ends = $ends;
-
-			return $row['price'] ?? null;
-		}
-
-		return null;
+		return $band['price'];
 	}
 
 	/**
@@ -396,37 +340,7 @@ class Rates extends \WC_Shipping_Method {
 	 * @return bool
 	 */
 	public function needs_many_boxes() {
-		$unit     = get_option( 'woocommerce_dimension_unit' );
-		$capacity = array_product( self::LOCKERS[3] );
-		$filled   = 0;
-
-		foreach ( $this->package['contents'] ?? array() as $line ) {
-			$quantity = $line['quantity'] ?? 1;
-
-			if ( ! is_numeric( $quantity ) || ! is_finite( (float) $quantity ) ) {
-				return true;
-			}
-
-			if ( $quantity <= 0 ) {
-				continue;
-			}
-
-			// A side the product does not have counts as the smallest locker's.
-			$sides = array( $line['data']->get_height(), $line['data']->get_width(), $line['data']->get_length() );
-
-			foreach ( $sides as $index => $side ) {
-				$sides[ $index ] = (float) $side ? wc_get_dimension( (float) $side, 'cm', $unit ) : self::LOCKERS[1][ $index ];
-			}
-
-			$item    = self::item_box_size( ...$sides );
-			$filled += $item['volume'] * ceil( (float) $quantity );
-
-			if ( $item['oversize'] || ! is_finite( $filled ) || max( $item['volume'], $filled ) > $capacity ) {
-				return true;
-			}
-		}
-
-		return false;
+		return Checkout::needs_many_boxes( $this->package );
 	}
 
 	/**
@@ -487,25 +401,7 @@ class Rates extends \WC_Shipping_Method {
 	 * @return array max_size, has_oversize_item.
 	 */
 	public static function allowed_locker_size() {
-		$unit   = get_option( 'woocommerce_dimension_unit' );
-		$needed = array(
-			'max_size'          => '0',
-			'has_oversize_item' => false,
-		);
-
-		foreach ( WC()->cart->get_cart_contents() as $line ) {
-			$product = $line['data'];
-			$item    = self::item_box_size(
-				wc_get_dimension( (float) $product->get_height(), 'cm', $unit ),
-				wc_get_dimension( (float) $product->get_width(), 'cm', $unit ),
-				wc_get_dimension( (float) $product->get_length(), 'cm', $unit )
-			);
-
-			$needed['max_size']          = max( $needed['max_size'], $item['size'] );
-			$needed['has_oversize_item'] = $needed['has_oversize_item'] || $item['oversize'];
-		}
-
-		return $needed;
+		return Checkout::package_size( array( 'contents' => WC()->cart->get_cart_contents() ) );
 	}
 
 	/**
@@ -517,34 +413,7 @@ class Rates extends \WC_Shipping_Method {
 	 * @return array oversize, volume, size, and max_side for an item that fits no locker.
 	 */
 	public static function item_box_size( $height, $width, $length ) {
-		$sides = array( $height, $width, $length );
-
-		$item = array( 'oversize' => false );
-
-		foreach ( $sides as $side ) {
-			// A missing side: the item counts as a medium compartment.
-			if ( ! is_numeric( $side ) || 0.0 === (float) $side ) {
-				return $item + array(
-					'volume' => array_product( self::LOCKERS[2] ),
-					'size'   => 2,
-				);
-			}
-		}
-
-		$item['volume'] = $length * $width * $height;
-
-		foreach ( self::LOCKERS as $size => $limits ) {
-			if ( $height <= $limits[0] && $width <= $limits[1] && $length <= $limits[2] ) {
-				return $item + array( 'size' => $size );
-			}
-		}
-
-		$longest = max( $sides );
-
-		return array( 'oversize' => $longest > self::MAX_SIDE ) + $item + array(
-			'size'     => 3,
-			'max_side' => $longest,
-		);
+		return Waybill::item_box_size( $height, $width, $length );
 	}
 
 	/**
@@ -554,14 +423,7 @@ class Rates extends \WC_Shipping_Method {
 	 * @return int
 	 */
 	public static function item_box_size_by_volume( $volume ) {
-		foreach ( self::LOCKERS as $size => $limits ) {
-			if ( $volume <= array_product( $limits ) ) {
-				return $size;
-			}
-		}
-
-		// Kept as it always was: more than the largest locker counts as a medium one.
-		return 2;
+		return Waybill::item_box_size_by_volume( $volume );
 	}
 
 	/**

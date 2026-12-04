@@ -7,10 +7,13 @@
 
 namespace Nashenski\Packing;
 
+use Nashenski\Store\Shop;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Turns the cart rows of a package into packer items and asks APSPacker.
+ * Turns the cart rows of a package into packer items and asks APSPacker. A row's product may be a
+ * Store\Fluent_Line (a FluentCart cart line, already in kg and cm).
  */
 class Locker_Parcel {
 	/**
@@ -167,7 +170,7 @@ class Locker_Parcel {
 				$budget->check_units( '' === $quantity ? 1 : $quantity );
 			}
 
-			$weight = $product->get_weight() ? (float) wc_get_weight( $product->get_weight(), 'kg' ) : 0.0;
+			$weight = $product->get_weight() ? Shop::kg( $product ) : 0.0;
 			$count  = 1;
 			if ( $quantity ) {
 				$count = is_numeric( $quantity ) && is_finite( (float) $quantity ) ? (int) $quantity : 0;
@@ -180,9 +183,9 @@ class Locker_Parcel {
 
 			$items[] = array(
 				'name'     => $product->get_name(),
-				'length'   => wc_get_dimension( $product->get_length(), 'cm', $unit ),
-				'width'    => wc_get_dimension( $product->get_width(), 'cm', $unit ),
-				'height'   => wc_get_dimension( $product->get_height(), 'cm', $unit ),
+				'length'   => Shop::cm( $product->get_length(), $product, $unit ),
+				'width'    => Shop::cm( $product->get_width(), $product, $unit ),
+				'height'   => Shop::cm( $product->get_height(), $product, $unit ),
 				'weight'   => $weight,
 				'quantity' => $count,
 			);

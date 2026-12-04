@@ -15,6 +15,7 @@ use Nashenski\Documents\Order_Lines;
 use Nashenski\Documents\Pdf_Renderer;
 use Nashenski\Documents\Pdf_Style;
 use Automattic\WooCommerce\Admin\Overrides\OrderRefund;
+use Nashenski\Store\Orders;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -255,13 +256,15 @@ class Document {
 	 * @param bool                           $copy  The copy as a file of its own.
 	 */
 	public function __construct( $order, $copy = false ) {
-		if ( ! is_object( $order ) || $order instanceof \WC_Order_Refund ) {
+		if ( Orders::is_fluent( $order ) ) {
+			$order = is_object( $order ) ? $order : Orders::get( $order );
+		} elseif ( ! is_object( $order ) || $order instanceof \WC_Order_Refund ) {
 			$order = new OrderRefund( $order );
 		}
 
 		$this->source = $order;
 		$this->copy   = (bool) $copy;
-		$this->refund = $order instanceof \WC_Order_Refund;
+		$this->refund = Orders::is_refund( $order );
 
 		// Store details and document texts.
 		$this->company_name        = \Nashenski\Core\Settings::get( 'store', 'company_name' );
@@ -281,7 +284,7 @@ class Document {
 		$this->color      = preg_match( '/^#[0-9a-f]{6}$/i', (string) \Nashenski\Core\Settings::get( 'documents', 'accent_legacy' ) ) ? \Nashenski\Core\Settings::get( 'documents', 'accent_legacy' ) : '#007fff';
 
 		if ( $this->refund ) {
-			$this->parent_order = wc_get_order( $order->get_parent_id() );
+			$this->parent_order = Orders::get( $order->get_parent_id() );
 		} else {
 			$this->payment_method = $order->get_payment_method_title();
 			$this->transaction_id = $order->get_transaction_id();
@@ -290,6 +293,9 @@ class Document {
 		$this->wc_order    = $order;
 		$this->order_lines = new Order_Lines( $order );
 		$this->meta        = $this->file_meta();
+
+		// Everything but the order document leaves a voucher line off (Order_Lines).
+		$this->order_lines->invoice = ! $this instanceof Receipt;
 
 		list( $this->document_number_meta, $this->document_number_option ) = $this->numbering();
 
@@ -595,7 +601,7 @@ class Document {
 	 * @return string
 	 */
 	public function format_date( $date ) {
-		if ( $date instanceof \WC_DateTime ) {
+		if ( $date instanceof \WC_DateTime || $date instanceof \Nashenski\Store\Fluent_Date ) {
 			return $date->date_i18n( Pdf_Style::get()['date_format'] ); // The day in the site time zone.
 		}
 
@@ -623,7 +629,18 @@ class Document {
 	 * @return array src (file name in the logo folder), width and height; empty without a logo.
 	 */
 	public static function get_logo_img() {
-		$id    = self::get_logo_id();
+		return self::logo_img( self::get_logo_id(), Pdf_Style::logo_box() );
+	}
+
+	/**
+	 * A logo image as a copy in the plugin's cache folder, sized to a box (also for a PDF with a look of its own,
+	 * such as the voucher).
+	 *
+	 * @param int   $id  Attachment id, 0 for none.
+	 * @param array $box Width and height of the logo box in pixels.
+	 * @return array src (file name in the logo folder), width and height; empty without a logo.
+	 */
+	public static function logo_img( $id, array $box ) {
 		$file  = $id ? get_attached_file( $id ) : false;
 		$local = $file && ( wp_is_stream( $file ) || is_readable( $file ) );
 		// An offload or CDN plugin can keep the image only at its URL (the file in uploads is gone): fetch it from there.
@@ -651,7 +668,7 @@ class Document {
 
 		Pdf_Renderer::allow_folder( $folder );
 
-		list( $box_width, $box_height ) = Pdf_Style::logo_box();
+		list( $box_width, $box_height ) = $box;
 
 		$size   = $svg ? false : wp_getimagesize( $copy );
 		$width  = (int) ( $size[0] ?? 0 );
@@ -696,10 +713,11 @@ class Document {
 				'limit_response_size' => $limit,
 			)
 		);
-		$body  = (string) wp_remote_retrieve_body( $reply );
+		$image = ! is_wp_error( $reply ) && 200 === (int) wp_remote_retrieve_response_code( $reply ) && 0 === strpos( (string) wp_remote_retrieve_header( $reply, 'content-type' ), 'image/' );
+		$body  = $image ? (string) wp_remote_retrieve_body( $reply ) : '';
 
 		// A body cut at the limit is a broken image: no logo then.
-		if ( 200 !== (int) wp_remote_retrieve_response_code( $reply ) || 0 !== strpos( (string) wp_remote_retrieve_header( $reply, 'content-type' ), 'image/' ) || strlen( $body ) >= $limit ) {
+		if ( ! $image || strlen( $body ) >= $limit ) {
 			set_transient( $miss, 1, 15 * MINUTE_IN_SECONDS );
 			return '';
 		}
@@ -893,7 +911,7 @@ class Document {
 			$table[ __( 'Paid by', 'nashenski-commerce' ) ] = $this->payment_method;
 		}
 
-		if ( ! $this->wc_order instanceof \WC_Order_Refund && 'bacs' === $this->wc_order->get_payment_method() ) {
+		if ( ! $this->refund && 'bacs' === $this->wc_order->get_payment_method() ) {
 			$table[ __( 'Bank details', 'nashenski-commerce' ) ] = $this->bank_accounts();
 		}
 

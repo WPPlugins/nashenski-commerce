@@ -35,10 +35,17 @@ class Help_Text {
 		return array(
 			// Overview.
 			'nashenski_modules[documents]'                 => array( '', __( 'Turns on invoices, credit notes, the PDF look and the NRA audit file. The order document is made for every order either way.', 'nashenski-commerce' ) ),
+			'nashenski_modules[coupons]'                   => array( '', __( 'While Smart Coupons is active, this waits until it is deactivated. Its store credit can be imported then.', 'nashenski-commerce' ) ),
+			'nashenski_coupons[label]'                     => array( __( 'What the shop calls it, for example "Voucher". Leave empty for "Store credit".', 'nashenski-commerce' ), __( 'Shown in the coupon screen, the order notes and My Account.', 'nashenski-commerce' ) ),
+			'nashenski_coupons[credit_cap]'                => array( __( 'The most a store credit may pay of the goods with VAT, from 1 to 100. 100 means no limit.', 'nashenski-commerce' ), __( 'The customer pays the rest, and what the credit does not use stays on it. Delivery is never paid with store credit. Vouchers are not limited: a bought voucher is a payment.', 'nashenski-commerce' ) ),
+			'nashenski_coupons[delete_used]'               => array( '', __( 'Off keeps used-up credit in the list with a balance of 0, which nobody can apply.', 'nashenski-commerce' ) ),
+			'nashenski_coupons[fixed_over]'                => array( __( 'What happens when a fixed coupon is worth more than the goods. Each coupon can choose its own: in the Restrictions panel on WooCommerce, on the Coupon restrictions page on FluentCart.', 'nashenski-commerce' ), __( 'Only a promo coupon of the type Fixed cart discount (WooCommerce) or Fixed (FluentCart). Allow it keeps what happens today. The credit option gives the unused part as a new store credit, locked to the billing email, when the order is paid, and takes it back if the order is cancelled or refunded. The last option refuses the coupon until the goods, with VAT and after other discounts, reach its amount. Store credit and vouchers always keep what is left on the same code.', 'nashenski-commerce' ) ),
+			'nashenski_coupons[voucher_months]'            => array( __( 'How long a voucher works after it is bought. 0 means it never ends.', 'nashenski-commerce' ), __( 'The end date is printed on the PDF and set on the coupon. A new number changes only the vouchers bought afterwards.', 'nashenski-commerce' ) ),
 			'nashenski_modules[language]'                  => array( '', __( 'Auto uses the language of the site, or of your user profile in wp-admin. The PDF documents are still made in Bulgarian and in English.', 'nashenski-commerce' ) ),
 			'nashenski_shipping[reference]'                => array( '', __( 'The courier prints it on the waybill, so whoever packs or delivers the parcel knows which order it is.', 'nashenski-commerce' ) ),
 			'nashenski_shipping[status_delivered]'         => array( __( 'The status an order gets when the courier reports the parcel delivered.', 'nashenski-commerce' ), __( 'Usually Completed. "Do not change" only adds a note to the order.', 'nashenski-commerce' ) ),
 			'nashenski_shipping[status_returned]'          => array( '', __( 'For example Cancelled or On hold. The note on the order says what the courier reported.', 'nashenski-commerce' ) ),
+			'nashenski_shipping[fluent_cod_paid]'          => array( __( 'Otherwise only the FluentCart shipping status changes to Delivered.', 'nashenski-commerce' ), __( 'Done once, through FluentCart, so its emails for a paid order go out. Never for a returned parcel or an order paid online.', 'nashenski-commerce' ) ),
 
 			// Courier logins and price lists.
 			'/^nashenski_courier_(econt|boxnow|pigeon)\[mode\]$/' => array( '', $login_tip ),
@@ -60,7 +67,7 @@ class Help_Text {
 			'/^nashenski_courier_[a-z]+\[insure\]$/'       => array( '', __( 'Insures the parcel for the order value. The courier charges a little extra for it.', 'nashenski-commerce' ) ),
 			'/^nashenski_courier_[a-z]+\[locker_size\]$/'  => array( '', __( 'Uses the product dimensions to fit the order into the courier\'s box sizes. Products without dimensions count as the default size.', 'nashenski-commerce' ) ),
 			'nashenski_courier_econt[cod_agreement]'       => array( '', __( 'Your cash on delivery agreement with Econt: how and when Econt pays the collected money to you.', 'nashenski-commerce' ) ),
-			'nashenski_courier_econt[sender_pay_method]'   => array( '', __( 'How you pay Econt for the shipments you send.', 'nashenski-commerce' ) ),
+			'nashenski_courier_econt[sender_pay_method]'   => array( '', __( 'How you pay Econt for the shipments you send. Credit needs a credit agreement with Econt; without one Econt refuses the label, and the plugin sends it again in cash.', 'nashenski-commerce' ) ),
 			'nashenski_courier_econt[paper_document]'      => array( '', __( 'Econt shows the customer either your invoice number or a packing list of the products.', 'nashenski-commerce' ) ),
 			'/^nashenski_courier_[a-z]+\[sender_kind\]$/'  => array( '', __( 'Address: the courier comes to you. Office: you take the parcels to a courier office, which is often cheaper. Save to see the next fields.', 'nashenski-commerce' ) ),
 			'/^nashenski_courier_[a-z]+\[sender_(address|office|town|office_town)\]$/' => array( '', __( 'Where your parcels start. Prices are calculated from here.', 'nashenski-commerce' ) ),
@@ -83,6 +90,8 @@ class Help_Text {
 			'nashenski_checkout[latin_names]'              => array( '', __( 'Names on the waybill then match the customer\'s ID card.', 'nashenski-commerce' ) ),
 			'nashenski_checkout[classic_order_comments]'   => array( '', __( 'Hidden: customers cannot leave a note with the order.', 'nashenski-commerce' ) ),
 			'nashenski_checkout[minimum_order]'            => array( '', __( 'In the shop currency, for example 30. The order cannot be placed until the products reach it.', 'nashenski-commerce' ) ),
+			'nashenski_checkout[company_lookup]'           => array( '', __( 'Works on the WooCommerce checkout while invoices are on, and on the FluentCart checkout with its business fields. Fields the customer typed are kept.', 'nashenski-commerce' ) ),
+			'nashenski_checkout[companybook_key]'          => array( '', __( 'Stored on your site and sent only to CompanyBook. Each answer is kept for 7 days, so a repeated EIK uses no lookup.', 'nashenski-commerce' ) ),
 			'nashenski_checkout[look_layout]'              => array( __( 'Cards with a border, buttons side by side, or the plain list of your theme.', 'nashenski-commerce' ), __( 'Cards make the chosen courier stand out. Side by side saves space when there are few options.', 'nashenski-commerce' ) ),
 			'nashenski_checkout[look_delivery_kind]'       => array( '', __( 'Shows "To an office", "To a parcel locker" or "To your address" under each option.', 'nashenski-commerce' ) ),
 			'nashenski_checkout[look_free_label]'          => array( '', __( 'Uses the "Free delivery for orders over" total of each shipping method. Customers see what they need to spend to ship for free.', 'nashenski-commerce' ) ),

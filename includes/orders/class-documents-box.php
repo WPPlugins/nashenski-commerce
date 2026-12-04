@@ -91,11 +91,12 @@ class Documents_Box {
 	/**
 	 * The number "Issue the invoice" in Order actions gives the invoice, with the order's own number or
 	 * the next one as its placeholder. Left empty, the numbering picks the number, as the order action
-	 * did in a89deee; a typed one takes Numbering::manual(). Document_Actions::on_invoice_action() reads it.
+	 * did in a89deee; a typed one takes Numbering::manual(). Document_Actions::issue_invoice() reads it
+	 * (FluentCart's Documents box, Fluent_Documents, prints it too).
 	 *
-	 * @param \WC_Order $order Order.
+	 * @param \WC_Order|\Nashenski\Store\Fluent_Order $order Order.
 	 */
-	private static function invoice_number_field( $order ) {
+	public static function invoice_number_field( $order ) {
 		$next = '';
 
 		foreach ( array( $order->get_meta( '_nashenski_invoice_number' ), \Nashenski\Core\Settings::single( 'counter_receipt' ), $order->get_meta( '_nashenski_receipt_number' ), \Nashenski\Core\Settings::single( 'counter_invoice' ) ) as $candidate ) {

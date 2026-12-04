@@ -8,6 +8,8 @@
 namespace Nashenski\Orders;
 
 use Nashenski\Settings\Screens;
+use Nashenski\Store\Orders;
+use Nashenski\Store\Shops;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -26,7 +28,12 @@ class List_Waybills {
 			wp_send_json_error( array( 'message' => __( 'This page has expired. Reload it and try again.', 'nashenski-commerce' ) ) );
 		}
 
-		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+		// A FluentCart order (fc-{id}) needs FluentCart's right to change an order, as the label box does; Waybill_Box::fluent_may() reads label requests of the courier actions only.
+		$may = Orders::is_fluent( \Nashenski\Core\Request::label( 'waybill_order' ) )
+			? Shops::has_fluent() && \FluentCart\App\Services\Permission\PermissionManager::hasPermission( 'orders/manage_statuses' )
+			: current_user_can( 'manage_woocommerce' );
+
+		if ( ! $may ) {
 			wp_send_json_error( array( 'message' => __( 'Your account may not make waybills.', 'nashenski-commerce' ) ) );
 		}
 
@@ -55,8 +62,8 @@ class List_Waybills {
 	/**
 	 * The new waybill cell.
 	 *
-	 * @param array     $label Label data.
-	 * @param \WC_Order $order Order.
+	 * @param array                                   $label Label data.
+	 * @param \WC_Order|\Nashenski\Store\Fluent_Order $order Order.
 	 * @return string
 	 */
 	private static function cell( $label, $order ) {

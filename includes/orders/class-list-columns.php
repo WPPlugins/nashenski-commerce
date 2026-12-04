@@ -8,6 +8,8 @@
 namespace Nashenski\Orders;
 
 use Nashenski\Settings\Screens;
+use Nashenski\Store\Fluent_Order;
+use Nashenski\Store\Orders;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -55,11 +57,11 @@ class List_Columns {
 	/**
 	 * Prints a cell of the two columns.
 	 *
-	 * @param string        $column  Column.
-	 * @param int|\WC_Order $post_id Order id (legacy list) or order (HPOS list).
+	 * @param string                     $column  Column.
+	 * @param int|\WC_Order|Fluent_Order $post_id Order id (legacy list), order (HPOS list) or FluentCart's order (the Waybills screen).
 	 */
 	public static function print_list_column( $column, $post_id ) {
-		$order = $post_id instanceof \WC_Order ? $post_id : wc_get_order( $post_id );
+		$order = Orders::is_order( $post_id ) ? $post_id : wc_get_order( $post_id );
 
 		if ( 'order_docs' === $column ) {
 			self::print_chips( $order ? \Nashenski\Documents\Order_Files::order_files( $order ) : array() );

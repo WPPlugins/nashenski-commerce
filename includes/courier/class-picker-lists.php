@@ -19,13 +19,12 @@ defined( 'ABSPATH' ) || exit;
 class Picker_Lists {
 
 	/**
-	 * Stops with HTTP 403 unless the request carries the picker or the order screen nonce.
+	 * The JSON error (sent with HTTP 403) of a picker request without a valid nonce.
+	 *
+	 * @return array
 	 */
-	public static function verify() {
-		// The nonce field reads back only when it is valid for one of the two actions.
-		if ( '' === self::field( 'nonce' ) ) {
-			wp_send_json_error( array( 'error' => __( 'This page has expired. Reload it and try again.', 'nashenski-commerce' ) ), 403 );
-		}
+	public static function expired() {
+		return array( 'error' => __( 'This page has expired. Reload it and try again.', 'nashenski-commerce' ) );
 	}
 
 	/**
@@ -132,6 +131,38 @@ class Picker_Lists {
 	 */
 	public static function match_text( $text, $latin_to_cyrillic = false ) {
 		return trim( preg_replace( '/[^\p{L}\p{N}]+/u', ' ', mb_strtolower( self::bare( trim( (string) $text ), $latin_to_cyrillic ) ) ) );
+	}
+
+	/**
+	 * A street line typed without the courier's street list (FluentCart's address field): the words before
+	 * the first number, the number (without №) and the rest. "ул. Шипка 12, ет. 3" gives "ул. Шипка", "12",
+	 * "ет. 3"; a line without a number is all words.
+	 *
+	 * @param string $line Address line.
+	 * @return string[] Words, number, rest.
+	 */
+	public static function street_parts( $line ) {
+		$line = trim( (string) $line );
+
+		return preg_match( '/^(.*?)[\s,]*(?:№\s*)?(\d[^\s,]*)[\s,]*(.*)$/us', $line, $part ) ? array( trim( $part[1] ), $part[2], trim( $part[3] ) ) : array( $line, '', '' );
+	}
+
+	/**
+	 * The key of the one street the typed words name: the street named exactly that, else the only one
+	 * whose name holds the words. Null when none or several do, so staff choose it.
+	 *
+	 * @param array  $streets Key => street name.
+	 * @param string $words   Typed street words.
+	 * @return int|string|null
+	 */
+	public static function one_street( array $streets, $words ) {
+		$typed = self::match_text( $words, true );
+		$names = array_map( fn( $name ) => self::match_text( $name, true ), $streets );
+		$same  = array_keys( $names, $typed, true );
+		$hold  = array_keys( array_filter( $names, fn( $name ) => '' !== $typed && false !== mb_strpos( $name, $typed ) ) );
+		$pick  = 1 === count( $same ) ? $same : $hold;
+
+		return '' !== $typed && 1 === count( $pick ) ? $pick[0] : null;
 	}
 
 	/**

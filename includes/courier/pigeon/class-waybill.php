@@ -9,9 +9,10 @@ namespace Nashenski\Courier\Pigeon;
 
 use Nashenski\Core\Registry;
 use Nashenski\Courier\Fee;
-use Nashenski\Courier\Pigeon\Rates;
 use Nashenski\Courier\Pigeon\Payment;
 use Nashenski\Core\Transliterator;
+use Nashenski\Store\Orders;
+use Nashenski\Store\Shop;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -21,6 +22,15 @@ defined( 'ABSPATH' ) || exit;
  * rules are in Shipping\Pigeon\Payment; the browser side is assets/js/waybill-pigeon.js.
  */
 class Waybill {
+	/**
+	 * The "test" setting => the Pigeon Express service it turns on. Here and not on Rates, a WooCommerce
+	 * shipping method, so FluentCart orders read it too (Rates keeps it as an alias).
+	 */
+	const VIEW_CODES = array(
+		'review' => 'shipment_review',
+		'yes'    => 'shipment_test_before_payment',
+	);
+
 	/**
 	 * The services that are on or off for every label: Pigeon's code (the one in ID_CHECK in its own
 	 * case) => the key of its setting in the courier_pigeon area.
@@ -70,53 +80,70 @@ class Waybill {
 	 * Prints the mount point of the box and hands its data to the script.
 	 */
 	public static function print_box() {
-		$order = wc_get_order( $GLOBALS['theorder'] ?? get_the_ID() );
-		$line  = $order ? Payment::shipping_item( $order ) : null;
+		$order = Orders::get( $GLOBALS['theorder'] ?? get_the_ID() );
 
-		if ( ! $line ) {
+		if ( ! $order ) {
 			return;
 		}
 
-		$saved = $order->get_meta( '_nashenski_waybill_pigeon' );
-
 		try {
-			$start = Payment::defaults( $order, $saved ? $saved : array() );
+			$data = self::box_data( $order );
 		} catch ( \InvalidArgumentException $refused ) {
 			echo '<p class="notice notice-error">' . esc_html( $refused->getMessage() ) . '</p>';
 
 			return;
 		}
 
-		$choice = $order->get_meta( '_nashenski_pickup_pigeon' );
-		// The town of the order decides the offices and streets, whatever the checkout cookie held.
-		$choice = array_merge( Payment::cookie( $choice ? $choice : $line->get_meta( '_nashenski_pickup' ) ), self::receiver_place( $order ) );
+		if ( null === $data ) {
+			return;
+		}
 
 		\Nashenski\Courier\Waybills::print_notes( $order, 'pigeon' );
 		echo '<div id="nashenski-waybill-pigeon"></div>';
 
-		wp_localize_script(
-			'nashenski-waybill-pigeon',
-			'nashenskiWaybillPigeon',
-			array(
-				// A made label shows what was sent, not the amount the order would collect now.
-				'waybill'     => '' !== self::shipment( $order ) && is_array( $saved ) ? $saved : $start['label'],
-				'tracking'    => $order->get_meta( '_nashenski_tracking_pigeon' ),
-				'trackingLog' => $order->get_meta( '_nashenski_tracking_log_pigeon' ),
-				'pickup'      => $choice,
-				'flatPrice'   => $start['fixedPrice'],
-				'flatPriceOn' => $start['fixedPriceEnabled'],
-				'payer'       => $order->get_payment_method(),
-				'sender'      => self::sender_data(),
-				'offices'     => self::offices( $order ),
-				'lockers'     => self::lockers( $order ),
-				'streets'     => self::streets( $choice, $order ),
-				'order'       => $order->get_id(),
-				'parcelCheck' => self::parcel_check( $start['label'] ),
-				'text'        => self::texts(),
-				'feeNotice'   => Fee::receiver_notice( $order ),
-				'nonce'       => wp_create_nonce( \Nashenski\Courier\Waybill_Box::NONCE ),
-			)
-		);
+		wp_localize_script( 'nashenski-waybill-pigeon', 'nashenskiWaybillPigeon', array_merge( $data, array( 'nonce' => wp_create_nonce( \Nashenski\Courier\Waybill_Box::NONCE ) ) ) );
+	}
+
+	/**
+	 * What the box script draws from (window.nashenskiWaybillPigeon), or null for an order that does not
+	 * ship with Pigeon Express. WooCommerce's order screen prints it with the page, FluentCart's in its widget.
+	 *
+	 * @param \WC_Order|\Nashenski\Store\Fluent_Order $order Order.
+	 * @return array|null
+	 * @throws \InvalidArgumentException When the saved payer or cash on delivery amount is not valid.
+	 */
+	public static function box_data( $order ) {
+		$line = Payment::shipping_item( $order );
+
+		if ( ! $line ) {
+			return null;
+		}
+
+		$saved  = $order->get_meta( '_nashenski_waybill_pigeon' );
+		$start  = Payment::defaults( $order, $saved ? $saved : array() );
+		$choice = $order->get_meta( '_nashenski_pickup_pigeon' );
+		// The town of the order decides the offices and streets, whatever the checkout cookie held.
+		$choice = array_merge( Payment::cookie( $choice ? $choice : $line->get_meta( '_nashenski_pickup' ) ), self::receiver_place( $order ) );
+
+		return array(
+			// A made label shows what was sent, not the amount the order would collect now.
+			'waybill'     => '' !== self::shipment( $order ) && is_array( $saved ) ? $saved : $start['label'],
+			'tracking'    => $order->get_meta( '_nashenski_tracking_pigeon' ),
+			'trackingLog' => $order->get_meta( '_nashenski_tracking_log_pigeon' ),
+			'pickup'      => $choice,
+			'flatPrice'   => $start['fixedPrice'],
+			'flatPriceOn' => $start['fixedPriceEnabled'],
+			'payer'       => $order->get_payment_method(),
+			'sender'      => self::sender_data(),
+			'offices'     => self::offices( $order ),
+			'lockers'     => self::lockers( $order ),
+			'streets'     => self::streets( $choice, $order ),
+			'order'       => $order->get_id(),
+			'parcelCheck' => self::parcel_check( $start['label'] ),
+			'text'        => self::texts(),
+			'feeNotice'   => Fee::receiver_notice( $order ),
+			// A FluentCart order keeps its checkout total, so the shop's own price is not offered (Payment::request() refuses it).
+		) + ( Orders::is_fluent( $order ) ? array( 'noShopPrice' => true ) : array() );
 	}
 
 	/**
@@ -272,7 +299,7 @@ class Waybill {
 	 * @return string
 	 */
 	protected static function parcel_check( $label ) {
-		foreach ( Rates::VIEW_CODES as $option => $code ) {
+		foreach ( self::VIEW_CODES as $option => $code ) {
 			if ( ! empty( $label['service_codes'][ $code ] ) ) {
 				return $option;
 			}
@@ -392,16 +419,11 @@ class Waybill {
 	 */
 	public static function change_recipient( $label ) {
 		$order = \Nashenski\Core\Request::label_order();
-		$kind  = $order->get_shipping_first_name() && $order->get_shipping_last_name() ? 'shipping' : 'billing';
-		$phone = $order->get_shipping_phone() ? 'shipping' : 'billing';
 		$type  = self::text( \Nashenski\Core\Request::label( 'type', array() )['id'] ?? '' );
 
 		unset( $label['delivery_address'], $label['delivery_office_id'] );
 
-		$label['delivery_type']  = $type;
-		$label['receiver_name']  = $order->{"get_{$kind}_first_name"}() . ' ' . $order->{"get_{$kind}_last_name"}();
-		$label['receiver_phone'] = trim( \Nashenski\Core\Text::phone( $order->{"get_{$phone}_phone"}(), $order->{"get_{$phone}_country"}() ) );
-		$label['receiver_email'] = $order->get_billing_email();
+		$label = array_replace( $label, array( 'delivery_type' => $type ) + self::receiver( $order ) );
 
 		if ( 'address' === $type ) {
 			$label['delivery_address'] = array(
@@ -414,6 +436,23 @@ class Waybill {
 		}
 
 		return $label;
+	}
+
+	/**
+	 * The receiver of an order: the name of the delivery address when it has one, the phone and the email.
+	 *
+	 * @param \WC_Order|\Nashenski\Store\Fluent_Order $order Order.
+	 * @return array
+	 */
+	private static function receiver( $order ) {
+		$kind  = $order->get_shipping_first_name() && $order->get_shipping_last_name() ? 'shipping' : 'billing';
+		$phone = $order->get_shipping_phone() ? 'shipping' : 'billing';
+
+		return array(
+			'receiver_name'  => $order->{"get_{$kind}_first_name"}() . ' ' . $order->{"get_{$kind}_last_name"}(),
+			'receiver_phone' => trim( \Nashenski\Core\Text::phone( $order->{"get_{$phone}_phone"}(), $order->{"get_{$phone}_country"}() ) ),
+			'receiver_email' => $order->get_billing_email(),
+		);
 	}
 
 	/**
@@ -439,14 +478,14 @@ class Waybill {
 			$label['pay_with_pos'] = true;
 		}
 
-		$label['sms_notification'] = wc_string_to_bool( $label['sms_notification'] ?? '' );
+		$label['sms_notification'] = Shop::yes( $label['sms_notification'] ?? '' );
 		$insured                   = \Nashenski\Core\Request::label( 'declaredValue', null );
 		$type                      = \Nashenski\Core\Request::label( 'type', null );
 
 		if ( null !== $insured ) {
 			unset( $label['service_codes']['declared_value'] );
 
-			if ( ! empty( $insured ) && is_scalar( $insured ) && wc_string_to_bool( \Nashenski\Core\Settings::get( 'courier_pigeon', 'service_insure' ) ) ) {
+			if ( ! empty( $insured ) && is_scalar( $insured ) && Shop::yes( \Nashenski\Core\Settings::get( 'courier_pigeon', 'service_insure' ) ) ) {
 				$label['service_codes']['declared_value'] = $insured;
 			}
 		}
@@ -454,13 +493,13 @@ class Waybill {
 		if ( null !== $type ) {
 			$view = self::text( \Nashenski\Core\Request::label( 'parcel_check' ) );
 
-			foreach ( Rates::VIEW_CODES as $code ) {
+			foreach ( self::VIEW_CODES as $code ) {
 				unset( $label['service_codes'][ $code ] );
 			}
 
 			// A locker can not hand the parcel over for a look.
-			if ( isset( Rates::VIEW_CODES[ $view ] ) && 'locker' !== ( $type['id'] ?? '' ) ) {
-				$label['service_codes'][ Rates::VIEW_CODES[ $view ] ] = true;
+			if ( isset( self::VIEW_CODES[ $view ] ) && 'locker' !== ( $type['id'] ?? '' ) ) {
+				$label['service_codes'][ self::VIEW_CODES[ $view ] ] = true;
 			}
 		}
 
@@ -576,7 +615,9 @@ class Waybill {
 	 * @return string
 	 */
 	private static function failed( $order, $error ) {
-		wc_get_logger()->error( sprintf( 'Pigeon label for order #%d failed: %s', $order->get_id(), $error->getMessage() ), array( 'source' => 'nashenski' ) );
+		$id = $order->get_id();
+
+		Shop::log( 'Pigeon label for order #' . ( is_string( $id ) ? sanitize_key( $id ) : (int) $id ) . ' failed: ' . $error->getMessage() );
 
 		return __( 'The Pigeon Express label could not be made, and the order was not changed. Please try again.', 'nashenski-commerce' );
 	}
@@ -638,7 +679,7 @@ class Waybill {
 	 * @return array|null Label and reply, or a message; null when the order has no saved label.
 	 */
 	public static function create_waybill_on_order( $order_id ) {
-		$order = wc_get_order( $order_id );
+		$order = Orders::get( $order_id );
 		$label = $order ? $order->get_meta( '_nashenski_waybill_pigeon' ) : null;
 
 		if ( ! $label || ! is_array( $label ) ) {
@@ -649,6 +690,15 @@ class Waybill {
 
 		if ( '' !== $made ) {
 			return array( 'message' => $made );
+		}
+
+		// order_label() leaves a FluentCart door without a street, which staff choose in the box.
+		if ( Orders::is_fluent( $order ) && 'address' === ( $label['delivery_type'] ?? '' ) && '' === (string) ( $label['delivery_address']['street_id'] ?? '' ) ) {
+			$label = self::with_street( $label, $order );
+
+			if ( null === $label ) {
+				return array( 'message' => __( 'Choose a street for the delivery.', 'nashenski-commerce' ) );
+			}
 		}
 
 		try {
@@ -662,10 +712,41 @@ class Waybill {
 	}
 
 	/**
+	 * A FluentCart door label with the one street of the town that FluentCart's street line starts with,
+	 * and the number, the rest of the line and the second line as the extra address text, as the checkout
+	 * sends the number. Null when Pigeon does not know the town or the words name no street or several.
+	 *
+	 * @param array                         $label Label from order_label().
+	 * @param \Nashenski\Store\Fluent_Order $order Order.
+	 * @return array|null
+	 */
+	private static function with_street( $label, $order ) {
+		$town    = $label['delivery_address']['city_id'] ?? false;
+		$place   = \Nashenski\Courier\Waybills::ships_elsewhere( $order ) ? 'shipping' : 'billing';
+		$parts   = \Nashenski\Courier\Picker_Lists::street_parts( $order->{"get_{$place}_address_1"}() );
+		$streets = $town ? Checkout::streets_matching( $town, '' ) : array();
+		$street  = \Nashenski\Courier\Picker_Lists::one_street( $streets, $parts[0] );
+
+		if ( null === $street ) {
+			return null;
+		}
+
+		$label['delivery_address']['street_id']       = str_replace( self::CHOICES['address'][1], '', (string) $street );
+		$label['delivery_address']['additional_info'] = implode( ' ', array_filter( array( $parts[1], $parts[2], trim( $order->{"get_{$place}_address_2"}() ) ), 'strlen' ) );
+
+		return $label;
+	}
+
+	/**
 	 * Makes the label the box asks for.
 	 */
 	public static function create_waybill() {
-		\Nashenski\Courier\Waybill_Box::check_ajax( current_user_can( 'manage_woocommerce' ) );
+		if ( ! check_ajax_referer( \Nashenski\Courier\Waybill_Box::NONCE, 'nonce', false ) ) {
+			wp_send_json_error( \Nashenski\Courier\Waybill_Box::expired() );
+		}
+		if ( ! current_user_can( \Nashenski\Courier\Waybill_Box::cap( 'manage_woocommerce' ) ) ) {
+			wp_send_json_error( \Nashenski\Courier\Waybill_Box::no_right() );
+		}
 
 		$order = \Nashenski\Core\Request::label_order();
 
@@ -723,7 +804,7 @@ class Waybill {
 	 * @param int $order_id Order id.
 	 */
 	public static function keep_checkout_label( $order_id ) {
-		$order = wc_get_order( $order_id );
+		$order = Orders::get( $order_id );
 		$sent  = $order && '' !== self::shipment( $order ) ? $order->get_meta( '_nashenski_waybill_pigeon' ) : null;
 
 		\Nashenski\Core\Cart::keep_checkout_label( $order_id, 'pigeon' );
@@ -732,7 +813,7 @@ class Waybill {
 			return;
 		}
 
-		$order = wc_get_order( $order_id );
+		$order = Orders::get( $order_id );
 		$new   = $order->get_meta( '_nashenski_waybill_pigeon' );
 
 		try {
@@ -747,6 +828,84 @@ class Waybill {
 		if ( ! $same ) {
 			$order->add_order_note( __( 'The Pigeon Express label was made before the order changed (payment or delivery place). Check it on the order screen: cancel it and make a new one.', 'nashenski-commerce' ) );
 		}
+	}
+
+	/**
+	 * The customer's choice on a FluentCart order, as WooCommerce's picker leaves it: the office or locker
+	 * of the checkout, else the door in the order's town (the box then asks for the street).
+	 *
+	 * @param \Nashenski\Store\Fluent_Order $order Order.
+	 * @return array
+	 */
+	public static function order_choice( $order ) {
+		$line   = Payment::shipping_item( $order );
+		$picked = Payment::cookie( $line ? $line->get_meta( '_nashenski_pickup' ) : '' );
+		$type   = (string) ( $picked['type'] ?? '' );
+		$key    = array(
+			'office' => 'selectedOffice',
+			'locker' => 'selectedLocker',
+		)[ $type ] ?? '';
+
+		if ( '' !== $key && '' !== trim( (string) ( $picked[ $key ] ?? '' ) ) ) {
+			return $picked;
+		}
+
+		return array( 'type' => 'address' ) + self::receiver_place( $order );
+	}
+
+	/**
+	 * The label WooCommerce's checkout leaves on a Pigeon Express order (Rates::fetch_rate(), kept by
+	 * keep_checkout_label()), for a FluentCart order, which has no rate step: the sender of the settings, the
+	 * receiver at the office or locker chosen or at the door in the order's town (the street is chosen in
+	 * the box), one parcel of the order's weight, the contents, the services of the settings, the shop
+	 * paying Pigeon (it collects the delivery) or the receiver when the customer pays the courier.
+	 * Payment::label() adds the cash on delivery when it is sent.
+	 *
+	 * @param \Nashenski\Store\Fluent_Order $order Order.
+	 * @return array
+	 */
+	public static function order_label( $order ) {
+		$choice = self::order_choice( $order );
+		$label  = self::change_sender( array() ) + array( 'delivery_type' => $choice['type'] ) + self::receiver( $order );
+		$kg     = 0.0;
+		$goods  = 0.0;
+
+		if ( 'address' === $choice['type'] ) {
+			$town  = self::town_id( $order );
+			$place = \Nashenski\Courier\Waybills::ships_elsewhere( $order ) ? 'shipping' : 'billing';
+			// As at checkout: no door for a town Pigeon does not know. FluentCart's street lines go as the extra address text.
+			$label['delivery_address'] = false === $town ? array() : array(
+				'city_id'         => $town,
+				'street_id'       => '',
+				'additional_info' => trim( $order->{"get_{$place}_address_1"}() . ' ' . $order->{"get_{$place}_address_2"}() ),
+			);
+		} else {
+			$label['delivery_office_id'] = absint( $choice[ 'office' === $choice['type'] ? 'selectedOffice' : 'selectedLocker' ] );
+		}
+
+		foreach ( $order->get_items( apply_filters( 'nashenski_rate_basket_with_fees', true ) ? array( 'line_item', 'fee' ) : array( 'line_item' ) ) as $item ) {
+			$product = $item->get_product();
+			$kg     += $product ? Shop::kg( $product ) * (float) $item->get_quantity() : 0;
+			$goods  += (float) $item->get_total() + (float) $item->get_total_tax();
+		}
+
+		$least = (float) apply_filters( 'nashenski_waybill_min_weight', 0.100, 'pigeon' );
+		$kg    = $kg > 0 ? $kg : (float) apply_filters( 'nashenski_rate_default_weight', 1, array(), null, 'pigeon' );
+
+		// shortcut: one parcel of the order weight in a 17 cm box (WooCommerce's checkout packs the product sizes with locker_size on), so staff change the sizes in the box; pack the lines' sizes as Rates::parcel_sides() does when FluentCart shops ship to lockers often.
+		$label['packages']         = array( array( 'weight' => round( max( $least, $kg ), 3 ) ) + array_fill_keys( array( 'width', 'length', 'height' ), 17 ) );
+		$label['service_type']     = 'standard';
+		$label['sms_notification'] = true;
+		$label                     = self::change_services( self::change_items( $label, $order ) );
+
+		if ( Shop::yes( \Nashenski\Core\Settings::get( 'courier_pigeon', 'service_insure' ) ) ) {
+			$label['service_codes']['declared_value'] = Shop::decimal( $goods );
+		}
+
+		return $label + array(
+			'note'     => '',
+			'who_pays' => 'customer' === Fee::payer( $order ) ? 'receiver' : 'sender',
+		);
 	}
 
 	/**
@@ -806,10 +965,13 @@ class Waybill {
 	 * Sends the label file of the order to the browser.
 	 */
 	public static function handle_print() {
+		if ( ! check_ajax_referer( \Nashenski\Courier\Waybill_Box::NONCE, 'nonce', false ) ) {
+			wp_die( esc_html__( 'This link has expired. Reload the order page and try again.', 'nashenski-commerce' ), '', array( 'response' => 403 ) );
+		}
 		\Nashenski\Courier\Waybill_Box::check_download( current_user_can( 'manage_woocommerce' ) );
 
 		$order_id = \Nashenski\Core\Request::label( 'waybill_order', 0 );
-		$order    = is_scalar( $order_id ) ? wc_get_order( absint( $order_id ) ) : false;
+		$order    = is_scalar( $order_id ) ? Orders::get( Orders::from_request( $order_id ) ) : false;
 		$number   = $order ? self::shipment( $order ) : '';
 
 		if ( '' === $number ) {
@@ -830,7 +992,12 @@ class Waybill {
 	 * Cancels the shipment of the order at Pigeon. When Pigeon does not cancel it, the label stays.
 	 */
 	public static function cancel_waybill() {
-		\Nashenski\Courier\Waybill_Box::check_ajax( current_user_can( 'manage_woocommerce' ) );
+		if ( ! check_ajax_referer( \Nashenski\Courier\Waybill_Box::NONCE, 'nonce', false ) ) {
+			wp_send_json_error( \Nashenski\Courier\Waybill_Box::expired() );
+		}
+		if ( ! current_user_can( \Nashenski\Courier\Waybill_Box::cap( 'manage_woocommerce' ) ) ) {
+			wp_send_json_error( \Nashenski\Courier\Waybill_Box::no_right() );
+		}
 
 		$order  = \Nashenski\Core\Request::label_order();
 		$number = self::shipment( $order );
@@ -857,7 +1024,12 @@ class Waybill {
 	 * Asks Pigeon where the shipment is and saves the answer on the order.
 	 */
 	public static function refresh_tracking() {
-		\Nashenski\Courier\Waybill_Box::check_ajax( current_user_can( 'manage_woocommerce' ) );
+		if ( ! check_ajax_referer( \Nashenski\Courier\Waybill_Box::NONCE, 'nonce', false ) ) {
+			wp_send_json_error( \Nashenski\Courier\Waybill_Box::expired() );
+		}
+		if ( ! current_user_can( \Nashenski\Courier\Waybill_Box::cap( 'manage_woocommerce' ) ) ) {
+			wp_send_json_error( \Nashenski\Courier\Waybill_Box::no_right() );
+		}
 
 		$order = \Nashenski\Core\Request::label_order();
 

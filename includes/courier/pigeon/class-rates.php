@@ -9,6 +9,7 @@ namespace Nashenski\Courier\Pigeon;
 
 use Nashenski\Core\Registry;
 use Nashenski\Checkout\Pickers;
+use Nashenski\Pricing\Delivery_Price;
 use Nashenski\Pricing\On_Request;
 use Nashenski\Pricing\Price_Lists;
 use Nashenski\Pricing\Public_Price;
@@ -34,11 +35,8 @@ defined( 'ABSPATH' ) || exit;
 class Rates extends \WC_Shipping_Method {
 	const ID = 'nashenski_pigeon';
 
-	/** The "test" setting => the Pigeon Express service it turns on. */
-	const VIEW_CODES = array(
-		'review' => 'shipment_review',
-		'yes'    => 'shipment_test_before_payment',
-	);
+	/** The "test" setting => the Pigeon Express service it turns on (kept by Waybill, which FluentCart orders read without this WooCommerce class). */
+	const VIEW_CODES = Waybill::VIEW_CODES;
 
 	/** Session key of the priced request. */
 	private const LABEL_KEY = 'nashenski_waybill_draft_pigeon';
@@ -487,7 +485,7 @@ class Rates extends \WC_Shipping_Method {
 		$customer = Fee::customer_pays_cart( $this->customer_pays, $payment );
 		$codes    = 'cod' === $payment ? array( 'cod_amount' => $total ) : array();
 
-		if ( \Nashenski\Core\Cart::free_shipping_coupon() || ( (float) $this->free_shipping_over > 0 && (float) $total >= (float) $this->free_shipping_over ) ) {
+		if ( \Nashenski\Core\Cart::free_shipping_coupon() || Delivery_Price::reached( $this->free_shipping_over, $total ) ) {
 			$this->free_shipping = true;
 			unset( $this->cookie_data['fixed_price'] );
 		}

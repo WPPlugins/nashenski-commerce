@@ -57,11 +57,7 @@ class Automation {
 	 * Constructor.
 	 */
 	public function __construct() {
-		if ( 'yes' === \Nashenski\Core\Settings::get( 'shipping', 'reference' ) ) {
-			foreach ( array( 'nashenski_waybill_request', 'nashenski_waybill_update_request' ) as $hook ) {
-				add_filter( $hook, fn( $label, $order, $courier ) => self::add_order_number( $courier, $label, $order ), 20, 3 );
-			}
-		}
+		self::reference_filters();
 
 		add_action( 'woocommerce_order_details_after_order_table', array( __CLASS__, 'tracking_on_order_page' ) );
 		add_action( 'wp_enqueue_scripts', array( Tracking_Steps::class, 'enqueue_card_style' ) );
@@ -87,6 +83,18 @@ class Automation {
 	}
 
 	/**
+	 * "Put the order number on the waybill": the filters on every courier's label request, for the orders of
+	 * either shop (FluentCart-only shops hook them in Fluent_Waybills::start()).
+	 */
+	public static function reference_filters() {
+		if ( 'yes' === \Nashenski\Core\Settings::get( 'shipping', 'reference' ) ) {
+			foreach ( array( 'nashenski_waybill_request', 'nashenski_waybill_update_request' ) as $hook ) {
+				add_filter( $hook, fn( $label, $order, $courier ) => self::add_order_number( $courier, $label, $order ), 20, 3 );
+			}
+		}
+	}
+
+	/**
 	 * Actions.
 	 *
 	 * @return array Result.
@@ -100,18 +108,22 @@ class Automation {
 	}
 
 	/**
-	 * Settings: Overview > Waybills and order statuses.
+	 * Settings: Overview > Waybills and order statuses. The screen passes its shops; the catalog of every
+	 * setting asks for all rows.
+	 *
+	 * @param bool $woo    The WooCommerce rows: the order actions and the order statuses.
+	 * @param bool $fluent The FluentCart row: a delivered cash on delivery order paid (PLAN D18).
+	 * @return array
 	 */
-	public static function settings() {
-		$statuses = array( '' => __( 'Do not change', 'nashenski-commerce' ) ) + wc_get_order_statuses();
-
-		return array(
+	public static function settings( $woo = true, $fluent = true ) {
+		// Without WooCommerce (the settings command on a FluentCart shop) there are no order statuses to pick.
+		$statuses = array( '' => __( 'Do not change', 'nashenski-commerce' ) ) + ( function_exists( 'wc_get_order_statuses' ) ? wc_get_order_statuses() : array() );
+		$rows     = array(
 			array(
 				'type'  => 'title',
 				'id'    => 'nashenski_automation',
 				'title' => __( 'Waybills and order statuses', 'nashenski-commerce' ),
-				'desc'  => __( 'For every courier you use. On each order, and for many orders at once in the orders list, you also get "Create waybill", "Request a courier" and "Check the shipment now".', 'nashenski-commerce' ),
-			),
+			) + ( $woo ? array( 'desc' => __( 'For every courier you use. On each order, and for many orders at once in the orders list, you also get "Create waybill", "Request a courier" and "Check the shipment now".', 'nashenski-commerce' ) ) : array() ),
 			array(
 				'id'      => 'nashenski_shipping[reference]',
 				'type'    => 'checkbox',
@@ -119,6 +131,8 @@ class Automation {
 				'desc'    => __( 'Econt and Speedy get it in their reference field, BOX NOW on the label and Pigeon Express in the note for the courier.', 'nashenski-commerce' ),
 				'default' => 'no',
 			),
+		);
+		$orders   = array(
 			array(
 				'id'      => 'nashenski_shipping[status_delivered]',
 				'type'    => 'select',
@@ -134,10 +148,26 @@ class Automation {
 				'options' => $statuses,
 				'default' => '',
 			),
+		);
+		$paid     = array(
 			array(
-				'type' => 'sectionend',
-				'id'   => 'nashenski_automation',
+				'id'      => 'nashenski_shipping[fluent_cod_paid]',
+				'type'    => 'checkbox',
+				'title'   => __( 'When a cash on delivery parcel is delivered, mark the FluentCart payment paid and the order completed', 'nashenski-commerce' ),
+				'default' => 'no',
 			),
+		);
+
+		return array_merge(
+			$rows,
+			$woo ? $orders : array(),
+			$fluent ? $paid : array(),
+			array(
+				array(
+					'type' => 'sectionend',
+					'id'   => 'nashenski_automation',
+				),
+			)
 		);
 	}
 
@@ -149,7 +179,7 @@ class Automation {
 	 * @param mixed $order Order.
 	 */
 	public static function add_order_number( $courier, $label, $order ) {
-		if ( ! $order instanceof \WC_Order ) {
+		if ( ! \Nashenski\Store\Orders::is_order( $order ) ) {
 			return $label;
 		}
 
@@ -254,12 +284,21 @@ class Automation {
 		// Each order is one courier call (up to 60 s when the courier is slow), so a run stops after this many seconds and the next one goes on from there.
 		$deadline = microtime( true ) + (float) apply_filters( 'nashenski_tracking_check_seconds', 20 );
 
+		$read = 0;
+
 		// Open orders first, so their status follows the parcel within the hour; completed orders (for the
 		// waybill pill only) get what is left of the run, with their own cursor.
-		$read = self::check_page( array( 'processing', 'on-hold' ), self::CURSOR_OPTION, $limit, $deadline );
+		if ( ! \Nashenski\Store\Shops::fluent_only() ) {
+			$read = self::check_page( array( 'processing', 'on-hold' ), self::CURSOR_OPTION, $limit, $deadline );
 
-		if ( $read < $limit && microtime( true ) <= $deadline ) {
-			self::check_page( array( 'completed' ), self::CURSOR_COMPLETED, $limit - $read, $deadline );
+			if ( $read < $limit && microtime( true ) <= $deadline ) {
+				$read += self::check_page( array( 'completed' ), self::CURSOR_COMPLETED, $limit - $read, $deadline );
+			}
+		}
+
+		// FluentCart's orders get what is left, with their own cursor.
+		if ( \Nashenski\Store\Shops::has_fluent() && $read < $limit && microtime( true ) <= $deadline ) {
+			Fluent_Waybills::check_page( $limit - $read, $deadline );
 		}
 	}
 
@@ -412,7 +451,7 @@ class Automation {
 	 */
 	public static function forget_state( $data, $order ) {
 		// The courier may have saved a newer copy (the delivery price); saving this one would bring its old totals back.
-		$fresh = empty( $data['message'] ) && $order instanceof \WC_Order ? wc_get_order( $order->get_id() ) : false;
+		$fresh = empty( $data['message'] ) && \Nashenski\Store\Orders::is_order( $order ) ? \Nashenski\Store\Orders::get( $order->get_id() ) : false;
 
 		if ( $fresh && $fresh->get_meta( self::STATE_META ) ) {
 			$fresh->delete_meta_data( self::STATE_META );
@@ -461,7 +500,9 @@ class Automation {
 			'delivered' => (string) \Nashenski\Core\Settings::get( 'shipping', 'status_delivered' ),
 			'returned'  => (string) \Nashenski\Core\Settings::get( 'shipping', 'status_returned' ),
 		);
-		$status   = $statuses[ $state ];
+		$fluent   = \Nashenski\Store\Orders::is_fluent( $order );
+		// The status settings are WooCommerce's: on a FluentCart order the save moves FluentCart's shipment (Fluent_Shipment).
+		$status = $fluent ? '' : $statuses[ $state ];
 		// A finished order keeps its status: a completed order going back may need a refund, and that is the owner's call.
 		$final = in_array( $order->get_status(), array( 'completed', 'cancelled', 'refunded', 'failed' ), true );
 
@@ -470,6 +511,10 @@ class Automation {
 		} else {
 			$order->add_order_note( $note );
 			$order->save();
+		}
+
+		if ( $fluent && 'delivered' === $state ) {
+			Fluent_Waybills::paid_on_delivery( $order );
 		}
 
 		return $state;
@@ -614,7 +659,7 @@ class Automation {
 			return sprintf( __( 'could not be sent: %s', 'nashenski-commerce' ), $e->getMessage() );
 		}
 
-		$numbers = self::waybill( wc_get_order( $order->get_id() ) )[1];
+		$numbers = self::waybill( \Nashenski\Store\Orders::get( $order->get_id() ) )[1];
 
 		return $numbers
 			/* translators: %s: waybill number */
