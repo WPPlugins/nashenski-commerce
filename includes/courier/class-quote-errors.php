@@ -27,6 +27,18 @@ class Quote_Errors {
 	const KEEP = 5;
 
 	/**
+	 * Admin-post action and nonce of the "Clear these errors" link.
+	 */
+	const ACTION = 'nashenski_clear_quote_errors';
+
+	/**
+	 * Hooks the "Clear these errors" link, with any shop.
+	 */
+	public static function start() {
+		add_action( 'admin_post_' . self::ACTION, array( __CLASS__, 'clear' ) );
+	}
+
+	/**
 	 * Remembers why a courier could not price a delivery, in its own words.
 	 *
 	 * @param string $courier Courier slug.
@@ -79,8 +91,9 @@ class Quote_Errors {
 	 * Prints the courier's recent errors for the shop owner (label box, courier settings tab).
 	 *
 	 * @param string $courier Courier slug.
+	 * @param string $back    Page the Clear link returns to; '' is the page it was clicked on.
 	 */
-	public static function print_notice( $courier ) {
+	public static function print_notice( $courier, $back = '' ) {
 		$rows = self::recent( $courier );
 
 		if ( ! $rows ) {
@@ -101,7 +114,43 @@ class Quote_Errors {
 			echo '<li>' . esc_html( wp_date( $format, (int) $row['time'] ) . ': ' . $row['text'] ) . '</li>';
 		}
 
-		echo '</ul></div>';
+		echo '</ul>';
+
+		// Only for staff who may clear: the FluentCart label box also shows to order staff without that right.
+		if ( current_user_can( \Nashenski\Store\Shops::capability() ) ) {
+			$args = array(
+				'action'  => self::ACTION,
+				'courier' => rawurlencode( $courier ),
+			);
+			if ( '' !== $back ) {
+				// Browsers leave a #fragment (FluentCart's order view) out of the Referer; wp_get_referer() reads this first.
+				$args['_wp_http_referer'] = rawurlencode( $back );
+			}
+			echo '<p><a href="' . esc_url( wp_nonce_url( add_query_arg( $args, admin_url( 'admin-post.php' ) ), self::ACTION ) ) . '">' . esc_html__( 'Clear these errors', 'nashenski-commerce' ) . '</a></p>';
+		}
+
+		echo '</div>';
+	}
+
+	/**
+	 * Clear link: empties one courier's list, then back to the page it was clicked on.
+	 */
+	public static function clear() {
+		check_admin_referer( self::ACTION );
+		if ( ! current_user_can( \Nashenski\Store\Shops::capability() ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'nashenski-commerce' ), '', array( 'response' => 403 ) );
+		}
+
+		$courier = is_string( $_GET['courier'] ?? null ) ? sanitize_key( wp_unslash( $_GET['courier'] ) ) : '';
+
+		$all = get_option( self::OPTION, array() );
+		if ( is_array( $all ) && isset( $all[ $courier ] ) ) {
+			unset( $all[ $courier ] );
+			update_option( self::OPTION, $all, false );
+		}
+
+		wp_safe_redirect( wp_get_referer() ? wp_get_referer() : admin_url() );
+		exit;
 	}
 
 	/**

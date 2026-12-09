@@ -176,8 +176,9 @@ class Waybills {
 	 *
 	 * @param \WC_Order $order   Order.
 	 * @param string    $courier Courier slug.
+	 * @param string    $back    Page the price errors' Clear link returns to; '' is the page it was clicked on.
 	 */
-	public static function print_notes( $order, $courier ) {
+	public static function print_notes( $order, $courier, $back = '' ) {
 		$unsure = $order->get_meta( self::UNCERTAIN_META );
 
 		if ( $unsure ) {
@@ -190,7 +191,7 @@ class Waybills {
 			);
 		}
 
-		Quote_Errors::print_notice( $courier );
+		Quote_Errors::print_notice( $courier, $back );
 	}
 
 	/**

@@ -3980,10 +3980,14 @@ msgid "The courier has no office in %s."
 msgstr "Куриерът няма офис в %s."
 
 #. translators: %s: courier name
-#: includes/courier/class-quote-errors.php:95
+#: includes/courier/class-quote-errors.php:107
 #, php-format
 msgid "Recent price errors from %s at checkout. Shoppers do not see these."
 msgstr "Последни грешки на %s при изчисляване на цената при плащане. Клиентите не ги виждат."
+
+#: includes/courier/class-quote-errors.php:116
+msgid "Clear these errors"
+msgstr "Изчисти тези грешки"
 
 #: includes/courier/class-tracking-steps.php:55
 msgid "Picked up"

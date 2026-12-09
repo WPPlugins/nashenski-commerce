@@ -2,6 +2,12 @@
 
 Manual: https://nashenski.com/manual/
 
+## 0.26.3 (2026-12-09)
+
+### Changed
+- Courier price errors: the list of a courier's recent checkout price errors (label box, FluentCart order screen, courier settings tab) has a "Clear these errors" link. It empties that courier's list and goes back to the same page. Only staff who may change the shop's settings see it.
+- Econt no longer keeps its "phone or email needed" error while the shopper has not typed a phone or an email yet. That error only meant the checkout was not filled in, and it showed in every order's label box for a week.
+
 ## 0.26.2 (2026-12-04)
 
 ### Fixed

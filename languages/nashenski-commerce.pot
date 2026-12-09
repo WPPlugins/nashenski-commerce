@@ -3975,9 +3975,13 @@ msgid "The courier has no office in %s."
 msgstr ""
 
 #. translators: %s: courier name
-#: includes/courier/class-quote-errors.php:95
+#: includes/courier/class-quote-errors.php:107
 #, php-format
 msgid "Recent price errors from %s at checkout. Shoppers do not see these."
+msgstr ""
+
+#: includes/courier/class-quote-errors.php:116
+msgid "Clear these errors"
 msgstr ""
 
 #: includes/courier/class-tracking-steps.php:55

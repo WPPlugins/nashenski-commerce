@@ -455,7 +455,8 @@ class Rates extends \WC_Shipping_Method {
 
 		// Priced only as the method chosen for the first package.
 		if ( $this->chosen_and_complete() ) {
-			$quote = Public_Price::ask( fn() => $this->fetch_rate(), 'econt' );
+			// Econt wants a phone or an email: with neither, its error only means the shopper is not done typing, so none is kept for the owner.
+			$quote = Public_Price::ask( fn() => $this->fetch_rate(), $this->has_contact() ? 'econt' : '' );
 			if ( 'BG' === $this->courier_country() ) {
 				$quote = Public_Price::fallback( 'econt', $quote, $this );
 			}
@@ -657,6 +658,15 @@ class Rates extends \WC_Shipping_Method {
 		}
 
 		return $sender;
+	}
+
+	/**
+	 * Whether the customer gave a phone or an email, the two Econt asks of a receiver (see receiver()).
+	 *
+	 * @return bool
+	 */
+	private function has_contact() {
+		return '' !== trim( (string) $this->chosen( 'phone' ) ) || '' !== trim( (string) ( WC()->session->get( 'customer' )['email'] ?? '' ) );
 	}
 
 	/**

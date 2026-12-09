@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Commerce {
 
-	const RELEASE = '0.26.2';
+	const RELEASE = '0.26.3';
 
 	/**
 	 * WP-Cron job of the 0.21.8 step that reads the order lines.
@@ -136,6 +136,7 @@ class Commerce {
 		// because Nashenski Pro listens to them and needs it.
 		\Nashenski\Coupons\Credit::start();
 		Pro_Handshake::start();
+		\Nashenski\Courier\Quote_Errors::start();
 		add_filter( 'robots_txt', array( __CLASS__, 'hide_documents_from_robots' ), 99, 1 );
 		add_filter( 'rest_attachment_query', array( __CLASS__, 'hide_pdfs_in_rest' ), 10, 1 );
 	}

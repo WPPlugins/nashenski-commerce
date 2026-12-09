@@ -140,7 +140,7 @@ class Fluent_Waybills {
 		}
 
 		ob_start();
-		Waybills::print_notes( $order, $courier );
+		Waybills::print_notes( $order, $courier, admin_url( 'admin.php?page=fluent-cart#/orders/' . (int) $model->id . '/view' ) );
 		$notes = (string) ob_get_clean();
 
 		$widgets[] = array(
