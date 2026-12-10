@@ -4,7 +4,7 @@ Tags: woocommerce, fluentcart, bulgaria, shipping, invoice
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.26.4
+Stable tag: 0.26.5
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -129,5 +129,5 @@ Vendor libraries: LGPL, MIT or Apache-2.0. DejaVu fonts: Bitstream Vera licence.
 
 All versions: CHANGELOG.md (Plugins screen > Changelog).
 
-= 0.26.4 =
-* Added: a filter so add-ons such as Nashenski Pro put their own section on the settings screen, with WooCommerce or FluentCart.
+= 0.26.5 =
+* Fixes: the checkout settings no longer break when WooCommerce's files are present but WooCommerce is not running.

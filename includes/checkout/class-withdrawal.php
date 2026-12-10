@@ -69,10 +69,11 @@ class Withdrawal {
 	}
 
 	/**
-	 * WooCommerce has the withdrawal form (11.1 and newer).
+	 * WooCommerce has the withdrawal form (11.1 and newer) and is running: another plugin's autoloader can
+	 * load its classes while WooCommerce itself is not loaded, and then wc_get_endpoint_url() is missing.
 	 */
 	public static function available() {
-		return class_exists( '\Automattic\WooCommerce\Internal\OrderWithdrawal\OrderWithdrawalController' );
+		return function_exists( 'wc_get_endpoint_url' ) && class_exists( '\Automattic\WooCommerce\Internal\OrderWithdrawal\OrderWithdrawalController' );
 	}
 
 	/**

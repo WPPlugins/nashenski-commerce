@@ -2,6 +2,11 @@
 
 Manual: https://nashenski.com/manual/
 
+## 0.26.5 (2026-12-10)
+
+### Fixed
+- The withdrawal settings (Checkout) no longer break the settings screen when another plugin loads WooCommerce's files while WooCommerce itself is not running, for example a FluentCart-only shop that keeps WooCommerce installed and listed. The withdrawal function now also needs WooCommerce to be running. Test: `tests/withdrawal-without-woo.php`.
+
 ## 0.26.4 (2026-12-10)
 
 ### Added
