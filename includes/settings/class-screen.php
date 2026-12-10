@@ -277,8 +277,28 @@ class Screen {
 			),
 		);
 
+		/**
+		 * Filter nashenski_settings_screen: the sections of the settings screen, on WooCommerce and FluentCart alike.
+		 * An add-on adds its own section here, with parts naming an area it added through nashenski_settings_areas;
+		 * a part whose area is missing is dropped below, as for the core's own sections. A section that prints itself
+		 * names an 'output' callable instead of parts (given $woo, returns true to show the Save button) and may name a
+		 * 'save' callable (given $woo), which runs after the host checked the capability and its nonce.
+		 *
+		 * @param array $layout Section id => array( 'label' => string, 'parts' => array( array( area slug, groups or null ) ) )
+		 *                      or array( 'label' => string, 'output' => callable, 'save' => callable ).
+		 * @param bool  $woo    True on the WooCommerce settings tab, false on the FluentCart page.
+		 */
+		$filtered = apply_filters( 'nashenski_settings_screen', $layout, $this->woo );
+		$layout   = is_array( $filtered ) ? $filtered : $layout;
+
 		foreach ( $layout as $id => $section ) {
-			if ( isset( $section['page'] ) ) {
+			// A badly shaped add-on section is dropped, so it cannot take the screen down.
+			if ( ! is_array( $section ) || ( ! isset( $section['page'] ) && ! isset( $section['output'] ) && ! is_array( $section['parts'] ?? null ) ) ) {
+				unset( $layout[ $id ] );
+				continue;
+			}
+
+			if ( isset( $section['page'] ) || isset( $section['output'] ) ) {
 				continue;
 			}
 
@@ -286,7 +306,7 @@ class Screen {
 				array_filter(
 					$section['parts'],
 					function ( $part ) {
-						return (bool) $this->tab( $part[0] );
+						return is_array( $part ) && is_string( $part[0] ?? null ) && $this->tab( $part[0] );
 					}
 				)
 			);
@@ -357,7 +377,7 @@ class Screen {
 		$section  = $this->section( $section_id );
 		$settings = array();
 
-		if ( ! $section || isset( $section['page'] ) ) {
+		if ( ! $section || isset( $section['page'] ) || isset( $section['output'] ) ) {
 			return $settings;
 		}
 
@@ -820,6 +840,11 @@ class Screen {
 			return true;
 		}
 
+		// An add-on's section that prints itself (nashenski_settings_screen).
+		if ( isset( $section['output'] ) ) {
+			return is_callable( $section['output'] ) && (bool) call_user_func( $section['output'], $this->woo );
+		}
+
 		if ( isset( $section['page'] ) ) {
 			if ( 'export' === $section['page'] ) {
 				if ( $this->tab( 'export' ) ) {
@@ -993,6 +1018,14 @@ class Screen {
 	 */
 	public function save( $id, $store ) {
 		$section = $this->section( $id );
+
+		// An add-on's section saves itself; the host checked the capability and its nonce before this.
+		if ( isset( $section['output'] ) ) {
+			if ( isset( $section['save'] ) && is_callable( $section['save'] ) ) {
+				call_user_func( $section['save'], $this->woo );
+			}
+			return;
+		}
 
 		if ( ! $section || isset( $section['page'] ) ) {
 			return;

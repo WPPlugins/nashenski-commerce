@@ -2,6 +2,11 @@
 
 Manual: https://nashenski.com/manual/
 
+## 0.26.4 (2026-12-10)
+
+### Added
+- Filter `nashenski_settings_screen` (`$layout, $woo`): an add-on adds its own section to the settings screen, on the WooCommerce tab and on the page under the FluentCart menu alike. A section whose settings area (`nashenski_settings_areas`) is missing is dropped, as the core's own are. A section that prints itself names an `output` callable (its return shows the Save button) and may name a `save` callable, which runs after the screen checked the capability and its nonce. Such a section has no setting rows of its own. A badly shaped section is dropped, and a filter that returns no array keeps the core layout. For Nashenski Pro's settings on shops without WooCommerce. Test: `tests/settings-layout-filter.php`.
+
 ## 0.26.3 (2026-12-09)
 
 ### Changed
