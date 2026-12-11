@@ -136,6 +136,7 @@ class Help_Text {
 			'/^nashenski_nra\[payment_.+\]$/'              => array( __( 'The NRA payment type of this payment method.', 'nashenski-commerce' ), __( 'How the NRA audit file reports payments made with this method.', 'nashenski-commerce' ) ),
 			'/^nashenski_nra\[pos_.+\]$/'                  => array( __( 'The number of the virtual POS terminal from your bank.', 'nashenski-commerce' ), __( 'Needed in the NRA audit file for card payments.', 'nashenski-commerce' ) ),
 			'/^nashenski_nra\[provider_.+\]$/'             => array( __( 'The identifier of the payment provider, if it gave you one.', 'nashenski-commerce' ), __( 'Goes into the NRA audit file with each payment.', 'nashenski-commerce' ) ),
+			'/^nashenski_nra\[refund_.+\]$/'               => array( __( 'How the money goes back to the buyer for orders paid this way.', 'nashenski-commerce' ), __( 'Goes into the NRA audit file for refunded orders.', 'nashenski-commerce' ) ),
 			'nashenski_documents[pdf_logo]'                => array( '', __( 'A PNG or JPG about 600 pixels wide prints sharp.', 'nashenski-commerce' ) ),
 			'nashenski_documents[pdf_logo_size]'           => array( __( 'How big the logo is at the top of the document.', 'nashenski-commerce' ), __( 'Larger logos push the document down; Small keeps long orders on one page.', 'nashenski-commerce' ) ),
 			'nashenski_documents[pdf_site_details]'        => array( '', __( 'Turn off when your logo already has these details.', 'nashenski-commerce' ) ),

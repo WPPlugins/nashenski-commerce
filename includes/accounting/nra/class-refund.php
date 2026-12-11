@@ -74,7 +74,38 @@ class Refund {
 			'order_id'      => apply_filters( 'nashenski_export_nra_refund_number', $this->wc_order->get_order_number(), $this->wc_order ),
 			'total'         => abs( $sum ),
 			'date'          => $oldest ? Sale::day( $oldest->get_date_created() ) : '',
-			'return_method' => \Nashenski\Core\Settings::choice( 'nra', 'refund_method', \Nashenski\Core\Lists::refund_ways() ),
+			'return_method' => self::method( $this->wc_order ),
 		);
+	}
+
+	/**
+	 * How the money of the order went back: its payment method's refund row, else the store's refund method.
+	 *
+	 * @param \WC_Order $order Refunded order.
+	 * @return int|string Refund way id.
+	 */
+	public static function method( $order ) {
+		$own = self::gateway_method( $order );
+
+		return '' !== $own ? $own : \Nashenski\Core\Settings::choice( 'nra', 'refund_method', \Nashenski\Core\Lists::refund_ways() );
+	}
+
+	/**
+	 * The refund way chosen for the order's payment method (nra[refund_{gateway}]), or '' when none is
+	 * chosen. An order paid all by vouchers has no payment method. A method turned off since keeps its row:
+	 * its orders can still be refunded.
+	 *
+	 * @param \WC_Order|null $order Refunded order.
+	 * @return string
+	 */
+	public static function gateway_method( $order ) {
+		if ( ! $order || \Nashenski\Coupons\Voucher::pays_all( $order ) ) {
+			return '';
+		}
+
+		$gateway = Sale::gateway( $order, true );
+		$own     = '' === $gateway ? '' : (string) \Nashenski\Core\Settings::get( 'nra', 'refund_' . $gateway );
+
+		return isset( \Nashenski\Core\Lists::refund_ways()[ $own ] ) ? $own : '';
 	}
 }

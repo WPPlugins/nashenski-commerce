@@ -39,6 +39,9 @@ class Quick_Order {
 	/** Placement ids; the translated labels come from placements(), which must not run before init. */
 	const PLACEMENT_IDS = array( 'product', 'cart', 'both' );
 
+	/** The phone field's pattern with Bulgaria as the country: (+359), +359, 00359 or 0, then 9 digits from 8 or 9, separators allowed. */
+	const BG_MOBILE_PATTERN = '(?:\\(?(?:\\+|00)?359\\)?|0)[\\s.\\/\\-]*[89](?:[\\s.\\/\\-]*[0-9]){8}[\\s]*';
+
 	/**
 	 * Constructor.
 	 */
@@ -351,6 +354,16 @@ class Quick_Order {
 			return;
 		}
 
+		// Under the minimum order there is no quick order: one unit of the product, or the cart as it is now.
+		// The cart page still gets the script: "Update cart" can bring the button back without a page load.
+		if ( '' !== ( $product ? Minimum_Order::for_product( $product, 1 ) : Minimum_Order::for_cart( WC()->cart ) ) ) {
+			if ( ! $product ) {
+				self::enqueue_script();
+			}
+
+			return;
+		}
+
 		printf(
 			'<button type="button" class="button nashenski-quick-order-open" data-context="%1$s" data-product-id="%2$d">%3$s</button>',
 			esc_attr( $context ),
@@ -480,7 +493,7 @@ class Quick_Order {
 			<p><label><?php esc_html_e( 'Name', 'nashenski-commerce' ); ?> <span aria-hidden="true">*</span><br>
 				<input type="text" name="name" required autocomplete="name" value="<?php echo esc_attr( trim( $user->first_name . ' ' . $user->last_name ) ); ?>"></label></p>
 			<p><label><?php esc_html_e( 'Phone', 'nashenski-commerce' ); ?> <span aria-hidden="true">*</span><br>
-				<input type="tel" name="phone" required autocomplete="tel" inputmode="tel" data-nashenski-phone placeholder="<?php echo esc_attr( self::phone_example() ); ?>"></label>
+				<input type="tel" name="phone" required autocomplete="tel" inputmode="tel" data-nashenski-phone placeholder="<?php echo esc_attr( self::phone_example() ); ?>"<?php echo self::bg_mobile() ? ' pattern="' . esc_attr( self::BG_MOBILE_PATTERN ) . '"' : ''; ?> title="<?php echo esc_attr( self::phone_error() ); ?>"></label>
 				<span class="description">
 				<?php
 					/* translators: %s: example phone number */
@@ -488,7 +501,7 @@ class Quick_Order {
 				?>
 				</span></p>
 			<p><label><?php esc_html_e( 'Email', 'nashenski-commerce' ); ?> <span aria-hidden="true">*</span><br>
-				<input type="email" name="email" required autocomplete="email" value="<?php echo esc_attr( $user->user_email ); ?>"></label></p>
+				<input type="email" name="email" required autocomplete="email" inputmode="email" title="<?php esc_attr_e( 'Enter a valid email address.', 'nashenski-commerce' ); ?>" value="<?php echo esc_attr( $user->user_email ); ?>"></label></p>
 
 			<?php if ( isset( $fields['address'] ) ) : ?>
 				<p><label><?php echo esc_html( $fields['address'] ); ?><br><input type="text" name="address" autocomplete="street-address"></label></p>
@@ -564,8 +577,8 @@ class Quick_Order {
 		self::count_request();
 
 		$name  = sanitize_text_field( isset( $post['name'] ) ? $post['name'] : '' );
-		$email = sanitize_email( isset( $post['email'] ) ? $post['email'] : '' );
-		$phone = self::normalize_phone( isset( $post['phone'] ) ? $post['phone'] : '' );
+		$email = isset( $post['email'] ) ? $post['email'] : '';
+		$phone = self::order_phone( isset( $post['phone'] ) ? $post['phone'] : '' );
 
 		if ( '' === $name ) {
 			wp_send_json_error( array( 'message' => __( 'Enter your name.', 'nashenski-commerce' ) ) );
@@ -575,9 +588,12 @@ class Quick_Order {
 			wp_send_json_error( array( 'message' => self::phone_error() ) );
 		}
 
+		// Checked as typed: sanitize_email() would drop the characters that make it wrong.
 		if ( ! is_email( $email ) ) {
 			wp_send_json_error( array( 'message' => __( 'Enter a valid email address.', 'nashenski-commerce' ) ) );
 		}
+
+		$email = sanitize_email( $email );
 
 		if ( ! isset( $post['consent'] ) || 'yes' !== $post['consent'] ) {
 			wp_send_json_error( array( 'message' => __( 'Tick the box to agree to be contacted.', 'nashenski-commerce' ) ) );
@@ -689,6 +705,29 @@ class Quick_Order {
 	}
 
 	/**
+	 * The phone of a quick order, normalised as normalize_phone() does, or '' when it is not valid. Only
+	 * digits, a plus and the separators people type (spaces, dashes, dots, slashes, brackets) are taken, and
+	 * with Bulgaria as the country it must be a mobile: +359 and 9 digits starting with 8 or 9.
+	 *
+	 * @param mixed $raw As typed.
+	 * @return string
+	 */
+	public static function order_phone( $raw ) {
+		$phone = preg_match( '#^[0-9+\s().\-/]+$#', trim( (string) $raw ) ) ? self::normalize_phone( $raw ) : '';
+
+		return ! self::bg_mobile() || preg_match( '/^\+359[89][0-9]{8}$/', $phone ) ? $phone : '';
+	}
+
+	/**
+	 * Whether the form asks for a Bulgarian mobile number (the phone country is Bulgaria).
+	 *
+	 * @return bool
+	 */
+	public static function bg_mobile() {
+		return '359' === self::phone_dial();
+	}
+
+	/**
 	 * The phone example shown as placeholder and named in the error message, for the chosen country.
 	 */
 	public static function phone_example() {
@@ -707,6 +746,10 @@ class Quick_Order {
 	 * @return mixed Result.
 	 */
 	private static function phone_error() {
+		if ( self::bg_mobile() ) {
+			return __( 'Enter a mobile phone number, for example 0888 123 456 or +359 888 123 456.', 'nashenski-commerce' );
+		}
+
 		return sprintf(
 			/* translators: %s: example phone number */
 			__( 'Enter a valid phone number, for example %s.', 'nashenski-commerce' ),

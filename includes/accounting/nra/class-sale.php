@@ -149,25 +149,42 @@ class Sale {
 			return;
 		}
 
-		$gateway = $this->wc_order->get_payment_method();
+		$gateway = self::gateway( $this->wc_order );
 
-		if ( Orders::is_fluent( $this->wc_order ) ) {
-			// FluentCart's methods have their own rows (fluent_{slug}); the view calls unpaid cash on delivery cod.
-			$slug    = 'cod' === $gateway ? 'offline_payment' : $gateway;
-			$on      = isset( \Nashenski\Store\Fluent_Gateways::enabled()[ $slug ] );
-			$gateway = \Nashenski\Store\Fluent_Gateways::PREFIX . $slug;
-		} else {
-			$gateways = WC()->payment_gateways()->payment_gateways();
-			$on       = ! empty( $gateways[ $gateway ] ) && wc_string_to_bool( $gateways[ $gateway ]->enabled );
-		}
-
-		if ( ! $on ) {
+		if ( '' === $gateway ) {
 			return;
 		}
 
 		$this->pos_number   = (string) \Nashenski\Core\Settings::get( 'nra', 'pos_' . $gateway );
 		$this->identifier   = (string) \Nashenski\Core\Settings::get( 'nra', 'provider_' . $gateway );
 		$this->payment_kind = \Nashenski\Core\Settings::choice( 'nra', 'payment_' . $gateway, \Nashenski\Core\Lists::payment_kinds() );
+	}
+
+	/**
+	 * The order's payment method as the NRA settings name it (payment_, pos_, provider_ and refund_ rows),
+	 * or '' when it is unknown, or turned off unless $any.
+	 *
+	 * @param \WC_Order $order Order (WooCommerce or FluentCart).
+	 * @param bool      $any   Also a payment method that is turned off now.
+	 * @return string
+	 */
+	public static function gateway( $order, $any = false ) {
+		$gateway = (string) $order->get_payment_method();
+
+		if ( Orders::is_fluent( $order ) ) {
+			// FluentCart's methods have their own rows (fluent_{slug}); the view calls unpaid cash on delivery cod.
+			$slug = 'cod' === $gateway ? 'offline_payment' : $gateway;
+
+			return $any || isset( \Nashenski\Store\Fluent_Gateways::enabled()[ $slug ] ) ? \Nashenski\Store\Fluent_Gateways::PREFIX . $slug : '';
+		}
+
+		if ( $any ) {
+			return $gateway;
+		}
+
+		$gateways = WC()->payment_gateways()->payment_gateways();
+
+		return ! empty( $gateways[ $gateway ] ) && wc_string_to_bool( $gateways[ $gateway ]->enabled ) ? $gateway : '';
 	}
 
 	/**

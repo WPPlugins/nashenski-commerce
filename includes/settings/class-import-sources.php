@@ -1056,6 +1056,7 @@ class Import_Sources {
 					self::fill( 'nra', 'payment_' . $id, (int) ( $gateway['paym'] ?? 0 ) ? (int) $gateway['paym'] : '', $count );
 					self::fill( 'nra', 'pos_' . $id, is_scalar( $gateway['pos_n'] ?? null ) ? $gateway['pos_n'] : '', $count );
 					self::fill( 'nra', 'provider_' . $id, is_scalar( $gateway['proc_id'] ?? null ) ? $gateway['proc_id'] : '', $count );
+					self::fill( 'nra', 'refund_' . $id, self::bulcommerce_refund_way( $id, $gateway ), $count );
 				}
 			}
 		}
@@ -2028,6 +2029,36 @@ class Import_Sources {
 	}
 
 	/* ---------- helpers ---------- */
+
+	/**
+	 * The refund way (r_paym, 1 to 4) BulCommerce wrote for a payment method. Its 0 is not a store default:
+	 * BulCommerce 1.6.4 then takes 1 for cash on delivery and bank transfer, 4 for cheque, else 2 for card
+	 * and payment provider payments and 4 for the rest (AuditSettings::gateway()). '' when it wrote none.
+	 *
+	 * @param string $id      Payment method id.
+	 * @param array  $gateway Its BulCommerce row.
+	 * @return int|string
+	 */
+	private static function bulcommerce_refund_way( $id, $gateway ) {
+		$way   = (int) ( $gateway['r_paym'] ?? 0 );
+		$known = array(
+			'cod'             => array( 3, 1 ),
+			'offline_payment' => array( 3, 1 ),
+			'bacs'            => array( 1, 1 ),
+			'cheque'          => array( 5, 4 ),
+		);
+		$paym  = (int) ( $gateway['paym'] ?? 0 ) ? (int) $gateway['paym'] : ( $known[ $id ][0] ?? 0 );
+
+		if ( $way >= 1 && $way <= 4 ) {
+			return $way;
+		}
+
+		if ( $paym < 1 || $paym > 6 ) {
+			return '';
+		}
+
+		return $known[ $id ][1] ?? ( 2 === $paym || 4 === $paym ? 2 : 4 );
+	}
 
 	/**
 	 * Fill an empty Nashenski setting.

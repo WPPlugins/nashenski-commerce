@@ -75,6 +75,11 @@ class Documents_Schema extends Area_Schema {
 					),
 					'pos_' . $gateway->id      => array( 'title' => __( 'Virtual POS number', 'nashenski-commerce' ) ),
 					'provider_' . $gateway->id => array( 'title' => __( 'Payment provider ID', 'nashenski-commerce' ) ),
+					'refund_' . $gateway->id   => array(
+						'type'    => 'select',
+						'title'   => __( 'Refund method', 'nashenski-commerce' ),
+						'choices' => array( '' => __( 'Use the store default', 'nashenski-commerce' ) ) + \Nashenski\Core\Lists::refund_ways(),
+					),
 				)
 			);
 		}

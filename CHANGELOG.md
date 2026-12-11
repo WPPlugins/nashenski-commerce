@@ -2,6 +2,13 @@
 
 Manual: https://nashenski.com/manual/
 
+## 0.26.6 (2026-12-11)
+
+### Changed
+- NRA audit file: each payment method has its own "Refund method" (Sales documents, in the payment method's box), so a shop with cash on delivery and a card method reports both refunds right (`r_paym`: 1 payment account, 2 card, 3 cash, 4 other). "Use the store default" is the first choice: then the store-wide refund method under VAT and refunds counts, as before, so a shop that sets nothing exports the same file. FluentCart payment methods get the same row. An order paid all by vouchers takes the store's; a method turned off later keeps its own. The refund document prints the same method. The BulCommerce import takes its refund method per payment method, or the one BulCommerce worked out when it had none. Tests: `tests/rewrite-nra-xml.php` (the month file checked against the NRA schema), `tests/fluent-nra.php`, `tests/rewrite-documents.php`, `tests/import-bulcommerce.php`.
+- Quick order: with Bulgaria as the phone country, the phone must be a Bulgarian mobile number: (+359), +359, 00359 or 0, then 9 digits starting with 8 or 9. Spaces, dashes, dots, slashes and brackets are fine; it is saved as +359 and 9 digits. A short number such as "0888", a landline or a foreign number is refused with "Enter a mobile phone number, for example 0888 123 456 or +359 888 123 456." and no order is made. The email is checked as typed and is required. The phone field checks the format in the browser too, says why under the form, opens empty and shows the number as 0888 123 456. Other phone countries keep the length check. Tests: `tests/quick-order-contact.php`, `tests/quick-order-phone.js`.
+- Quick order follows the minimum order: the button is not shown on a product whose price is below the minimum, or on a cart below it. Test: `tests/minimum-order.php`.
+
 ## 0.26.5 (2026-12-10)
 
 ### Fixed

@@ -143,19 +143,45 @@
 		var parts;
 
 		if ( 'international' === cfg.phoneFormat ) {
-			if ( dial && 0 !== digits.indexOf( dial ) ) {
-				digits = '0' === digits.charAt( 0 ) ? dial + digits.slice( 1 ) : dial + digits;
+			digits = digits.replace( /^00/, '' );
+
+			var national = dial && 0 === digits.indexOf( dial ) ? digits.slice( dial.length ) : digits;
+
+			// After the code shown first, a 0 is the national prefix, and 359 again is the code typed twice
+			// (a Bulgarian number never starts with 359).
+			national = national.replace( /^0+/, '' );
+
+			if ( '359' === dial && national.length > dial.length && 0 === national.indexOf( dial ) ) {
+				national = national.slice( dial.length ).replace( /^0+/, '' );
 			}
 
-			parts = digits.slice( dial.length, 20 ).match( /\d{1,4}/g ) || [];
+			parts = national.slice( 0, 17 - dial.length ).match( /\d{1,4}/g ) || [];
 			out = '+' + dial + ( parts.length ? ' ' + parts.join( ' ' ) : '' );
 		} else {
-			if ( '0' !== digits.charAt( 0 ) ) {
-				digits = '0' + digits;
+			// Typed with the country code ((+359), +359 or 00359): left as typed until the code is complete, then
+			// shown as the national number. A bracket before a 0, as in (0888), is a national number.
+			if ( /^\s*[(+]|^\s*00/.test( input.value ) ) {
+				var plus = /\+|^\s*00/.test( input.value );
+
+				digits = digits.replace( /^00/, '' );
+
+				if ( dial && digits.length > dial.length && 0 === digits.indexOf( dial ) ) {
+					digits = digits.slice( dial.length );
+				} else if ( plus || '0' !== digits.charAt( 0 ) ) {
+					return;
+				}
 			}
 
-			parts = digits.slice( 0, 14 ).match( /\d{1,4}/g ) || [];
-			out = parts.join( ' ' );
+			// An empty field stays empty: a 0 put there first would make the 0 the buyer types a second one.
+			if ( '' !== digits ) {
+				if ( '0' !== digits.charAt( 0 ) ) {
+					digits = '0' + digits;
+				}
+
+				// 0888 123 456: the first four digits, then threes.
+				parts = [ digits.slice( 0, 4 ) ].concat( digits.slice( 4, 14 ).match( /\d{1,3}/g ) || [] );
+				out = parts.join( ' ' );
+			}
 		}
 
 		if ( input.value !== out ) {
@@ -196,6 +222,20 @@
 		} );
 	} );
 
+	// A field the browser refuses (empty, phone or email format) says why under the form, as the server's answers do.
+	document.addEventListener( 'invalid', function ( e ) {
+		var form = e.target.form;
+		var note = form && form.closest( '.nashenski-quick-order' ) ? form.querySelector( '.nashenski-quick-order-error' ) : null;
+
+		if ( note && ! note.dataset.field ) {
+			note.textContent = e.target.validity.valueMissing || ! e.target.title ? e.target.validationMessage : e.target.title;
+			note.dataset.field = e.target.name;
+			window.setTimeout( function () {
+				delete note.dataset.field;
+			}, 0 );
+		}
+	}, true );
+
 	document.addEventListener( 'submit', function ( e ) {
 		var form = e.target;
 
@@ -206,9 +246,15 @@
 		e.preventDefault();
 
 		var button = form.querySelector( 'button[type=submit]' );
+		var said = form.querySelector( '.nashenski-quick-order-error' );
 
 		if ( button ) {
 			button.disabled = true;
+		}
+
+		// The answer of an earlier try does not stay while this one is sent.
+		if ( said ) {
+			said.textContent = '';
 		}
 
 		// The order was not placed: the button works again and the form says why.

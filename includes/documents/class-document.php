@@ -349,12 +349,13 @@ class Document {
 
 	/**
 	 * Last step of the constructor, for what a document adds. The payment method printed on a
-	 * refund document is the shop's refund method.
+	 * refund document is the refund method of the order's payment method, else the shop's.
 	 */
 	protected function setup() {
 		if ( $this->refund ) {
+			$own                  = \Nashenski\Accounting\Nra\Refund::gateway_method( $this->parent_order );
 			$this->return_methods = \Nashenski\Core\Lists::refund_ways();
-			$this->return_method  = \Nashenski\Core\Settings::get( 'nra', 'refund_method' );
+			$this->return_method  = '' !== $own ? $own : \Nashenski\Core\Settings::get( 'nra', 'refund_method' );
 			$this->payment_method = $this->return_methods[ $this->return_method ]['label'] ?? '';
 		}
 	}

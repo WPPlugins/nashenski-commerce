@@ -3,10 +3,10 @@
 # This file is distributed under the GPLv3 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Nashenski Commerce 0.26.0\n"
+"Project-Id-Version: Nashenski Commerce 0.26.6\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nashenski-commerce\n"
-"POT-Creation-Date: 2026-12-04 12:22+0000\n"
-"PO-Revision-Date: 2026-12-04 12:22+0000\n"
+"POT-Creation-Date: 2026-12-11 11:11+0000\n"
+"PO-Revision-Date: 2026-12-11 11:11+0000\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -37,7 +37,7 @@ msgstr "Данни за поръчката"
 msgid "Order ID"
 msgstr "ID на поръчката"
 
-#: includes/accounting/builder/class-fields.php:46 includes/checkout/class-withdrawal.php:514
+#: includes/accounting/builder/class-fields.php:46 includes/checkout/class-withdrawal.php:515
 msgid "Order No."
 msgstr "Номер на поръчка"
 
@@ -45,7 +45,7 @@ msgstr "Номер на поръчка"
 msgid "Status"
 msgstr "Статус"
 
-#: includes/accounting/builder/class-fields.php:48 includes/documents/class-document.php:394 includes/documents/class-document.php:415
+#: includes/accounting/builder/class-fields.php:48 includes/documents/class-document.php:395 includes/documents/class-document.php:416
 msgid "Order date"
 msgstr "Дата на поръчката"
 
@@ -85,11 +85,11 @@ msgstr "Име"
 msgid "Last name"
 msgstr "Фамилия"
 
-#: includes/accounting/builder/class-fields.php:63 includes/carts/class-admin-page.php:360 includes/carts/class-tracker.php:1074 includes/checkout/class-field-editor.php:893 includes/checkout/class-quick-order.php:490 includes/coupons/class-credit-screen.php:103
+#: includes/accounting/builder/class-fields.php:63 includes/carts/class-admin-page.php:360 includes/carts/class-tracker.php:1074 includes/checkout/class-field-editor.php:893 includes/checkout/class-quick-order.php:503 includes/coupons/class-credit-screen.php:103
 msgid "Email"
 msgstr "Имейл"
 
-#: includes/accounting/builder/class-fields.php:64 includes/carts/class-admin-page.php:368 includes/carts/class-tracker.php:1076 includes/checkout/class-field-editor.php:187 includes/checkout/class-field-editor.php:894 includes/checkout/class-quick-order.php:482
+#: includes/accounting/builder/class-fields.php:64 includes/carts/class-admin-page.php:368 includes/carts/class-tracker.php:1076 includes/checkout/class-field-editor.php:187 includes/checkout/class-field-editor.php:894 includes/checkout/class-quick-order.php:495
 msgid "Phone"
 msgstr "Телефон"
 
@@ -141,7 +141,7 @@ msgstr "ЕИК"
 msgid "VAT number"
 msgstr "ДДС номер"
 
-#: includes/accounting/builder/class-fields.php:82 includes/checkout/class-company-billing.php:142 includes/checkout/class-fluent-company.php:179 includes/settings/class-setup-wizard.php:123 includes/settings/schema/class-documents-schema.php:98
+#: includes/accounting/builder/class-fields.php:82 includes/checkout/class-company-billing.php:142 includes/checkout/class-fluent-company.php:179 includes/settings/class-setup-wizard.php:123 includes/settings/schema/class-documents-schema.php:103
 msgid "MOL"
 msgstr "МОЛ"
 
@@ -273,7 +273,7 @@ msgstr "Брой артикули"
 msgid "Products (names)"
 msgstr "Продукти (имена)"
 
-#: includes/accounting/builder/class-fields.php:135 includes/accounting/builder/class-fields.php:145 includes/accounting/class-export-screen.php:51 includes/settings/class-help-page.php:160 includes/settings/class-help-page.php:244 includes/settings/class-help-page.php:428
+#: includes/accounting/builder/class-fields.php:135 includes/accounting/builder/class-fields.php:145 includes/accounting/class-export-screen.php:51 includes/settings/class-help-page.php:160 includes/settings/class-help-page.php:244 includes/settings/class-help-page.php:429
 msgid "Sales documents"
 msgstr "Търговски документи"
 
@@ -301,7 +301,7 @@ msgstr "Дата на издаване на фактура"
 msgid "Product line"
 msgstr "Продукт в поръчката"
 
-#: includes/accounting/builder/class-fields.php:155 includes/documents/class-document.php:431 includes/pricing/class-price-fix.php:152
+#: includes/accounting/builder/class-fields.php:155 includes/documents/class-document.php:432 includes/pricing/class-price-fix.php:152
 msgid "Product"
 msgstr "Продукт"
 
@@ -317,7 +317,7 @@ msgstr "ID на продукта"
 msgid "Variation ID"
 msgstr "ID на вариацията"
 
-#: includes/accounting/builder/class-fields.php:159 includes/checkout/class-quick-order.php:247 includes/documents/class-document.php:431
+#: includes/accounting/builder/class-fields.php:159 includes/checkout/class-quick-order.php:250 includes/documents/class-document.php:432
 msgid "Quantity"
 msgstr "Количество"
 
@@ -345,15 +345,15 @@ msgstr "Ставка ДДС %"
 msgid "Order meta"
 msgstr "Мета данни на поръчката"
 
-#: includes/accounting/builder/class-fields.php:343 includes/documents/class-order-files.php:285 includes/settings/class-import-sources.php:2011
+#: includes/accounting/builder/class-fields.php:343 includes/documents/class-order-files.php:285 includes/settings/class-import-sources.php:2012
 msgid "Order document"
 msgstr "Документ за продажба"
 
-#: includes/accounting/builder/class-fields.php:344 includes/documents/class-order-files.php:286 includes/orders/class-documents-box.php:76 includes/settings/class-import-sources.php:2012
+#: includes/accounting/builder/class-fields.php:344 includes/documents/class-order-files.php:286 includes/orders/class-documents-box.php:76 includes/settings/class-import-sources.php:2013
 msgid "Invoice"
 msgstr "Фактура"
 
-#: includes/accounting/builder/class-fields.php:345 includes/documents/class-order-files.php:289 includes/settings/class-import-sources.php:2013
+#: includes/accounting/builder/class-fields.php:345 includes/documents/class-order-files.php:289 includes/settings/class-import-sources.php:2014
 msgid "Credit note"
 msgstr "Кредитно известие"
 
@@ -377,7 +377,7 @@ msgstr "Офис"
 msgid "Parcel locker"
 msgstr "Автомат за пратки"
 
-#: includes/accounting/builder/class-fields.php:435 includes/checkout/class-quick-order.php:245 includes/coupons/class-woo-rules.php:982 includes/courier/econt/class-rates.php:217 includes/courier/econt/class-waybill.php:333 includes/courier/pigeon/class-rates.php:213
+#: includes/accounting/builder/class-fields.php:435 includes/checkout/class-quick-order.php:248 includes/coupons/class-woo-rules.php:982 includes/courier/econt/class-rates.php:217 includes/courier/econt/class-waybill.php:333 includes/courier/pigeon/class-rates.php:213
 msgid "Address"
 msgstr "Адрес"
 
@@ -451,7 +451,7 @@ msgstr "Първите %1$d от %2$d реда. Файл: %3$s"
 msgid "Nothing matches these filters."
 msgstr "Няма записи по тези филтри."
 
-#: includes/accounting/builder/class-screen.php:235 includes/checkout/class-quick-order.php:392 includes/core/class-commerce.php:565
+#: includes/accounting/builder/class-screen.php:235 includes/checkout/class-quick-order.php:405 includes/core/class-commerce.php:566
 msgid "Something went wrong. Please try again."
 msgstr "Нещо се обърка. Опитайте отново."
 
@@ -776,7 +776,7 @@ msgstr "Одиторският файл (Наредба Н-18) на {site_title}
 
 #. translators: %s: delivery method name
 #. translators: %s: shipping method name
-#: includes/accounting/nra/class-sale.php:272 includes/documents/class-order-lines.php:345
+#: includes/accounting/nra/class-sale.php:289 includes/documents/class-order-lines.php:345
 #, php-format
 msgid "Shipping: %s"
 msgstr "Доставка: %s"
@@ -839,7 +839,7 @@ msgstr[1] "%d изтрити колички."
 msgid "Cart updated."
 msgstr "Количката е обновена."
 
-#: includes/carts/class-admin-page.php:393 includes/checkout/class-quick-order.php:579
+#: includes/carts/class-admin-page.php:393 includes/checkout/class-quick-order.php:504 includes/checkout/class-quick-order.php:593
 msgid "Enter a valid email address."
 msgstr "Въведете валиден имейл адрес."
 
@@ -887,7 +887,7 @@ msgstr "Изберете групово действие"
 msgid "Bulk actions"
 msgstr "Групови действия"
 
-#: includes/carts/class-list-table.php:112 includes/settings/class-help-page.php:572
+#: includes/carts/class-list-table.php:112 includes/settings/class-help-page.php:573
 msgid "Apply"
 msgstr "Прилагане"
 
@@ -915,7 +915,7 @@ msgstr "Да се изтрие ли тази количка?"
 msgid "Checkout"
 msgstr "Плащане"
 
-#: includes/carts/class-list-table.php:241 includes/carts/class-tracker.php:1077 includes/checkout/class-quick-order.php:91
+#: includes/carts/class-list-table.php:241 includes/carts/class-tracker.php:1077 includes/checkout/class-quick-order.php:94
 msgid "Cart"
 msgstr "Количка"
 
@@ -1112,7 +1112,7 @@ msgstr "Лента до безплатна доставка"
 msgid "Show above the shipping options how much more the customer needs to buy for free shipping"
 msgstr "Показвай над опциите за доставка колко още трябва да купи клиентът за безплатна доставка"
 
-#: includes/checkout/class-appearance.php:247 includes/settings/schema/class-coupons-schema.php:85 includes/settings/schema/class-documents-schema.php:300
+#: includes/checkout/class-appearance.php:247 includes/settings/schema/class-coupons-schema.php:85 includes/settings/schema/class-documents-schema.php:305
 msgid "Highlight colour"
 msgstr "Цвят на акцентите"
 
@@ -1156,7 +1156,7 @@ msgstr "Фон на полетата"
 msgid "Field corners"
 msgstr "Ъгли на полетата"
 
-#: includes/checkout/class-appearance.php:255 includes/settings/schema/class-documents-schema.php:344
+#: includes/checkout/class-appearance.php:255 includes/settings/schema/class-documents-schema.php:349
 msgid "Spacing"
 msgstr "Разстояния"
 
@@ -1176,7 +1176,7 @@ msgstr "МОЛ (материално отговорно лице)"
 msgid "Registered town"
 msgstr "Населено място по регистрация"
 
-#: includes/checkout/class-company-billing.php:96 includes/checkout/class-company-fields.php:112 includes/checkout/class-fluent-company.php:60 includes/settings/class-setup-wizard.php:128 includes/settings/schema/class-documents-schema.php:123
+#: includes/checkout/class-company-billing.php:96 includes/checkout/class-company-fields.php:112 includes/checkout/class-fluent-company.php:60 includes/settings/class-setup-wizard.php:128 includes/settings/schema/class-documents-schema.php:128
 msgid "Registered address"
 msgstr "Адрес по регистрация"
 
@@ -1274,7 +1274,7 @@ msgstr "Показвайте, задължавайте или скривайте
 msgid "Fields"
 msgstr "Полета"
 
-#: includes/checkout/class-field-editor.php:880 includes/checkout/class-withdrawal.php:513
+#: includes/checkout/class-field-editor.php:880 includes/checkout/class-withdrawal.php:514
 msgid "Email address"
 msgstr "Имейл адрес"
 
@@ -1426,7 +1426,7 @@ msgstr "Скривай полето, когато:"
 msgid "Add alternative (or)"
 msgstr "Добави алтернатива (или)"
 
-#: includes/checkout/class-field-editor.php:1028 includes/checkout/class-pickers.php:852 includes/checkout/class-quick-order.php:393
+#: includes/checkout/class-field-editor.php:1028 includes/checkout/class-pickers.php:852 includes/checkout/class-quick-order.php:406
 msgctxt "button that closes a window"
 msgid "Close"
 msgstr "Затваряне"
@@ -1516,11 +1516,11 @@ msgstr "Безплатна доставка"
 msgid "Choose a street for the delivery."
 msgstr "Изберете улица за доставката."
 
-#: includes/checkout/class-fluent-pickers.php:294 includes/courier/econt/class-rates.php:960
+#: includes/checkout/class-fluent-pickers.php:294 includes/courier/econt/class-rates.php:970
 msgid "Choose the Econt office for your parcel."
 msgstr "Посочете офиса на Еконт за Вашата пратка."
 
-#: includes/checkout/class-fluent-pickers.php:294 includes/courier/econt/class-rates.php:962
+#: includes/checkout/class-fluent-pickers.php:294 includes/courier/econt/class-rates.php:972
 msgid "Choose the Econt locker for your parcel."
 msgstr "Посочете автомата на Еконт за Вашата пратка."
 
@@ -1558,7 +1558,7 @@ msgstr "Адресите са транслитерирани."
 msgid "Add %1$s more to place an order. The minimum order is %2$s."
 msgstr "Добавете още %1$s, за да направите поръчка. Минималната поръчка е %2$s."
 
-#: includes/checkout/class-pickers.php:185 includes/courier/class-picker-lists.php:33 includes/courier/class-waybill-box.php:30 includes/courier/pigeon/class-payment.php:237 includes/orders/class-list-waybills.php:28
+#: includes/checkout/class-pickers.php:185 includes/courier/class-picker-lists.php:27 includes/courier/class-waybill-box.php:30 includes/courier/pigeon/class-payment.php:237 includes/orders/class-list-waybills.php:28
 msgid "This page has expired. Reload it and try again."
 msgstr "Страницата е изтекла. Презаредете я и опитайте отново."
 
@@ -1616,7 +1616,7 @@ msgstr "на куриера"
 msgid "%s, paid to the courier on delivery, not included in the total"
 msgstr "%s, плаща се на куриера при доставка, не е включена в общата сума"
 
-#: includes/checkout/class-pickers.php:837 includes/orders/class-courier-info.php:85 includes/settings/class-import-sources.php:2405 includes/settings/class-screen.php:1167 includes/settings/class-setup-wizard.php:886
+#: includes/checkout/class-pickers.php:837 includes/orders/class-courier-info.php:85 includes/settings/class-import-sources.php:2436 includes/settings/class-screen.php:1200 includes/settings/class-setup-wizard.php:886
 msgid "To an office"
 msgstr "До офис"
 
@@ -1712,7 +1712,7 @@ msgstr "Опитайте отново"
 msgid "Pick an option"
 msgstr "Изберете опция"
 
-#: includes/checkout/class-pickers.php:872 includes/settings/class-setup-wizard.php:127 includes/settings/schema/class-documents-schema.php:119
+#: includes/checkout/class-pickers.php:872 includes/settings/class-setup-wizard.php:127 includes/settings/schema/class-documents-schema.php:124
 msgid "Town or village"
 msgstr "Населено място"
 
@@ -1778,162 +1778,166 @@ msgstr "Благодарим за поръчката"
 msgid "Hello {name}, we have your quick order and will contact you to confirm it. No payment is needed now."
 msgstr "Здравейте, {name}! Получихме бързата Ви поръчка и ще се свържем с Вас, за да я потвърдим. Сега не е нужно плащане."
 
-#: includes/checkout/class-quick-order.php:90
+#: includes/checkout/class-quick-order.php:93
 msgid "Product page"
 msgstr "Страница на продукта"
 
-#: includes/checkout/class-quick-order.php:92
+#: includes/checkout/class-quick-order.php:95
 msgid "Product page and cart"
 msgstr "Страница на продукта и количката"
 
-#: includes/checkout/class-quick-order.php:101
+#: includes/checkout/class-quick-order.php:104
 msgid "Dialog window (a pop-up in the middle)"
 msgstr "Диалогов прозорец (изскачащ в средата)"
 
-#: includes/checkout/class-quick-order.php:102
+#: includes/checkout/class-quick-order.php:105
 msgid "Inline, under the button"
 msgstr "Вградено, под бутона"
 
-#: includes/checkout/class-quick-order.php:103
+#: includes/checkout/class-quick-order.php:106
 msgid "Sliding panel from the right"
 msgstr "Плъзгащ се панел от дясната страна"
 
-#: includes/checkout/class-quick-order.php:115
+#: includes/checkout/class-quick-order.php:118
 msgid "Minimal (name, phone, email)"
 msgstr "Минимална (име, телефон, имейл)"
 
-#: includes/checkout/class-quick-order.php:119
+#: includes/checkout/class-quick-order.php:122
 msgid "Callback request"
 msgstr "Заявка за обратно обаждане"
 
-#: includes/checkout/class-quick-order.php:123
+#: includes/checkout/class-quick-order.php:126
 msgid "Short order (town, address, quantity)"
 msgstr "Кратка поръчка (град, адрес, количество)"
 
-#: includes/checkout/class-quick-order.php:127
+#: includes/checkout/class-quick-order.php:130
 msgid "Full order (every field)"
 msgstr "Пълна поръчка (всички полета)"
 
-#: includes/checkout/class-quick-order.php:131
+#: includes/checkout/class-quick-order.php:134
 msgid "Custom (choose the fields below)"
 msgstr "Собствена (изберете полетата по-долу)"
 
-#: includes/checkout/class-quick-order.php:142
+#: includes/checkout/class-quick-order.php:145
 msgid "National (0888 123 456)"
 msgstr "Национален (0888 123 456)"
 
-#: includes/checkout/class-quick-order.php:143
+#: includes/checkout/class-quick-order.php:146
 msgid "International (+359 88 123 4567)"
 msgstr "Международен (+359 88 123 4567)"
 
-#: includes/checkout/class-quick-order.php:246
+#: includes/checkout/class-quick-order.php:249
 msgid "Town"
 msgstr "Населено място"
 
-#: includes/checkout/class-quick-order.php:248 includes/checkout/class-quick-order.php:778
+#: includes/checkout/class-quick-order.php:251 includes/checkout/class-quick-order.php:821
 msgid "Product notes"
 msgstr "Бележки към продукта"
 
-#: includes/checkout/class-quick-order.php:249 includes/checkout/class-quick-order.php:779
+#: includes/checkout/class-quick-order.php:252 includes/checkout/class-quick-order.php:822
 msgid "Preferred delivery time"
 msgstr "Предпочитано време за доставка"
 
-#: includes/checkout/class-quick-order.php:250 includes/checkout/class-quick-order.php:780
+#: includes/checkout/class-quick-order.php:253 includes/checkout/class-quick-order.php:823
 msgid "Your message"
 msgstr "Вашето съобщение"
 
-#: includes/checkout/class-quick-order.php:293 includes/checkout/class-quick-order.php:311
+#: includes/checkout/class-quick-order.php:296 includes/checkout/class-quick-order.php:314
 msgctxt "Order status"
 msgid "Quick order"
 msgstr "Бърза поръчка"
 
 #. translators: %s: number of quick orders
-#: includes/checkout/class-quick-order.php:299
+#: includes/checkout/class-quick-order.php:302
 #, php-format
 msgid "Quick order (%s)"
 msgid_plural "Quick orders (%s)"
 msgstr[0] "Бърза поръчка (%s)"
 msgstr[1] "Бързи поръчки (%s)"
 
-#: includes/checkout/class-quick-order.php:358 includes/checkout/class-quick-order.php:474 includes/settings/class-help-page.php:322 includes/settings/class-screen.php:251 includes/settings/schema/class-modules-schema.php:41 includes/settings/schema/class-quick-order-schema.php:26
+#: includes/checkout/class-quick-order.php:371 includes/checkout/class-quick-order.php:487 includes/settings/class-help-page.php:322 includes/settings/class-screen.php:251 includes/settings/schema/class-modules-schema.php:41 includes/settings/schema/class-quick-order-schema.php:26
 msgid "Quick order"
 msgstr "Бърза поръчка"
 
-#: includes/checkout/class-quick-order.php:443 includes/checkout/class-quick-order.php:537
+#: includes/checkout/class-quick-order.php:456 includes/checkout/class-quick-order.php:550
 msgid "Quick orders are turned off."
 msgstr "Бързите поръчки са изключени."
 
-#: includes/checkout/class-quick-order.php:469 includes/checkout/class-quick-order.php:469
+#: includes/checkout/class-quick-order.php:482 includes/checkout/class-quick-order.php:482
 msgid "privacy policy"
 msgstr "политиката за поверителност"
 
-#: includes/checkout/class-quick-order.php:475
+#: includes/checkout/class-quick-order.php:488
 msgid "Leave your details and we will contact you to confirm the order."
 msgstr "Оставете данните си и ще се свържем с вас, за да потвърдим поръчката."
 
-#: includes/checkout/class-quick-order.php:478 includes/core/class-commerce.php:571
+#: includes/checkout/class-quick-order.php:491 includes/core/class-commerce.php:572
 msgid "Website"
 msgstr "Сайт"
 
-#: includes/checkout/class-quick-order.php:480 includes/checkout/class-withdrawal.php:512 includes/courier/boxnow/class-waybill.php:169 includes/courier/pigeon/class-waybill.php:198 includes/settings/schema/class-area-schema.php:175
+#: includes/checkout/class-quick-order.php:493 includes/checkout/class-withdrawal.php:513 includes/courier/boxnow/class-waybill.php:169 includes/courier/pigeon/class-waybill.php:198 includes/settings/schema/class-area-schema.php:175
 msgid "Name"
 msgstr "Име"
 
 #. translators: %s: example phone number
-#: includes/checkout/class-quick-order.php:487
+#: includes/checkout/class-quick-order.php:500
 #, php-format
 msgid "Phone number, for example %s."
 msgstr "Телефонен номер, например %s."
 
 #. translators: %s: link to the privacy policy
-#: includes/checkout/class-quick-order.php:517
+#: includes/checkout/class-quick-order.php:530
 #, php-format
 msgid "I agree that the store may contact me about this order. I have read the %s."
 msgstr "Съгласявам се магазинът да се свърже с мен във връзка с тази поръчка. Прочетох %s."
 
-#: includes/checkout/class-quick-order.php:526
+#: includes/checkout/class-quick-order.php:539
 msgid "Send"
 msgstr "Изпрати"
 
-#: includes/checkout/class-quick-order.php:541
+#: includes/checkout/class-quick-order.php:554
 msgid "The form has expired. Reload the page and try again."
 msgstr "Формата е изтекла. Презаредете страницата и опитайте отново."
 
-#: includes/checkout/class-quick-order.php:561
+#: includes/checkout/class-quick-order.php:574
 msgid "Too many requests. Try again in a few minutes."
 msgstr "Твърде много заявки. Опитайте отново след няколко минути."
 
-#: includes/checkout/class-quick-order.php:571
+#: includes/checkout/class-quick-order.php:584
 msgid "Enter your name."
 msgstr "Въведете името си."
 
-#: includes/checkout/class-quick-order.php:583
+#: includes/checkout/class-quick-order.php:599
 msgid "Tick the box to agree to be contacted."
 msgstr "Отбележете квадратчето, за да се съгласите да се свържем с вас."
 
-#: includes/checkout/class-quick-order.php:594
+#: includes/checkout/class-quick-order.php:610
 msgid "Your cart is empty."
 msgstr "Количката ви е празна."
 
-#: includes/checkout/class-quick-order.php:605
+#: includes/checkout/class-quick-order.php:621
 msgid "This product cannot be ordered now."
 msgstr "Този продукт не може да се поръча в момента."
 
-#: includes/checkout/class-quick-order.php:623
+#: includes/checkout/class-quick-order.php:639
 msgid "The order could not be saved. Please try again."
 msgstr "Поръчката не можа да се запази. Опитайте отново."
 
+#: includes/checkout/class-quick-order.php:750
+msgid "Enter a mobile phone number, for example 0888 123 456 or +359 888 123 456."
+msgstr "Въведете мобилен телефонен номер, например 0888 123 456 или +359 888 123 456."
+
 #. translators: %s: example phone number
-#: includes/checkout/class-quick-order.php:712
+#: includes/checkout/class-quick-order.php:755
 #, php-format
 msgid "Enter a valid phone number, for example %s."
 msgstr "Въведете валиден телефонен номер, например %s."
 
-#: includes/checkout/class-quick-order.php:724
+#: includes/checkout/class-quick-order.php:767
 msgid "Thank you. We have your details and will contact you to confirm the order."
 msgstr "Благодарим! Получихме данните ви и ще се свържем с вас, за да потвърдим поръчката."
 
-#: includes/checkout/class-quick-order.php:792
+#: includes/checkout/class-quick-order.php:835
 msgid "Quick order from the shop. No stock is reserved and no payment link is sent until the status is changed to Pending payment."
 msgstr "Бърза поръчка от магазина. Наличността не се резервира и не се изпраща линк за плащане, докато статусът не се смени на „Очаква плащане“."
 
@@ -1967,107 +1971,107 @@ msgstr "Услугата VIES на ЕС не отговори, затова ДД
 msgid "The VAT number check service did not answer. Please try again in a few minutes."
 msgstr "Услугата за проверка на ДДС номера не отговори. Опитайте отново след няколко минути."
 
-#: includes/checkout/class-withdrawal.php:116
+#: includes/checkout/class-withdrawal.php:117
 msgid "Withdraw from contract here"
 msgstr "Откажете се от договора тук"
 
-#: includes/checkout/class-withdrawal.php:222
+#: includes/checkout/class-withdrawal.php:223
 msgid "Ordered without an account?"
 msgstr "Поръчали сте без регистрация?"
 
-#: includes/checkout/class-withdrawal.php:388
+#: includes/checkout/class-withdrawal.php:389
 msgid "The full order"
 msgstr "Цялата поръчка"
 
-#: includes/checkout/class-withdrawal.php:389
+#: includes/checkout/class-withdrawal.php:390
 msgid "Specific items only"
 msgstr "Само някои продукти"
 
-#: includes/checkout/class-withdrawal.php:411
+#: includes/checkout/class-withdrawal.php:412
 msgid "Withdrawal requested"
 msgstr "Подаден отказ"
 
-#: includes/checkout/class-withdrawal.php:427
+#: includes/checkout/class-withdrawal.php:428
 msgid "Withdrawal"
 msgstr "Отказ"
 
 #. translators: %s: date and time
-#: includes/checkout/class-withdrawal.php:477
+#: includes/checkout/class-withdrawal.php:478
 #, php-format
 msgid "The customer withdrew from the contract on %s. See the \"Withdrawal from contract\" box."
 msgstr "Клиентът се отказа от договора на %s. Вижте полето „Отказ от договора“."
 
-#: includes/checkout/class-withdrawal.php:497
+#: includes/checkout/class-withdrawal.php:498
 msgid "Withdrawal from contract"
 msgstr "Отказ от договора"
 
-#: includes/checkout/class-withdrawal.php:509
+#: includes/checkout/class-withdrawal.php:510
 msgid "None provided"
 msgstr "Няма"
 
-#: includes/checkout/class-withdrawal.php:511
+#: includes/checkout/class-withdrawal.php:512
 msgid "Submitted"
 msgstr "Подаден на"
 
-#: includes/checkout/class-withdrawal.php:515
+#: includes/checkout/class-withdrawal.php:516
 msgid "Withdrawing"
 msgstr "Отказ от"
 
-#: includes/checkout/class-withdrawal.php:516
+#: includes/checkout/class-withdrawal.php:517
 msgid "Additional details"
 msgstr "Допълнителна информация"
 
-#: includes/checkout/class-withdrawal.php:529
+#: includes/checkout/class-withdrawal.php:530
 msgid "The customer received an acknowledgement by email with these details and the date and time of submission."
 msgstr "Клиентът получи по имейл потвърждение с тези данни и датата и часа на подаване."
 
-#: includes/checkout/class-withdrawal.php:530
+#: includes/checkout/class-withdrawal.php:531
 msgid "This withdrawal was sent before Nashenski Commerce kept the submitted details. The date and the choice come from the order note; the full details are in the emails WooCommerce sent to you and to the customer."
 msgstr "Този отказ е подаден, преди Нашенски Комерс да пази подадените данни. Датата и изборът са взети от бележката към поръчката; пълните данни са в имейлите, които WooCommerce изпрати на Вас и на клиента."
 
-#: includes/checkout/class-withdrawal.php:561
+#: includes/checkout/class-withdrawal.php:562
 msgid "Lets customers withdraw from an order online, as EU law asks from 19 June 2026 (Directive 2011/83/EU, Article 11a). The customer gets a dated email and so do you. Mention it in your terms."
 msgstr "Позволява на клиентите да се отказват от поръчка онлайн, както изисква правото на ЕС от 19 юни 2026 г. (Директива 2011/83/ЕС, член 11а). Клиентът получава датиран имейл и вие също. Посочете го в общите си условия."
 
-#: includes/checkout/class-withdrawal.php:568 includes/checkout/class-withdrawal.php:582 includes/settings/class-help-page.php:382
+#: includes/checkout/class-withdrawal.php:569 includes/checkout/class-withdrawal.php:583 includes/settings/class-help-page.php:383
 msgid "EU withdrawal function"
 msgstr "Функция за отказ (ЕС)"
 
-#: includes/checkout/class-withdrawal.php:569
+#: includes/checkout/class-withdrawal.php:570
 msgid "Needs WooCommerce 11.1 or newer."
 msgstr "Изисква WooCommerce 11.1 или по-нова версия."
 
-#: includes/checkout/class-withdrawal.php:588
+#: includes/checkout/class-withdrawal.php:589
 msgid "Withdrawal function"
 msgstr "Функция за отказ"
 
-#: includes/checkout/class-withdrawal.php:589
+#: includes/checkout/class-withdrawal.php:590
 msgid "Turn on the withdrawal form and the \"Withdraw from contract here\" links"
 msgstr "Включване на формуляра за отказ и връзките „Откажете се от договора тук“"
 
-#: includes/checkout/class-withdrawal.php:595
+#: includes/checkout/class-withdrawal.php:596
 msgid "Link on every page"
 msgstr "Връзка на всяка страница"
 
-#: includes/checkout/class-withdrawal.php:600
+#: includes/checkout/class-withdrawal.php:601
 msgid "At the bottom of every page"
 msgstr "Най-долу на всяка страница"
 
-#: includes/checkout/class-withdrawal.php:601
+#: includes/checkout/class-withdrawal.php:602
 msgid "I place it myself (menu, footer template or shortcode)"
 msgstr "Поставям я сам (меню, шаблон на футъра или кратък код)"
 
 #. translators: 1: shortcode, 2: address of the withdrawal form
-#: includes/checkout/class-withdrawal.php:605
+#: includes/checkout/class-withdrawal.php:606
 #, php-format
 msgid "Shortcode for any page or builder: %1$s (add button=\"yes\" for a button). Address for menus: %2$s"
 msgstr "Кратък код за всяка страница или конструктор: %1$s (добавете button=\"yes\" за бутон). Адрес за менюта: %2$s"
 
-#: includes/checkout/class-withdrawal.php:613
+#: includes/checkout/class-withdrawal.php:614
 msgid "Withdrawal period (days)"
 msgstr "Срок за отказ (дни)"
 
-#: includes/checkout/class-withdrawal.php:614
+#: includes/checkout/class-withdrawal.php:615
 msgid "The link shows on an order (My Account, order page, order emails) until this many days after the order is completed. The form itself is always open."
 msgstr "Връзката се показва при поръчката (Моят профил, страницата на поръчката, имейлите) до толкова дни след завършването ѝ. Самият формуляр е винаги достъпен."
 
@@ -2307,7 +2311,7 @@ msgstr "Действия с поръчката"
 msgid "To check again, use %s."
 msgstr "За нова проверка използвайте %s."
 
-#: includes/checks/class-phone-checks.php:170 includes/settings/class-help-page.php:389 includes/settings/class-screen.php:267 includes/settings/schema/class-modules-schema.php:100
+#: includes/checks/class-phone-checks.php:170 includes/settings/class-help-page.php:390 includes/settings/class-screen.php:267 includes/settings/schema/class-modules-schema.php:100
 msgid "Customer checks"
 msgstr "Проверки на клиенти"
 
@@ -2348,78 +2352,78 @@ msgid "No payment method is turned on in FluentCart yet."
 msgstr "Все още не е включен начин на плащане във FluentCart."
 
 #. translators: 1: lowest PHP version, 2: lowest WordPress version.
-#: includes/core/class-commerce.php:231
+#: includes/core/class-commerce.php:232
 #, php-format
 msgid "Nashenski Commerce is off: it needs PHP %1$s or newer and WordPress %2$s or newer."
 msgstr "Нашенски Комерс не работи: нужни са PHP %1$s или по-нова версия и WordPress %2$s или по-нова версия."
 
-#: includes/core/class-commerce.php:233
+#: includes/core/class-commerce.php:234
 msgid "Nashenski Commerce is paused: please deactivate Bulgarisation for WooCommerce first. Your settings and orders can be imported afterwards."
 msgstr "Нашенски Комерс е на пауза: първо деактивирайте Bulgarisation for WooCommerce. След това можете да импортирате настройките и поръчките си."
 
-#: includes/core/class-commerce.php:235
+#: includes/core/class-commerce.php:236
 msgid "Nashenski Commerce is off: install and activate WooCommerce or FluentCart to use it."
 msgstr "Нашенски Комерс не работи: инсталирайте и активирайте WooCommerce или FluentCart, за да го използвате."
 
-#: includes/core/class-commerce.php:237
+#: includes/core/class-commerce.php:238
 msgid "Nashenski Commerce is off: its libraries are missing. Run `composer install` in its plugin folder."
 msgstr "Нашенски Комерс не работи: липсват библиотеките му. Изпълнете `composer install` в папката на разширението."
 
-#: includes/core/class-commerce.php:279 includes/core/class-commerce.php:461
+#: includes/core/class-commerce.php:280 includes/core/class-commerce.php:462
 msgid "Change settings"
 msgstr "Промяна на настройките"
 
-#: includes/core/class-commerce.php:352 includes/orders/views/waybill-column.php:25
+#: includes/core/class-commerce.php:353 includes/orders/views/waybill-column.php:25
 msgid "The request failed. Reload the page and try again."
 msgstr "Заявката не успя. Презаредете страницата и опитайте отново."
 
 #. translators: %s: link to the plugin settings.
-#: includes/core/class-commerce.php:463
+#: includes/core/class-commerce.php:464
 #, php-format
 msgid "Nashenski Commerce: check the options and save them. %s"
 msgstr "Нашенски Комерс: проверете настройките и ги запазете. %s"
 
-#: includes/core/class-commerce.php:564
+#: includes/core/class-commerce.php:565
 msgid "The file was downloaded."
 msgstr "Файлът е изтеглен."
 
-#: includes/core/class-commerce.php:566 includes/settings/class-screen.php:1199 includes/settings/class-screen.php:1375
+#: includes/core/class-commerce.php:567 includes/settings/class-screen.php:1232 includes/settings/class-screen.php:1408
 msgid "Remove row"
 msgstr "Премахване на реда"
 
-#: includes/core/class-commerce.php:567
+#: includes/core/class-commerce.php:568
 msgid "Published prices filled in. Save to keep them."
 msgstr "Публикуваните цени са попълнени. Запазете, за да ги задържите."
 
-#: includes/core/class-commerce.php:568
+#: includes/core/class-commerce.php:569
 msgid "Your prices match the courier website."
 msgstr "Цените ви съвпадат със сайта на куриера."
 
-#: includes/core/class-commerce.php:569
+#: includes/core/class-commerce.php:570
 msgid "The courier website has different prices:"
 msgstr "Сайтът на куриера има различни цени:"
 
-#: includes/core/class-commerce.php:570 includes/settings/class-help-page.php:574
+#: includes/core/class-commerce.php:571 includes/settings/class-help-page.php:575
 msgid "Now"
 msgstr "Сега"
 
-#: includes/core/class-commerce.php:572
+#: includes/core/class-commerce.php:573
 msgid "Use these prices"
 msgstr "Използване на тези цени"
 
-#: includes/core/class-commerce.php:573
+#: includes/core/class-commerce.php:574
 msgid "New prices filled in. Check them and save."
 msgstr "Новите цени са попълнени. Проверете ги и запазете."
 
-#: includes/core/class-commerce.php:574
+#: includes/core/class-commerce.php:575
 msgid "These prices are saved when you finish the setup."
 msgstr "Тези цени се запазват, когато завършите настройката."
 
-#: includes/core/class-commerce.php:584
+#: includes/core/class-commerce.php:585
 msgid "On this screen"
 msgstr "На този екран"
 
-#: includes/core/class-commerce.php:585
+#: includes/core/class-commerce.php:586
 msgid "Unsaved changes"
 msgstr "Незапазени промени"
 
@@ -2475,19 +2479,19 @@ msgstr "Отваряне и оглед"
 msgid "Open, look and test"
 msgstr "Отваряне, оглед и тест"
 
-#: includes/core/class-lists.php:134 includes/courier/econt/class-rates.php:209 includes/courier/econt/class-rates.php:985 includes/settings/class-import-sources.php:1106 includes/settings/class-setup-wizard.php:108 includes/settings/schema/class-econt-schema.php:34
+#: includes/core/class-lists.php:134 includes/courier/econt/class-rates.php:209 includes/courier/econt/class-rates.php:995 includes/settings/class-import-sources.php:1107 includes/settings/class-setup-wizard.php:108 includes/settings/schema/class-econt-schema.php:34
 msgid "Econt"
 msgstr "Еконт"
 
-#: includes/core/class-lists.php:135 includes/courier/speedy/class-rates.php:217 includes/settings/class-import-sources.php:1107 includes/settings/class-setup-wizard.php:109 includes/settings/schema/class-modules-schema.php:35 includes/settings/schema/class-speedy-schema.php:33
+#: includes/core/class-lists.php:135 includes/courier/speedy/class-rates.php:217 includes/settings/class-import-sources.php:1108 includes/settings/class-setup-wizard.php:109 includes/settings/schema/class-modules-schema.php:35 includes/settings/schema/class-speedy-schema.php:33
 msgid "Speedy"
 msgstr "Спиди"
 
-#: includes/core/class-lists.php:136 includes/courier/boxnow/class-rates.php:137 includes/settings/class-import-sources.php:1108 includes/settings/class-setup-wizard.php:110 includes/settings/schema/class-boxnow-schema.php:42 includes/settings/schema/class-modules-schema.php:36
+#: includes/core/class-lists.php:136 includes/courier/boxnow/class-rates.php:137 includes/settings/class-import-sources.php:1109 includes/settings/class-setup-wizard.php:110 includes/settings/schema/class-boxnow-schema.php:42 includes/settings/schema/class-modules-schema.php:36
 msgid "BOX NOW"
 msgstr "BOX NOW"
 
-#: includes/core/class-lists.php:137 includes/courier/class-fluent-waybills.php:170 includes/courier/pigeon/class-rates.php:225 includes/courier/pigeon/class-rates.php:828 includes/courier/pigeon/class-waybill.php:76 includes/settings/class-import-sources.php:1109
+#: includes/core/class-lists.php:137 includes/courier/class-fluent-waybills.php:170 includes/courier/pigeon/class-rates.php:225 includes/courier/pigeon/class-rates.php:828 includes/courier/pigeon/class-waybill.php:76 includes/settings/class-import-sources.php:1110
 msgid "Pigeon Express"
 msgstr "Pigeon Express"
 
@@ -2497,7 +2501,7 @@ msgstr "Pigeon Express"
 msgid "Nashenski Pro %1$s is paused: this Nashenski Commerce needs Nashenski Pro %2$s or newer. Download the new version from your Nashenski Pro account and upload it in Plugins > Add New Plugin."
 msgstr "Нашенски Про %1$s е спрян: тази версия на Нашенски Комерс изисква Нашенски Про %2$s или по-нова. Изтеглете новата версия от профила си в Нашенски Про и я качете от Разширения > Добавяне на разширение."
 
-#: includes/core/class-pro-handshake.php:95 includes/orders/class-fluent-vies-recheck.php:375 includes/orders/class-vies-recheck.php:209 includes/settings/class-import-sources.php:303 includes/settings/class-screen.php:1051 includes/settings/class-setup-wizard.php:164
+#: includes/core/class-pro-handshake.php:95 includes/orders/class-fluent-vies-recheck.php:375 includes/orders/class-vies-recheck.php:209 includes/settings/class-import-sources.php:303 includes/settings/class-screen.php:1084 includes/settings/class-setup-wizard.php:164
 msgid "Dismiss"
 msgstr "Скриване"
 
@@ -2571,7 +2575,7 @@ msgstr "Код"
 msgid "Balance"
 msgstr "Остатък"
 
-#: includes/coupons/class-credit-screen.php:115 includes/settings/class-screen.php:1350 includes/settings/class-screen.php:1350 includes/settings/class-screen.php:1351
+#: includes/coupons/class-credit-screen.php:115 includes/settings/class-screen.php:1383 includes/settings/class-screen.php:1383 includes/settings/class-screen.php:1384
 msgid "From"
 msgstr "От"
 
@@ -3280,7 +3284,7 @@ msgid_plural "Found %d store credit coupons of Smart Coupons. Import them to kee
 msgstr[0] "Намерен е %d купон с кредит от Smart Coupons. Внесете го, за да работи остатъкът му с Нашенски Комерс."
 msgstr[1] "Намерени са %d купона с кредит от Smart Coupons. Внесете ги, за да работи остатъкът им с Нашенски Комерс."
 
-#: includes/coupons/class-smart-coupons.php:82 includes/settings/class-help-page.php:522
+#: includes/coupons/class-smart-coupons.php:82 includes/settings/class-help-page.php:523
 msgid "Import"
 msgstr "Внеси"
 
@@ -3582,12 +3586,12 @@ msgstr "%s кг"
 
 #. translators: 1: parcel number, 2: link that opens the courier's tracking page.
 #. translators: 1: parcel number, 2: link to the courier's tracking page.
-#: includes/courier/boxnow/class-rates.php:457 includes/courier/econt/class-rates.php:1074 includes/courier/pigeon/class-rates.php:874 includes/courier/speedy/class-rates.php:1266
+#: includes/courier/boxnow/class-rates.php:457 includes/courier/econt/class-rates.php:1084 includes/courier/pigeon/class-rates.php:874 includes/courier/speedy/class-rates.php:1266
 #, php-format
 msgid "Your parcel number is %1$s. %2$s"
 msgstr "Номерът на пратката Ви е %1$s. %2$s"
 
-#: includes/courier/boxnow/class-rates.php:459 includes/courier/econt/class-rates.php:1076 includes/courier/pigeon/class-rates.php:876 includes/courier/speedy/class-rates.php:1264
+#: includes/courier/boxnow/class-rates.php:459 includes/courier/econt/class-rates.php:1086 includes/courier/pigeon/class-rates.php:876 includes/courier/speedy/class-rates.php:1264
 msgid "See where your parcel is."
 msgstr "Вижте къде е пратката Ви."
 
@@ -3667,7 +3671,7 @@ msgstr "Добави колет"
 msgid "Weight"
 msgstr "Тегло"
 
-#: includes/courier/boxnow/class-waybill.php:168 includes/documents/class-document.php:431 includes/settings/schema/class-boxnow-schema.php:166
+#: includes/courier/boxnow/class-waybill.php:168 includes/documents/class-document.php:432 includes/settings/schema/class-boxnow-schema.php:166
 msgid "Price"
 msgstr "Цена"
 
@@ -3947,45 +3951,45 @@ msgstr "Цената за доставка беше изчислена за ва
 msgid "The payment method changed after the shipping price was calculated. Please check the updated total and place the order again."
 msgstr "Начинът на плащане е променен, след като цената за доставка е изчислена. Моля, проверете обновената сума и направете поръчката отново."
 
-#: includes/courier/class-picker-lists.php:75
+#: includes/courier/class-picker-lists.php:69
 msgid "Choose your region first."
 msgstr "Първо изберете своята област."
 
-#: includes/courier/class-picker-lists.php:77
+#: includes/courier/class-picker-lists.php:71
 msgid "Type your town or village first."
 msgstr "Първо напишете своя град или село."
 
 #. translators: 1: town, 2: region
-#: includes/courier/class-picker-lists.php:80
+#: includes/courier/class-picker-lists.php:74
 #, php-format
 msgid "The %2$s region has no place called %1$s."
 msgstr "В област %2$s няма населено място %1$s."
 
 #. translators: %s: town
-#: includes/courier/class-picker-lists.php:106
+#: includes/courier/class-picker-lists.php:100
 #, php-format
 msgid "The courier has no parcel locker in %s."
 msgstr "Куриерът няма автомат за пратки в %s."
 
 #. translators: %s: town
-#: includes/courier/class-picker-lists.php:109
+#: includes/courier/class-picker-lists.php:103
 #, php-format
 msgid "The courier has no locker in %s."
 msgstr "Куриерът няма шкафче за пратки в %s."
 
 #. translators: %s: town
-#: includes/courier/class-picker-lists.php:112
+#: includes/courier/class-picker-lists.php:106
 #, php-format
 msgid "The courier has no office in %s."
 msgstr "Куриерът няма офис в %s."
 
 #. translators: %s: courier name
-#: includes/courier/class-quote-errors.php:107
+#: includes/courier/class-quote-errors.php:108
 #, php-format
 msgid "Recent price errors from %s at checkout. Shoppers do not see these."
 msgstr "Последни грешки на %s при изчисляване на цената при плащане. Клиентите не ги виждат."
 
-#: includes/courier/class-quote-errors.php:116
+#: includes/courier/class-quote-errors.php:129
 msgid "Clear these errors"
 msgstr "Изчисти тези грешки"
 
@@ -3993,7 +3997,7 @@ msgstr "Изчисти тези грешки"
 msgid "Picked up"
 msgstr "Взета от куриера"
 
-#: includes/courier/class-tracking-steps.php:56 includes/orders/class-shipping-stats.php:396
+#: includes/courier/class-tracking-steps.php:56 includes/orders/class-shipping-stats.php:431
 msgid "On the way"
 msgstr "На път"
 
@@ -4168,28 +4172,28 @@ msgstr "Тази поръчка току-що получи товарителн�
 msgid "%s gave no clear answer to the last label request, so the label may exist anyway. Check your account with the courier first. New labels wait until you confirm in the label box."
 msgstr "%s не даде ясен отговор на последната заявка за товарителница, така че тя може вече да съществува. Първо проверете профила си при куриера. Нови товарителници няма да се създават, докато не потвърдите в полето на куриера."
 
-#: includes/courier/class-waybills.php:189
+#: includes/courier/class-waybills.php:190
 msgid "I checked, allow new labels"
 msgstr "Проверих, разреши нови товарителници"
 
-#: includes/courier/class-waybills.php:211
+#: includes/courier/class-waybills.php:212
 msgid "The courier account was checked. New labels may be made again."
 msgstr "Профилът при куриера е проверен. Отново може да се създават товарителници."
 
-#: includes/courier/class-waybills.php:247
+#: includes/courier/class-waybills.php:248
 msgid "New label made."
 msgstr "Нова товарителница."
 
-#: includes/courier/class-waybills.php:248
+#: includes/courier/class-waybills.php:249
 msgid "Label changed."
 msgstr "Променена товарителница."
 
-#: includes/courier/class-waybills.php:249
+#: includes/courier/class-waybills.php:250
 msgid "Label removed."
 msgstr "Товарителницата е премахната."
 
 #. translators: %s: label number, or numbers separated by commas.
-#: includes/courier/class-waybills.php:258
+#: includes/courier/class-waybills.php:259
 #, php-format
 msgid "Number %s."
 msgstr "Номер %s."
@@ -4226,7 +4230,7 @@ msgstr "Еконт изпраща SMS на клиента за доставка�
 msgid "Text message to the customer"
 msgstr "SMS до клиента"
 
-#: includes/courier/econt/class-rates.php:241 includes/courier/pigeon/class-rates.php:240 includes/courier/speedy/class-rates.php:221 includes/settings/class-screen.php:1134 includes/settings/class-setup-wizard.php:376 includes/settings/class-setup-wizard.php:894
+#: includes/courier/econt/class-rates.php:241 includes/courier/pigeon/class-rates.php:240 includes/courier/speedy/class-rates.php:221 includes/settings/class-screen.php:1167 includes/settings/class-setup-wizard.php:376 includes/settings/class-setup-wizard.php:894
 msgid "Free delivery for orders over"
 msgstr "Безплатна доставка за поръчки над"
 
@@ -4234,11 +4238,11 @@ msgstr "Безплатна доставка за поръчки над"
 msgid "Free shipping at or above total cart price."
 msgstr "Безплатна доставка при обща стойност на количката от тази сума нагоре."
 
-#: includes/courier/econt/class-rates.php:246 includes/courier/speedy/class-rates.php:222 includes/settings/class-screen.php:1147
+#: includes/courier/econt/class-rates.php:246 includes/courier/speedy/class-rates.php:222 includes/settings/class-screen.php:1180
 msgid "Free shipping over, abroad"
 msgstr "Безплатна доставка в чужбина над"
 
-#: includes/courier/econt/class-rates.php:247 includes/courier/speedy/class-rates.php:222 includes/settings/class-screen.php:1148
+#: includes/courier/econt/class-rates.php:247 includes/courier/speedy/class-rates.php:222 includes/settings/class-screen.php:1181
 msgid "Country code and order total, for example RO=150, GR=200. Countries not listed get no free shipping."
 msgstr "Код на държавата и сума на поръчката, например RO=150, GR=200. Държавите извън списъка нямат безплатна доставка."
 
@@ -4250,27 +4254,27 @@ msgstr "Клиентът плаща за доставка най-много"
 msgid "The customer pays Econt up to this amount and you pay the rest. Bulgaria only."
 msgstr "Клиентът плаща на Еконт до тази сума, а остатъка плащате вие. Само за България."
 
-#: includes/courier/econt/class-rates.php:593 includes/courier/pigeon/class-rates.php:521 includes/courier/speedy/class-rates.php:623 includes/pricing/class-public-price.php:205
+#: includes/courier/econt/class-rates.php:594 includes/courier/pigeon/class-rates.php:521 includes/courier/speedy/class-rates.php:623 includes/pricing/class-public-price.php:205
 msgid "The delivery price could not be calculated. Try again in a minute."
 msgstr "Цената за доставка не можа да се изчисли. Опитайте пак след минута."
 
-#: includes/courier/econt/class-rates.php:964
+#: includes/courier/econt/class-rates.php:974
 msgid "Choose your street or quarter from the list."
 msgstr "Изберете улицата или квартала си от списъка."
 
-#: includes/courier/econt/class-rates.php:988 includes/courier/speedy/class-rates.php:1222
+#: includes/courier/econt/class-rates.php:998 includes/courier/speedy/class-rates.php:1222
 msgid "Please fill in your delivery address."
 msgstr "Моля, попълнете адреса за доставка."
 
-#: includes/courier/econt/class-rates.php:991 includes/courier/pigeon/class-rates.php:828 includes/courier/speedy/class-rates.php:1224
+#: includes/courier/econt/class-rates.php:1001 includes/courier/pigeon/class-rates.php:828 includes/courier/speedy/class-rates.php:1224
 msgid "Choose where to deliver your order."
 msgstr "Изберете къде да доставим поръчката Ви."
 
-#: includes/courier/econt/class-rates.php:995 includes/courier/econt/class-waybill.php:337
+#: includes/courier/econt/class-rates.php:1005 includes/courier/econt/class-waybill.php:337
 msgid "Enter the street number."
 msgstr "Въведете номера на улицата."
 
-#: includes/courier/econt/class-rates.php:998 includes/courier/econt/class-waybill.php:340
+#: includes/courier/econt/class-rates.php:1008 includes/courier/econt/class-waybill.php:340
 msgid "Enter a block, an entrance, a floor or an apartment."
 msgstr "Въведете блок, вход, етаж или апартамент."
 
@@ -4674,81 +4678,81 @@ msgstr "Кредитно известие - Копие"
 msgid "Credit note - Original"
 msgstr "Кредитно известие - Оригинал"
 
-#: includes/documents/class-document.php:395 includes/documents/class-document.php:416
+#: includes/documents/class-document.php:396 includes/documents/class-document.php:417
 msgid "Tax event date"
 msgstr "Дата на данъчното събитие"
 
-#: includes/documents/class-document.php:396 includes/documents/class-document.php:417
+#: includes/documents/class-document.php:397 includes/documents/class-document.php:418
 msgid "Due date"
 msgstr "Срок за плащане"
 
-#: includes/documents/class-document.php:397 includes/documents/class-document.php:418
+#: includes/documents/class-document.php:398 includes/documents/class-document.php:419
 msgid "Place of sale"
 msgstr "Място на продажбата"
 
-#: includes/documents/class-document.php:398 includes/documents/class-document.php:419
+#: includes/documents/class-document.php:399 includes/documents/class-document.php:420
 msgid "Order number"
 msgstr "Номер на поръчка"
 
-#: includes/documents/class-document.php:431
+#: includes/documents/class-document.php:432
 msgid "Vat"
 msgstr "ДДС"
 
-#: includes/documents/class-document.php:431 includes/documents/class-vat-exemption.php:79
+#: includes/documents/class-document.php:432 includes/documents/class-vat-exemption.php:79
 msgid "Total amount"
 msgstr "Обща сума"
 
 #. translators: %s: company id (EIK)
-#: includes/documents/class-document.php:451 includes/documents/class-document.php:483
+#: includes/documents/class-document.php:452 includes/documents/class-document.php:484
 #, php-format
 msgid "EIK: %s"
 msgstr "ЕИК: %s"
 
 #. translators: %s: VAT number
-#: includes/documents/class-document.php:453 includes/documents/class-document.php:485
+#: includes/documents/class-document.php:454 includes/documents/class-document.php:486
 #, php-format
 msgid "VAT Number: %s"
 msgstr "ДДС номер: %s"
 
 #. translators: %s: responsible person (MOL)
-#: includes/documents/class-document.php:455 includes/documents/class-document.php:487
+#: includes/documents/class-document.php:456 includes/documents/class-document.php:488
 #, php-format
 msgid "MOL: %s"
 msgstr "МОЛ: %s"
 
 #. translators: %s: phone number
-#: includes/documents/class-document.php:458 includes/documents/class-document.php:475
+#: includes/documents/class-document.php:459 includes/documents/class-document.php:476
 #, php-format
 msgid "Phone: %s"
 msgstr "Телефон: %s"
 
 #. translators: %s: email address
-#: includes/documents/class-document.php:460 includes/documents/class-document.php:477
+#: includes/documents/class-document.php:461 includes/documents/class-document.php:478
 #, php-format
 msgid "E-mail: %s"
 msgstr "Имейл: %s"
 
-#: includes/documents/class-document.php:911
+#: includes/documents/class-document.php:912
 msgid "Paid by"
 msgstr "Платено чрез"
 
-#: includes/documents/class-document.php:915
+#: includes/documents/class-document.php:916
 msgid "Bank details"
 msgstr "Банкови данни"
 
-#: includes/documents/class-document.php:919
+#: includes/documents/class-document.php:920
 msgid "Payment ID"
 msgstr "Номер на плащането"
 
-#: includes/documents/class-document.php:923
+#: includes/documents/class-document.php:924
 msgid "Issued by"
 msgstr "Издал"
 
-#: includes/documents/class-document.php:929
+#: includes/documents/class-document.php:930
 msgid "Recipient name"
 msgstr "Име на получателя"
 
-#: includes/documents/class-document.php:944
+#: includes/documents/class-document.php:945
 msgid "Name of the bank"
 msgstr "Име на банката"
 
@@ -4944,7 +4948,7 @@ msgstr "Лист %1$s от %2$s"
 msgid "Supplier"
 msgstr "Доставчик"
 
-#: includes/orders/class-analytics-report.php:65 includes/orders/class-analytics-report.php:95 includes/settings/class-help-page.php:154 includes/settings/class-help-page.php:242 includes/settings/class-help-page.php:427 includes/settings/class-screen.php:242
+#: includes/orders/class-analytics-report.php:65 includes/orders/class-analytics-report.php:95 includes/settings/class-help-page.php:154 includes/settings/class-help-page.php:242 includes/settings/class-help-page.php:428 includes/settings/class-screen.php:242
 msgid "Couriers"
 msgstr "Куриери"
 
@@ -5018,7 +5022,7 @@ msgstr "Поръчката е отказана, но товарителница 
 msgid "courier"
 msgstr "куриера"
 
-#: includes/orders/class-courier-info.php:89 includes/settings/class-import-sources.php:2408 includes/settings/class-screen.php:1169 includes/settings/class-setup-wizard.php:888
+#: includes/orders/class-courier-info.php:89 includes/settings/class-import-sources.php:2439 includes/settings/class-screen.php:1202 includes/settings/class-setup-wizard.php:888
 msgid "To an address"
 msgstr "До адрес"
 
@@ -5176,7 +5180,7 @@ msgstr "VIES вече потвърди ДДС номера %1$s по поръч�
 msgid "Waybills"
 msgstr "Товарителници"
 
-#: includes/orders/class-fluent-waybill-list.php:134 includes/orders/class-shipping-stats.php:407
+#: includes/orders/class-fluent-waybill-list.php:134 includes/orders/class-shipping-stats.php:442
 msgid "Shipping in the last 30 days"
 msgstr "Доставки за последните 30 дни"
 
@@ -5213,32 +5217,32 @@ msgstr "Профилът ви няма право да създава товар
 msgid "No label was made. Open the order and make the label in the courier box."
 msgstr "Товарителница не е създадена. Отворете поръчката и я създайте в полето на куриера."
 
-#: includes/orders/class-shipping-stats.php:395
+#: includes/orders/class-shipping-stats.php:430
 msgid "Waybill to make"
 msgstr "Товарителници за създаване"
 
-#: includes/orders/class-shipping-stats.php:395
+#: includes/orders/class-shipping-stats.php:430
 msgid "Processing or on hold"
 msgstr "Обработват се или са задържани"
 
-#: includes/orders/class-shipping-stats.php:396
+#: includes/orders/class-shipping-stats.php:431
 msgid "Waybill made, not delivered yet"
 msgstr "С товарителница, още не са доставени"
 
-#: includes/orders/class-shipping-stats.php:397
+#: includes/orders/class-shipping-stats.php:432
 msgid "Coming back"
 msgstr "Връщат се"
 
-#: includes/orders/class-shipping-stats.php:397
+#: includes/orders/class-shipping-stats.php:432
 msgid "Refused or returned"
 msgstr "Отказани или върнати"
 
-#: includes/orders/class-shipping-stats.php:399
+#: includes/orders/class-shipping-stats.php:434
 msgid "Cash on delivery out"
 msgstr "Наложен платеж за събиране"
 
 #. translators: %s: number of parcels.
-#: includes/orders/class-shipping-stats.php:402
+#: includes/orders/class-shipping-stats.php:437
 #, php-format
 msgid "In %s parcel on the way"
 msgid_plural "In %s parcels on the way"
@@ -5608,7 +5612,7 @@ msgstr "Сайтът на куриера не позволи на Нашенск
 msgid "The price list on the courier website has changed and could not be read safely. Your prices were not changed."
 msgstr "Ценоразписът на сайта на куриера е променен и не може да се прочете надеждно. Цените ви не са променени."
 
-#: includes/pricing/class-updater.php:548 includes/settings/class-screen.php:1227
+#: includes/pricing/class-updater.php:548 includes/settings/class-screen.php:1260
 msgid "Valid from"
 msgstr "В сила от"
 
@@ -5634,7 +5638,7 @@ msgstr "До %1$s кг, %2$s"
 msgid "Unknown courier."
 msgstr "Непознат куриер."
 
-#: includes/settings/class-admin-menu.php:38 includes/settings/class-fluent-page.php:45 includes/settings/class-fluent-page.php:45 includes/settings/class-fluent-page.php:154 includes/settings/class-page.php:50 includes/settings/class-screen.php:781
+#: includes/settings/class-admin-menu.php:38 includes/settings/class-fluent-page.php:45 includes/settings/class-fluent-page.php:45 includes/settings/class-fluent-page.php:154 includes/settings/class-page.php:50 includes/settings/class-screen.php:801
 msgid "Nashenski Commerce"
 msgstr "Нашенски Комерс"
 
@@ -5678,7 +5682,7 @@ msgstr "Настройката задава няколко въпроса и п�
 msgid "The setup asks a few questions and fills in your company details, VAT, the couriers and the checkout phone field. You can run it again at any time; it never adds a tax rate twice."
 msgstr "Настройката задава няколко въпроса и попълва данните на фирмата, ДДС, куриерите и полето за телефон в поръчката. Можете да я пуснете отново по всяко време; тя никога не добавя данъчна ставка два пъти."
 
-#: includes/settings/class-help-page.php:38 includes/settings/class-screen.php:784 includes/settings/class-setup-wizard.php:674
+#: includes/settings/class-help-page.php:38 includes/settings/class-screen.php:804 includes/settings/class-setup-wizard.php:674
 msgid "Run the setup again"
 msgstr "Пусни настройката отново"
 
@@ -5720,7 +5724,7 @@ msgstr "Всеки екран и всяка настройка са обясне
 msgid "manual"
 msgstr "ръководството"
 
-#: includes/settings/class-help-page.php:148 includes/settings/class-help-page.php:429
+#: includes/settings/class-help-page.php:148 includes/settings/class-help-page.php:430
 msgid "WooCommerce > Settings > Shipping"
 msgstr "WooCommerce > Настройки > Доставка"
 
@@ -5730,7 +5734,7 @@ msgstr "WooCommerce > Настройки > Доставка"
 msgid "In %s, turn on the couriers you work with, invoices and the customer checks you need, and save."
 msgstr "В %s включете куриерите, с които работите, фактурите и нужните проверки на клиенти и запазете."
 
-#: includes/settings/class-help-page.php:152 includes/settings/class-help-page.php:241 includes/settings/class-help-page.php:426 includes/settings/class-screen.php:238
+#: includes/settings/class-help-page.php:152 includes/settings/class-help-page.php:241 includes/settings/class-help-page.php:427 includes/settings/class-screen.php:238
 msgid "Overview"
 msgstr "Общ преглед"
 
@@ -6045,8 +6049,8 @@ msgstr "Apple Pay, Google Pay и другите бутони за бързо п�
 #. translators: %s: link to the Checkout section
 #: includes/settings/class-help-page.php:294
 #, php-format
-msgid "In %s > Minimum order, set the least the products must cost, with VAT and after coupons, delivery left out. Below it, the cart, the checkout and the quick order form say how much is missing, and no order is placed."
-msgstr "В %s > Минимална поръчка задайте най-малката сума, която продуктите трябва да струват, с ДДС и след купоните, без доставката. Под нея количката, плащането и формата за бърза поръчка показват колко липсва и поръчка не се прави."
+msgid "In %s > Minimum order, set the least the products must cost, with VAT and after coupons, delivery left out. Below it, the cart, the checkout and the quick order form say how much is missing, and no order is placed. The quick order button is not shown on a product or a cart below it."
+msgstr "В %s > Минимална поръчка задайте най-малката сума, която продуктите трябва да струват, с ДДС и след купоните, без доставката. Под нея количката, плащането и формата за бърза поръчка показват колко липсва и поръчка не се прави. Бутонът за бърза поръчка не се показва на продукт или количка под нея."
 
 #. translators: %s: link to the Checkout section
 #: includes/settings/class-help-page.php:296
@@ -6141,8 +6145,8 @@ msgid "Turn it on in WooCommerce > Settings > Nashenski Commerce > Quick order. 
 msgstr "Включете я в WooCommerce > Настройки > Нашенски Комерс > Бърза поръчка. След това бутонът „Бърза поръчка“ се показва на страницата на продукта и/или в количката, за клиенти, които не искат да минават през плащане."
 
 #: includes/settings/class-help-page.php:324
-msgid "Choose how the form opens (dialog, inline or side panel) and its fields: a ready-made template or a Custom one. Name, phone and email are always asked, and only Bulgarian phone numbers are accepted."
-msgstr "Изберете как се отваря формата (прозорец, под бутона или страничен панел) и полетата ѝ: готов шаблон или свой. Име, телефон и имейл се искат винаги, а се приемат само български телефонни номера."
+msgid "Choose how the form opens (dialog, inline or side panel) and its fields: a ready-made template or a Custom one. Name, phone and email are always asked. The phone must be a Bulgarian mobile number, such as 0888 123 456 or +359 888 123 456, and the email a valid address."
+msgstr "Изберете как се отваря формата (прозорец, под бутона или страничен панел) и полетата ѝ: готов шаблон или свой. Име, телефон и имейл се искат винаги. Телефонът трябва да е български мобилен номер, например 0888 123 456 или +359 888 123 456, а имейлът трябва да е валиден адрес."
 
 #: includes/settings/class-help-page.php:325
 msgid "Each submission becomes an order with the status \"Quick order\". No stock is reserved and no payment link is sent until you change the status. You get the WooCommerce \"New order\" email."
@@ -6176,7 +6180,7 @@ msgstr "Връзката в имейла пълни количката отно�
 msgid "See the carts in WooCommerce > Abandoned carts. Filter them by status, send a reminder by hand or delete carts. Old carts are deleted once the retention period ends."
 msgstr "Количките са в WooCommerce > Изоставени колички. Филтрирайте ги по статус, изпратете напомняне ръчно или изтрийте колички. Старите колички се изтриват, когато срокът за съхранение изтече."
 
-#: includes/settings/class-help-page.php:337 includes/settings/schema/class-documents-schema.php:413
+#: includes/settings/class-help-page.php:337 includes/settings/schema/class-documents-schema.php:418
 msgid "Invoices and documents"
 msgstr "Фактури и документи"
 
@@ -6273,330 +6277,334 @@ msgid "Choose the month and press \"Create XML file\" for the NRA, \"Download ar
 msgstr "Изберете месеца и натиснете „Създай XML файл“ за НАП, „Изтегли архива“ за фактурите или „Създай файл“ за Делта."
 
 #: includes/settings/class-help-page.php:369
+msgid "In Sales documents each payment method has a \"Refund method\": how the money goes back to the buyer for its refunded orders, as the NRA audit file shows it. Left on \"Use the store default\", the refund method under VAT and refunds counts."
+msgstr "В Търговски документи всеки метод на плащане има \"Начин на възстановяване на сумата\": как парите се връщат на купувача при върнатите му поръчки, както ги показва одиторският файл за НАП. Оставен на \"Както за целия магазин\", важи начинът под ДДС и възстановявания."
+
+#: includes/settings/class-help-page.php:370
 msgid "Dates follow your site's time zone. In Delta and the invoice archive, each document goes into the month of its own date: an invoice in the month it was issued, a credit note in the month of its refund. A sale paid in a month stays in that month's NRA file even when it is refunded later."
 msgstr "Датите следват часовата зона на сайта ви. В Delta и в архива на фактурите всеки документ влиза в месеца на своята дата: фактурата в месеца, в който е издадена, кредитното известие в месеца на връщането. Продажба, платена в даден месец, остава във файла за НАП за този месец, дори ако по-късно бъде върната."
 
-#: includes/settings/class-help-page.php:370
+#: includes/settings/class-help-page.php:371
 msgid "The created files are kept for 7 days, then deleted. Download them when you create them."
 msgstr "Създадените файлове се пазят 7 дни, след това се изтриват. Изтеглете ги, когато ги създадете."
 
-#: includes/settings/class-help-page.php:371
+#: includes/settings/class-help-page.php:372
 msgid "The custom export takes orders, products sold or documents, with your filters, columns and order, as CSV, Excel, JSON or XML. Save an export to run it again next month."
 msgstr "Собственият експорт взема поръчки, продадени продукти или документи, с Вашите филтри, колони и подредба, като CSV, Excel, JSON или XML. Запазете експорта, за да го пуснете отново следващия месец."
 
-#: includes/settings/class-help-page.php:373
+#: includes/settings/class-help-page.php:374
 msgid "EU VAT number check"
 msgstr "Проверка на ДДС номер в ЕС"
 
-#: includes/settings/class-help-page.php:375
+#: includes/settings/class-help-page.php:376
 msgid "Turn on \"Check VAT numbers in VIES\" in Sales documents > Invoices and documents. A company customer's VAT number is then checked with the European VIES system when the order is placed."
 msgstr "Включете „Проверка на ДДС номерата във VIES“ в Търговски документи > Фактури и документи. ДДС номерът на фирмен клиент се проверява с европейската система VIES при подаване на поръчката."
 
-#: includes/settings/class-help-page.php:376
+#: includes/settings/class-help-page.php:377
 msgid "VAT comes off only for a company in another EU country whose number VIES confirms; a number that only looks right is not enough. An error shows when the number is not valid."
 msgstr "ДДС отпада само за фирма от друга държава от ЕС, чийто номер VIES потвърди; номер, който само изглежда правилен, не е достатъчен. При невалиден номер се показва грешка."
 
-#: includes/settings/class-help-page.php:377
+#: includes/settings/class-help-page.php:378
 msgid "When VIES does not answer, the order goes through with VAT and the customer is told why. The number is checked again every hour, or with \"Check VIES again\" on the order. Once VIES confirms it, you get an email and a notice to refund the VAT with a WooCommerce refund, which makes the credit note."
 msgstr "Когато VIES не отговаря, поръчката минава с ДДС и клиентът научава защо. Номерът се проверява отново на всеки час или с „Провери отново във VIES“ в поръчката. Когато VIES го потвърди, получавате имейл и известие да възстановите ДДС с възстановяване в WooCommerce, което създава кредитното известие."
 
-#: includes/settings/class-help-page.php:378
+#: includes/settings/class-help-page.php:379
 msgid "The VAT number is optional at checkout. Tick \"Make the VAT number a required checkout field\" in Sales documents so company customers must enter it."
 msgstr "ДДС номерът не е задължителен при плащане. Отметнете „ДДС номерът е задължително поле в касата“ в „Търговски документи“, за да го въвеждат клиентите фирми."
 
-#: includes/settings/class-help-page.php:380
+#: includes/settings/class-help-page.php:381
 msgid "FluentCart orders use FluentCart's own VAT number field and VIES check. When VIES does not answer there, the number is checked again the same way, and the \"VAT number\" box of the order page has \"Check VIES again\". Once VIES confirms it, refund the VAT with a refund on the order in FluentCart."
 msgstr "Поръчките във FluentCart използват собственото поле за ДДС номер и проверката във VIES на FluentCart. Когато VIES не отговаря там, номерът се проверява отново по същия начин, а полето „ДДС номер“ на страницата на поръчката има бутон „Провери отново във VIES“. Когато VIES го потвърди, възстановете ДДС с възстановяване в поръчката във FluentCart."
 
 #. translators: %s: link to the Checkout section
-#: includes/settings/class-help-page.php:384
+#: includes/settings/class-help-page.php:385
 #, php-format
 msgid "Turn it on in %s > EU withdrawal function. A \"Withdraw from contract here\" link appears at the bottom of every page, on each order in My Account and in the order emails."
 msgstr "Включете я в %s > Функция за отказ (ЕС). Връзката „откажете се от договора тук“ се появява в долната част на всяка страница, при всяка поръчка в „Моят профил“ и в имейлите за поръчката."
 
-#: includes/settings/class-help-page.php:385
+#: includes/settings/class-help-page.php:386
 msgid "Place the link yourself with the shortcode [nashenski_withdrawal_link] (button=\"yes\" makes it a button)."
 msgstr "Поставете връзката сами с краткия код [nashenski_withdrawal_link] (button=\"yes\" я прави бутон)."
 
-#: includes/settings/class-help-page.php:386
+#: includes/settings/class-help-page.php:387
 msgid "The links are not shown inside page-builder editors (Bricks, Oxygen, Breakdance, Elementor, Etch and others), only on the live site. A shortcode you place yourself still shows there."
 msgstr "Връзките не се показват в редакторите на конструкторите (Bricks, Oxygen, Breakdance, Elementor, Etch и други), а само в живия сайт. Кратък код, който сте поставили сами, се показва и там."
 
-#: includes/settings/class-help-page.php:387
+#: includes/settings/class-help-page.php:388
 msgid "Requests show on the order, with everything the customer submitted, and in the orders list in the \"Withdrawal\" column. Turn the column on in Screen Options."
 msgstr "Заявките се виждат в поръчката с всичко, което клиентът е изпратил, и в списъка с поръчки в колоната „Отказ“. Включете колоната от Настройки на екрана."
 
-#: includes/settings/class-help-page.php:390
+#: includes/settings/class-help-page.php:391
 msgid "Impossible VAT prices"
 msgstr "Невъзможни цени с ДДС"
 
-#: includes/settings/class-help-page.php:392
+#: includes/settings/class-help-page.php:393
 msgid "Open Products > Prices that VAT cannot split and press \"Start the scan\". It lists the prices that cannot be split into a price without VAT and the VAT without rounding."
 msgstr "Отворете Продукти > Цени, които не се делят точно с ДДС и натиснете „Започни проверката“. Показва цените, които не могат да се разделят на цена без ДДС и ДДС без закръгляне."
 
-#: includes/settings/class-help-page.php:393
+#: includes/settings/class-help-page.php:394
 msgid "Press \"Fix every price\" to correct them. The check matters most when your prices are entered including tax."
 msgstr "Натиснете „Поправи всички цени“, за да ги коригирате. Проверката е най-важна, когато цените ви се въвеждат с включен данък."
 
-#: includes/settings/class-help-page.php:395
+#: includes/settings/class-help-page.php:396
 msgid "On FluentCart, open FluentCart > Prices that VAT cannot split. It checks the price of every product and variation, and the compare price of a sale. Staff need FluentCart's right to see products, and to edit products for a change."
 msgstr "Във FluentCart отворете FluentCart > Цени, които не се делят точно с ДДС. Проверява цената на всеки продукт и вариант, а при намаление и сравнителната цена. Служителите трябва да имат правото на FluentCart да виждат продукти, а за промяна и да редактират продукти."
 
-#: includes/settings/class-help-page.php:397 includes/settings/class-help-page.php:503
+#: includes/settings/class-help-page.php:398 includes/settings/class-help-page.php:504
 msgid "Moving from another plugin"
 msgstr "Преминаване от друг плъгин"
 
-#: includes/settings/class-help-page.php:398
+#: includes/settings/class-help-page.php:399
 msgid "Nashenski Commerce imports from Bulgarisation for WooCommerce, BulCommerce, the mreja.net plugins (Econt Express, BOX NOW Delivery, Speedy shipping method, Pigeon Express shipping, Ordinance N-18), Drusoft Shipping for Econt and for Speedy, Econt Delivery and Speedy Shipping."
 msgstr "Нашенски Комерс внася данни от Bulgarisation for WooCommerce, BulCommerce, плъгините на mreja.net (Еконт Експрес, BOX NOW Delivery, Метод за доставка Спиди, Pigeon Express, Наредба Н-18), Drusoft Shipping за Еконт и за Спиди, Econt Delivery и Speedy Shipping."
 
-#: includes/settings/class-help-page.php:399
+#: includes/settings/class-help-page.php:400
 msgid "The order documents and invoices of Bulgarisation for WooCommerce move into the private documents folder and open from the order as before."
 msgstr "Документите и фактурите от Bulgarisation for WooCommerce се преместват в частната папка за документи и се отварят от поръчката както преди."
 
-#: includes/settings/class-help-page.php:400
+#: includes/settings/class-help-page.php:401
 msgid "It takes over the courier logins, sender details, the waybill numbers of your orders, the shipping zone methods with the mreja.net free shipping totals and, from the N-18 plugin, the company details, whether invoices are on and the document numbers. Bulgarisation for WooCommerce passes its invoice settings on too. Then deactivate the old plugin on the Plugins screen. Its own data stays in the database."
 msgstr "Взема данните за вход към куриерите, данните на подателя, номерата на товарителниците на поръчките, методите в зоните за доставка с праговете за безплатна доставка от mreja.net, а от плъгина за Н-18 данните на фирмата, дали фактурите са включени и номерата на документите. Bulgarisation for WooCommerce предава и своите настройки за фактури. След това деактивирайте стария плъгин от екрана Разширения. Неговите данни остават в базата данни."
 
-#: includes/settings/class-help-page.php:401
+#: includes/settings/class-help-page.php:402
 msgid "While Bulgarisation for WooCommerce (4.x or 5.x) is active, Nashenski Commerce is paused. Deactivate it before the import."
 msgstr "Докато Bulgarisation for WooCommerce (4.x или 5.x) е активен, Нашенски Комерс е на пауза. Деактивирайте го преди внасянето."
 
-#: includes/settings/class-help-page.php:402
+#: includes/settings/class-help-page.php:403
 msgid "Import the mreja.net Ordinance N-18 plugin while it is off. Until its documents are imported, Nashenski Commerce makes no invoices or other documents while a new number could clash with one of them. If it is turned on again after the import, it can reuse numbers Nashenski Commerce already gave out: documents pause until it is off and its import is run again. Correct the orders that import lists, then use \"Rebuild PDFs\" for orders without documents."
 msgstr "Внесете плъгина на mreja.net за Наредба Н-18, докато е изключен. Докато документите му не са внесени, Нашенски Комерс не създава фактури и други документи, ако нов номер може да съвпадне с някой от тях. Ако след внасянето той бъде включен отново, може да използва повторно номера, които Нашенски Комерс вече е дал: документите са на пауза, докато не бъде изключен и внасянето му не бъде пуснато отново. Поправете поръчките, които това внасяне изброи, после използвайте „Нови PDF файлове“ за поръчките без документи."
 
-#: includes/settings/class-help-page.php:403
+#: includes/settings/class-help-page.php:404
 msgid "From BulCommerce it takes over the company, document, NRA and NepoStop settings, the courier logins and sender details, the shipping zone methods, and on orders the waybills, company details and the numbers of its sales documents, invoices and credit notes. Import it while it is off: like the N-18 plugin, documents pause while its numbers could clash with new ones."
 msgstr "От BulCommerce взема настройките за фирмата, документите, НАП и NepoStop, данните за вход към куриерите и данните на подателя, методите в зоните за доставка, а от поръчките товарителниците, фирмените данни и номерата на документите за продажба, фактурите и кредитните известия. Внесете го, докато е изключен: както при плъгина за Н-18, документите са на пауза, докато номерата му могат да съвпаднат с нови."
 
-#: includes/settings/class-help-page.php:404
+#: includes/settings/class-help-page.php:405
 msgid "Econt Delivery and Drusoft Shipping for Econt use a different Econt key: enter your Econt username and password after the import."
 msgstr "Econt Delivery и Drusoft Shipping за Еконт използват друг ключ на Еконт: след внасянето въведете потребителското си име и паролата за Еконт."
 
-#: includes/settings/class-help-page.php:405
+#: includes/settings/class-help-page.php:406
 msgid "Only users who can manage plugins see the import button. If an old document number clashes with a number already in use, that number is skipped and the summary says \"N document numbers skipped (conflict)\"."
 msgstr "Бутонът за внасяне се вижда само на потребители, които могат да управляват добавките. Ако стар номер на документ съвпада с вече използван, той се пропуска и обобщението показва „N номера на документи са пропуснати (конфликт)“."
 
-#: includes/settings/class-help-page.php:407
+#: includes/settings/class-help-page.php:408
 msgid "Command line (WP-CLI)"
 msgstr "Команден ред (WP-CLI)"
 
-#: includes/settings/class-help-page.php:408
+#: includes/settings/class-help-page.php:409
 msgid "Settings can be read and changed with WP-CLI: wp nashenski setting list, get, set and reset. A setting is named by its area and key, for example modules.econt. The older names, such as apis_enable_econt, still work for now, with a warning."
 msgstr "Настройките могат да се четат и променят с WP-CLI: wp nashenski setting list, get, set и reset. Всяка настройка се посочва с областта и ключа си, например modules.econt. Старите имена, например apis_enable_econt, засега още работят, с предупреждение."
 
-#: includes/settings/class-help-page.php:409
+#: includes/settings/class-help-page.php:410
 msgid "Save a password from standard input so it stays out of the shell history: echo \"$PASSWORD\" | wp nashenski setting set courier_econt.account_password -"
 msgstr "Запишете паролата от стандартния вход, за да не остане в историята на командния ред: echo \"$PASSWORD\" | wp nashenski setting set courier_econt.account_password -"
 
-#: includes/settings/class-help-page.php:410
+#: includes/settings/class-help-page.php:411
 msgid "wp nashenski courier reload and check do the \"Reload offices and cities\" button and the login check of a courier."
 msgstr "С wp nashenski courier reload и check се изпълняват бутонът \"Презареждане на офиси и населени места\" и проверката на входа на куриера."
 
-#: includes/settings/class-help-page.php:411
+#: includes/settings/class-help-page.php:412
 msgid "wp nashenski upgrade status, run, verify, rollback and cleanup show and run the data update. On a multisite network, run them for each site with --url."
 msgstr "С wp nashenski upgrade status, run, verify, rollback и cleanup се вижда и изпълнява обновяването на данните. В мрежа от сайтове (multisite) ги изпълнете за всеки сайт с --url."
 
-#: includes/settings/class-help-page.php:413
+#: includes/settings/class-help-page.php:414
 msgid "Updates"
 msgstr "Обновления"
 
-#: includes/settings/class-help-page.php:414
+#: includes/settings/class-help-page.php:415
 msgid "New versions show up in Dashboard > Updates and on the Plugins screen, like any other plugin update. Automatic updates can be turned on there too."
 msgstr "Новите версии се появяват в Табло > Обновления и на екрана с разширенията, като всяко друго обновление. Там може да включите и автоматичните обновления."
 
-#: includes/settings/class-help-page.php:415
+#: includes/settings/class-help-page.php:416
 msgid "Back up the database before you update. When a new version renames the stored data, the plugin copies it in the background, in batches. A notice shows the progress. Document numbers and exports wait until the copy is checked."
 msgstr "Направете резервно копие на базата данни преди обновяване. Когато нова версия преименува записаните данни, разширението ги копира във фонов режим, на пакети. Известие показва напредъка. Номерата на документите и експортите изчакват, докато копието бъде проверено."
 
-#: includes/settings/class-help-page.php:416
+#: includes/settings/class-help-page.php:417
 msgid "If the check fails, document numbers and exports wait, and the plugin tries again up to three times, an hour apart. The reason is in WooCommerce > Status > Logs (nashenski-upgrade)."
 msgstr "Ако проверката не успее, номерата на документите и експортите изчакват, а плъгинът опитва отново до три пъти, през един час. Причината е в WooCommerce > Статус > Логове (nashenski-upgrade)."
 
-#: includes/settings/class-help-page.php:417
+#: includes/settings/class-help-page.php:418
 msgid "The old data is kept for 30 days, then removed. Until then, Tools has \"Roll back the data update\": it puts the data back under the old names, so the previous version can be installed again. After that, only your backup can take you back."
 msgstr "Старите данни се пазят 30 дни, след това се изтриват. Дотогава в Инструменти има „Върни обновяването на данните“: то връща данните под старите имена, така че предишната версия може да се инсталира отново. След това само резервното ви копие може да ви върне назад."
 
-#: includes/settings/class-help-page.php:432
+#: includes/settings/class-help-page.php:433
 msgid "No courier options at checkout"
 msgstr "Няма опции за куриер при плащане"
 
 #. translators: 1: link to the Overview section, 2: link to WooCommerce shipping zones
-#: includes/settings/class-help-page.php:434
+#: includes/settings/class-help-page.php:435
 #, php-format
 msgid "Turn the courier on in %1$s, then add its methods to the shipping zone of the customer's address in %2$s."
 msgstr "Включете куриера в %1$s, после добавете методите му към зоната за доставка на адреса на клиента в %2$s."
 
-#: includes/settings/class-help-page.php:435
+#: includes/settings/class-help-page.php:436
 msgid "\"Complete the fields to calculate\" stays until the customer chooses an office, a locker or an address."
 msgstr "„Попълнете данните за изчисляване“ остава, докато клиентът не избере офис, автомат или адрес."
 
-#: includes/settings/class-help-page.php:437
+#: includes/settings/class-help-page.php:438
 msgid "No offices or lockers, or the courier connection is unavailable"
 msgstr "Няма офиси или автомати, или връзката с куриера не е налична"
 
 #. translators: %s: link to the Couriers section
-#: includes/settings/class-help-page.php:439
+#: includes/settings/class-help-page.php:440
 #, php-format
 msgid "Check the login on the courier page in %s, then press \"Reload offices and cities\" there."
 msgstr "Проверете входа на страницата на куриера в %s, после натиснете там „Презареждане на офиси и населени места“."
 
-#: includes/settings/class-help-page.php:440
+#: includes/settings/class-help-page.php:441
 msgid "When the courier does not answer, deliveries in Bulgaria use its public price list, and the checkout says so."
 msgstr "Когато куриерът не отговаря, доставките в България ползват публичния му ценоразпис и плащането го казва."
 
-#: includes/settings/class-help-page.php:441
+#: includes/settings/class-help-page.php:442
 msgid "\"Nothing found\" means the town in the address is not in the courier's list."
 msgstr "„Нищо не е намерено“ значи, че населеното място от адреса не е в списъка на куриера."
 
-#: includes/settings/class-help-page.php:443
+#: includes/settings/class-help-page.php:444
 msgid "A label is refused"
 msgstr "Товарителницата е отказана"
 
-#: includes/settings/class-help-page.php:444
+#: includes/settings/class-help-page.php:445
 msgid "The courier box on the order shows the courier's reason. Correct the order and try again."
 msgstr "Куриерското поле в поръчката показва причината на куриера. Поправете поръчката и опитайте отново."
 
-#: includes/settings/class-help-page.php:445
+#: includes/settings/class-help-page.php:446
 msgid "BOX NOW and Pigeon Express keep one live label per order: cancel it before you make a new one."
 msgstr "BOX NOW и Pigeon Express пазят по една активна товарителница на поръчка: откажете я, преди да направите нова."
 
-#: includes/settings/class-help-page.php:447
+#: includes/settings/class-help-page.php:448
 msgid "No documents or no invoice"
 msgstr "Няма документи или фактура"
 
 #. translators: 1: link to the Overview section, 2: link to the Documents section
-#: includes/settings/class-help-page.php:449
+#: includes/settings/class-help-page.php:450
 #, php-format
 msgid "Turn on \"Invoices and N-18\" in %1$s and check \"Create documents\" in %2$s."
 msgstr "Включете „Фактури и Н-18“ в %1$s и проверете „Създаване на документи“ в %2$s."
 
-#: includes/settings/class-help-page.php:450
+#: includes/settings/class-help-page.php:451
 msgid "An invoice needs \"Enable invoices\" on and the customer's tick on \"I want an invoice for a company\"."
 msgstr "Фактурата изисква включено „Включване на фактурите“ и отметка на клиента в „Искам фактура на фирма“."
 
-#: includes/settings/class-help-page.php:451
+#: includes/settings/class-help-page.php:452
 msgid "The order note \"Some documents were not generated\" gives the reason."
 msgstr "Бележката към поръчката „Някои документи не бяха създадени“ дава причината."
 
-#: includes/settings/class-help-page.php:453
+#: includes/settings/class-help-page.php:454
 msgid "Documents are paused"
 msgstr "Документите са на пауза"
 
-#: includes/settings/class-help-page.php:454
+#: includes/settings/class-help-page.php:455
 msgid "Documents wait while the old N-18 plugin or BulCommerce could reuse their document numbers, and during a data update."
 msgstr "Документите изчакват, докато старият плъгин за Н-18 или BulCommerce може да преизползва своите номера на документи, както и по време на обновяване на данните."
 
-#: includes/settings/class-help-page.php:455
+#: includes/settings/class-help-page.php:456
 msgid "The notice says what to do: usually deactivate the old plugin and run its import on this page."
 msgstr "Известието казва какво да направите: обикновено деактивирайте стария плъгин и пуснете импорта му на тази страница."
 
-#: includes/settings/class-help-page.php:457
+#: includes/settings/class-help-page.php:458
 msgid "The data update notice does not go away"
 msgstr "Известието за обновяване на данните не изчезва"
 
-#: includes/settings/class-help-page.php:458
+#: includes/settings/class-help-page.php:459
 msgid "The update runs in batches as scheduled actions: look for pending \"nashenski\" actions in WooCommerce > Status > Scheduled Actions."
 msgstr "Обновяването върви на партиди като планирани действия: потърсете чакащи действия „nashenski“ в WooCommerce > Статус > Планирани действия."
 
-#: includes/settings/class-help-page.php:459
+#: includes/settings/class-help-page.php:460
 msgid "If its check fails, the reason is in the nashenski-upgrade log, and \"wp nashenski upgrade run\" starts it again."
 msgstr "Ако проверката му не мине, причината е в лога nashenski-upgrade, а „wp nashenski upgrade run“ го пуска отново."
 
-#: includes/settings/class-help-page.php:461
+#: includes/settings/class-help-page.php:462
 msgid "Emails come without the PDF files"
 msgstr "Имейлите идват без PDF файловете"
 
-#: includes/settings/class-help-page.php:462
+#: includes/settings/class-help-page.php:463
 msgid "The files go with the \"Processing order\" and \"Order on-hold\" emails when documents are made as the order is placed, and with \"Completed order\" when they are made on completion."
 msgstr "Файловете тръгват с имейлите „Поръчка в обработка“ и „Задържана поръчка“, когато документите се създават при правене на поръчката, и със „Завършена поръчка“, когато се създават при завършване."
 
-#: includes/settings/class-help-page.php:463
+#: includes/settings/class-help-page.php:464
 msgid "A file missing on the server is noted in the nashenski log. If no WooCommerce email arrives at all, ask your host to check the site's email sending."
 msgstr "Липсващ на сървъра файл се записва в лога nashenski. Ако изобщо не пристигат имейли от WooCommerce, помолете хостинга да провери изпращането на имейли от сайта."
 
-#: includes/settings/class-help-page.php:465
+#: includes/settings/class-help-page.php:466
 msgid "Problems with a cache plugin"
 msgstr "Проблеми с плъгин за кеширане"
 
-#: includes/settings/class-help-page.php:466
+#: includes/settings/class-help-page.php:467
 msgid "Leave the cart, checkout and My account pages out of the page cache."
 msgstr "Изключете страниците на количката, плащането и „Моят профил“ от кеша на страници."
 
-#: includes/settings/class-help-page.php:467
+#: includes/settings/class-help-page.php:468
 msgid "A cached checkout carries an expired security code, so the office and locker lists stay empty."
 msgstr "Кешираното плащане носи изтекъл код за сигурност и списъците с офиси и автомати остават празни."
 
-#: includes/settings/class-help-page.php:469
+#: includes/settings/class-help-page.php:470
 msgid "Where are the logs?"
 msgstr "Къде са логовете?"
 
-#: includes/settings/class-help-page.php:470
+#: includes/settings/class-help-page.php:471
 msgid "In WooCommerce > Status > Logs. Choose the source: nashenski for labels, documents and emails, nashenski-commerce for courier prices, nashenski-upgrade for the data update."
 msgstr "В WooCommerce > Статус > Логове. Изберете източника: nashenski за товарителници, документи и имейли, nashenski-commerce за цените на куриерите, nashenski-upgrade за обновяването на данните."
 
-#: includes/settings/class-help-page.php:472
+#: includes/settings/class-help-page.php:473
 msgid "The plugin's texts are in the wrong language"
 msgstr "Текстовете на плъгина са на грешен език"
 
 #. translators: %s: link to the Overview section
-#: includes/settings/class-help-page.php:474
+#: includes/settings/class-help-page.php:475
 #, php-format
 msgid "Set \"Plugin language\" in %s. Auto follows the site language, or your profile language in wp-admin."
 msgstr "Задайте „Език на плъгина“ в %s. „Автоматично“ следва езика на сайта, а в администрацията езика на вашия профил."
 
-#: includes/settings/class-help-page.php:487 includes/settings/class-import-sources.php:316
+#: includes/settings/class-help-page.php:488 includes/settings/class-import-sources.php:316
 msgid "Bulgarisation for WooCommerce"
 msgstr "Bulgarisation for WooCommerce"
 
-#: includes/settings/class-help-page.php:505
+#: includes/settings/class-help-page.php:506
 msgid "These plugins are installed or left data on your site. Import takes over what Nashenski Commerce can use. Then deactivate the old plugin."
 msgstr "Тези плъгини са инсталирани или са оставили данни на сайта Ви. Внасянето взема това, което Нашенски Комерс може да използва. След това деактивирайте стария плъгин."
 
 #. translators: %s: date
-#: includes/settings/class-help-page.php:518
+#: includes/settings/class-help-page.php:519
 #, php-format
 msgid "Imported on %s"
 msgstr "Внесено на %s"
 
 #. translators: %d: number of settings
-#: includes/settings/class-help-page.php:551
+#: includes/settings/class-help-page.php:552
 #, php-format
 msgid "%d setting changed."
 msgid_plural "%d settings changed."
 msgstr[0] "Променена е %d настройка."
 msgstr[1] "Променени са %d настройки."
 
-#: includes/settings/class-help-page.php:566 includes/settings/class-setup-wizard.php:743
+#: includes/settings/class-help-page.php:567 includes/settings/class-setup-wizard.php:743
 msgid "Suggested settings"
 msgstr "Препоръчителни настройки"
 
-#: includes/settings/class-help-page.php:568
+#: includes/settings/class-help-page.php:569
 msgid "Settings that suit most Bulgarian stores. Tick the ones you want and apply them; nothing else changes."
 msgstr "Настройки, подходящи за повечето български магазини. Отметнете желаните и ги приложете; нищо друго не се променя."
 
-#: includes/settings/class-help-page.php:573
+#: includes/settings/class-help-page.php:574
 msgid "Setting name"
 msgstr "Име на настройката"
 
-#: includes/settings/class-help-page.php:575
+#: includes/settings/class-help-page.php:576
 msgid "Recommended"
 msgstr "Препоръчано"
 
-#: includes/settings/class-help-page.php:576
+#: includes/settings/class-help-page.php:577
 msgid "Why"
 msgstr "Защо"
 
-#: includes/settings/class-help-page.php:589
+#: includes/settings/class-help-page.php:590
 msgid "Already set"
 msgstr "Вече е зададено"
 
-#: includes/settings/class-help-page.php:606
+#: includes/settings/class-help-page.php:607
 msgid "Apply recommended settings"
 msgstr "Прилагане на препоръчителните настройки"
 
-#: includes/settings/class-help-page.php:608
+#: includes/settings/class-help-page.php:609
 msgid "All recommended settings are in place."
 msgstr "Всички препоръчителни настройки са приложени."
 
@@ -7048,7 +7056,7 @@ msgstr "ДДС групата на продажбите Ви в одиторск
 msgid "How you pay customers back for cancelled orders."
 msgstr "Как връщате парите на клиентите при отказани поръчки."
 
-#: includes/settings/class-help-text.php:134
+#: includes/settings/class-help-text.php:134 includes/settings/class-help-text.php:139
 msgid "Goes into the NRA audit file for refunded orders."
 msgstr "Влиза в одиторския файл за НАП при върнати поръчки."
 
@@ -7081,150 +7089,154 @@ msgid "Goes into the NRA audit file with each payment."
 msgstr "Влиза в одиторския файл за НАП с всяко плащане."
 
 #: includes/settings/class-help-text.php:139
+msgid "How the money goes back to the buyer for orders paid this way."
+msgstr "Как парите се връщат на купувача при поръчки, платени по този начин."
+
+#: includes/settings/class-help-text.php:140
 msgid "A PNG or JPG about 600 pixels wide prints sharp."
 msgstr "PNG или JPG с ширина около 600 пиксела се отпечатва ясно."
 
-#: includes/settings/class-help-text.php:140
+#: includes/settings/class-help-text.php:141
 msgid "How big the logo is at the top of the document."
 msgstr "Колко голямо е логото в горната част на документа."
 
-#: includes/settings/class-help-text.php:140
+#: includes/settings/class-help-text.php:141
 msgid "Larger logos push the document down; Small keeps long orders on one page."
 msgstr "По-голямото лого избутва документа надолу; „Малко“ запазва дългите поръчки на една страница."
 
-#: includes/settings/class-help-text.php:141
+#: includes/settings/class-help-text.php:142
 msgid "Turn off when your logo already has these details."
 msgstr "Изключете, когато логото Ви вече съдържа тези данни."
 
-#: includes/settings/class-help-text.php:142
+#: includes/settings/class-help-text.php:143
 msgid "Documents then keep the colours of your site."
 msgstr "Тогава документите следват цветовете на сайта Ви."
 
-#: includes/settings/class-help-text.php:143
+#: includes/settings/class-help-text.php:144
 msgid "Pick a colour or type a hex code."
 msgstr "Изберете цвят или въведете шестнадесетичен код."
 
-#: includes/settings/class-help-text.php:143
+#: includes/settings/class-help-text.php:144
 msgid "Dark text on a light table header prints best."
 msgstr "Тъмен текст върху светла заглавна част на таблицата се отпечатва най-добре."
 
-#: includes/settings/class-help-text.php:144
+#: includes/settings/class-help-text.php:145
 msgid "Both have Cyrillic letters."
 msgstr "И двата имат кирилица."
 
-#: includes/settings/class-help-text.php:145
+#: includes/settings/class-help-text.php:146
 msgid "Size of the document text."
 msgstr "Размер на текста в документа."
 
-#: includes/settings/class-help-text.php:145
+#: includes/settings/class-help-text.php:146
 msgid "Smaller text fits more products on a page."
 msgstr "По-малкият текст побира повече продукти на страница."
 
-#: includes/settings/class-help-text.php:146
+#: includes/settings/class-help-text.php:147
 msgid "The page size of the PDF documents."
 msgstr "Размерът на страницата на PDF документите."
 
-#: includes/settings/class-help-text.php:146
+#: includes/settings/class-help-text.php:147
 msgid "A4 suits most office printers."
 msgstr "A4 е подходящ за повечето офис принтери."
 
-#: includes/settings/class-help-text.php:147
+#: includes/settings/class-help-text.php:148
 msgid "Compact fits long orders on one page."
 msgstr "„Сбито“ побира дългите поръчки на една страница."
 
-#: includes/settings/class-help-text.php:148
+#: includes/settings/class-help-text.php:149
 msgid "How dates look on the documents."
 msgstr "Как изглеждат датите в документите."
 
-#: includes/settings/class-help-text.php:148
+#: includes/settings/class-help-text.php:149
 msgid "Bulgarian documents usually use day.month.year."
 msgstr "Българските документи обикновено използват ден.месец.година."
 
-#: includes/settings/class-help-text.php:149
+#: includes/settings/class-help-text.php:150
 msgid "Turn off to keep phone numbers and emails off printed documents."
 msgstr "Изключете, за да няма телефони и имейли в отпечатаните документи."
 
-#: includes/settings/class-help-text.php:150
+#: includes/settings/class-help-text.php:151
 msgid "The space where the customer signs on receipt."
 msgstr "Мястото, където клиентът се подписва при получаване."
 
-#: includes/settings/class-help-text.php:153
+#: includes/settings/class-help-text.php:154
 msgid "A warning sign in the orders list for customers with reports."
 msgstr "Предупредителен знак в списъка с поръчки за клиенти със сигнали."
 
-#: includes/settings/class-help-text.php:154
+#: includes/settings/class-help-text.php:155
 msgid "Customers with refused parcels then pay online or by bank transfer."
 msgstr "Клиентите с отказани пратки тогава плащат онлайн или по банков път."
 
-#: includes/settings/class-help-text.php:155
+#: includes/settings/class-help-text.php:156
 msgid "From your account on the service's website."
 msgstr "От профила Ви в сайта на услугата."
 
-#: includes/settings/class-help-text.php:156
+#: includes/settings/class-help-text.php:157
 msgid "Lower means stricter: more customers get a warning."
 msgstr "По-ниско значи по-строго: повече клиенти получават предупреждение."
 
-#: includes/settings/class-help-text.php:157
+#: includes/settings/class-help-text.php:158
 msgid "Shares your waybills with NepoStop, so its data about refused parcels grows. Tell your customers in your privacy policy."
 msgstr "Споделя товарителниците Ви с NepoStop, така че данните му за отказани пратки растат. Уведомете клиентите си в политиката за поверителност."
 
-#: includes/settings/class-help-text.php:160
+#: includes/settings/class-help-text.php:161
 msgid "The name customers see at checkout."
 msgstr "Името, което клиентите виждат при плащане."
 
-#: includes/settings/class-help-text.php:160
+#: includes/settings/class-help-text.php:161
 msgid "Short is best, for example \"To an office\". The courier logo is shown next to it."
 msgstr "Най-добре е кратко, например „До офис“. Логото на куриера се показва до него."
 
-#: includes/settings/class-help-text.php:161
+#: includes/settings/class-help-text.php:162
 msgid "Add one method per delivery type to the zone."
 msgstr "Добавете към зоната по един метод за всеки вид доставка."
 
-#: includes/settings/class-help-text.php:161
+#: includes/settings/class-help-text.php:162
 msgid "Office and parcel locker show a list and a map; address shows the street search."
 msgstr "Офис и автомат показват списък и карта; адрес показва търсене на улица."
 
-#: includes/settings/class-help-text.php:162
+#: includes/settings/class-help-text.php:163
 msgid "Whether the customer may open or test the parcel before paying."
 msgstr "Дали клиентът може да отвори или тества пратката преди плащане."
 
-#: includes/settings/class-help-text.php:162
+#: includes/settings/class-help-text.php:163
 msgid "Not possible at parcel lockers. If the customer refuses after a test, the return is paid as your contract says."
 msgstr "Не е възможно при автомати. Ако клиентът откаже след тест, връщането се плаща според договора Ви."
 
-#: includes/settings/class-help-text.php:163
+#: includes/settings/class-help-text.php:164
 msgid "The courier texts the customer about the delivery. It may cost extra."
 msgstr "Куриерът изпраща SMS на клиента за доставката. Може да струва допълнително."
 
-#: includes/settings/class-help-text.php:164
+#: includes/settings/class-help-text.php:165
 msgid "Orders at or above this total ship for free with this method."
 msgstr "Поръчки на тази стойност или по-висока се доставят безплатно с този метод."
 
-#: includes/settings/class-help-text.php:164
+#: includes/settings/class-help-text.php:165
 msgid "You still pay the courier; the customer sees \"Free delivery\"."
 msgstr "Вие пак плащате на куриера; клиентът вижда „Безплатна доставка“."
 
-#: includes/settings/class-help-text.php:165
+#: includes/settings/class-help-text.php:166
 msgid "Also deliver to customers in other countries. Prices come only from the courier."
 msgstr "Доставяйте и до клиенти в други държави. Цените идват само от куриера."
 
-#: includes/settings/class-help-text.php:166
+#: includes/settings/class-help-text.php:167
 msgid "Free shipping for customers abroad, per country: RO=150, GR=200."
 msgstr "Безплатна доставка за клиенти в чужбина, за всяка държава: RO=150, GR=200."
 
-#: includes/settings/class-help-text.php:167
+#: includes/settings/class-help-text.php:168
 msgid "A set delivery price instead of the courier's calculation."
 msgstr "Определена цена за доставка вместо изчислението на куриера."
 
-#: includes/settings/class-help-text.php:167
+#: includes/settings/class-help-text.php:168
 msgid "The difference to the real courier price is yours."
 msgstr "Разликата до реалната цена на куриера е за Ваша сметка."
 
-#: includes/settings/class-help-text.php:168
+#: includes/settings/class-help-text.php:169
 msgid "With these payment methods the customer pays the delivery to the courier on delivery. It is then not in the order total, on your documents or in the NRA file."
 msgstr "При тези методи на плащане клиентът плаща доставката на куриера при получаване. Тогава тя не влиза в сумата на поръчката, в документите Ви и в одиторския файл за НАП."
 
-#: includes/settings/class-help-text.php:168
+#: includes/settings/class-help-text.php:169
 msgid "Otherwise you collect the delivery and the courier bills you: other payment methods, deliveries abroad, and Speedy or Pigeon Express with a fixed price. Free shipping is always yours."
 msgstr "Иначе Вие събирате доставката, а куриерът я начислява на Вас: при другите методи на плащане, при доставки в чужбина и при Спиди или Pigeon Express с фиксирана цена. Безплатната доставка винаги е за Ваша сметка."
 
@@ -7320,11 +7332,11 @@ msgstr "BulCommerce"
 msgid "Go to the import"
 msgstr "Към внасянето"
 
-#: includes/settings/class-import-sources.php:235 includes/settings/class-import-sources.php:752 includes/settings/class-import-sources.php:1783
+#: includes/settings/class-import-sources.php:235 includes/settings/class-import-sources.php:752 includes/settings/class-import-sources.php:1784
 msgid "Go to Plugins"
 msgstr "Към Разширения"
 
-#: includes/settings/class-import-sources.php:237 includes/settings/class-import-sources.php:1780
+#: includes/settings/class-import-sources.php:237 includes/settings/class-import-sources.php:1781
 msgid "Ask an administrator to deactivate it."
 msgstr "Помолете администратор да го деактивира."
 
@@ -7445,64 +7457,64 @@ msgid "A published page uses the [bulcommerce_tracking] or [bulcommerce_withdraw
 msgstr "Публикувана страница използва краткия код [bulcommerce_tracking] или [bulcommerce_withdrawal], който спира да работи без BulCommerce. Заменете го на тази страница."
 
 #. translators: %s: courier names
-#: includes/settings/class-import-sources.php:1216
+#: includes/settings/class-import-sources.php:1217
 #, php-format
 msgid "%s: in BulCommerce the customer paid a fixed delivery price. The new shipping methods have the customer pay the courier on cash on delivery orders. Check \"Customer pays the courier\" on them."
 msgstr "%s: в BulCommerce клиентът плащаше фиксирана цена за доставка. При новите методи за доставка клиентът плаща на куриера при поръчки с наложен платеж. Проверете „Клиентът плаща на куриера“ в тях."
 
-#: includes/settings/class-import-sources.php:1338
+#: includes/settings/class-import-sources.php:1339
 msgid "BulCommerce numbered its credit notes apart from its invoices. Those credit notes keep their numbers in \"From earlier plugins\" on their orders. New invoices and credit notes continue after both."
 msgstr "BulCommerce е номерирал кредитните известия отделно от фактурите. Тези кредитни известия пазят номерата си в „От предишни плъгини“ в поръчките си. Новите фактури и кредитни известия продължават след двете номерации."
 
-#: includes/settings/class-import-sources.php:1736
+#: includes/settings/class-import-sources.php:1737
 msgid "Nashenski Commerce makes no invoices or other documents yet: BulCommerce has its own document numbers. Deactivate it and run its import from the Help page first; numbering then continues after its numbers. Then use \"Rebuild PDFs\" for orders without documents."
 msgstr "Нашенски Комерс още не създава фактури и други документи: BulCommerce има свои номера на документи. Първо го деактивирайте и пуснете внасянето му от страницата Помощ; номерацията ще продължи след неговите номера. После използвайте „Нови PDF файлове“ за поръчките без документи."
 
-#: includes/settings/class-import-sources.php:1737
+#: includes/settings/class-import-sources.php:1738
 msgid "Nashenski Commerce makes no invoices or other documents yet: BulCommerce left its document numbers on this site. Run its import from the Help page first; numbering then continues after its numbers. Then use \"Rebuild PDFs\" for orders without documents."
 msgstr "Нашенски Комерс още не създава фактури и други документи: BulCommerce е оставил номерата на документите си на сайта. Първо пуснете внасянето му от страницата Помощ; номерацията ще продължи след неговите номера. После използвайте „Нови PDF файлове“ за поръчките без документи."
 
-#: includes/settings/class-import-sources.php:1742
+#: includes/settings/class-import-sources.php:1743
 msgid "BulCommerce is active again and can reuse numbers Nashenski Commerce already gave out, so invoices and other documents are paused. Deactivate it at once, run its import again from the Help page and correct the orders it lists. Then use \"Rebuild PDFs\" for orders without documents."
 msgstr "BulCommerce отново е активен и може да използва повторно номера, които Нашенски Комерс вече е дал, затова фактурите и другите документи са на пауза. Веднага го деактивирайте, пуснете отново внасянето му от страницата Помощ и поправете поръчките, които то изброи. После използвайте „Нови PDF файлове“ за поръчките без документи."
 
-#: includes/settings/class-import-sources.php:1743
+#: includes/settings/class-import-sources.php:1744
 msgid "Invoices and other documents are paused until the import of BulCommerce is run again from the Help page, because it was active again after its import. Then correct the orders the import lists and use \"Rebuild PDFs\" for orders without documents."
 msgstr "Фактурите и другите документи са на пауза, докато внасянето на BulCommerce не бъде пуснато отново от страницата Помощ, защото той беше активен отново след внасянето. После поправете поръчките, които внасянето изброи, и използвайте „Нови PDF файлове“ за поръчките без документи."
 
-#: includes/settings/class-import-sources.php:1748
+#: includes/settings/class-import-sources.php:1749
 msgid "Nashenski Commerce makes no invoices or other documents yet: the old N-18 plugin has its own document numbers. Deactivate it and run its import from the Help page first; numbering then continues after its numbers. Then use \"Rebuild PDFs\" for orders without documents."
 msgstr "Нашенски Комерс още не създава фактури и други документи: старият плъгин за Н-18 има свои номера на документи. Първо го деактивирайте и пуснете внасянето му от страницата Помощ; номерацията ще продължи след неговите номера. После използвайте „Нови PDF файлове“ за поръчките без документи."
 
-#: includes/settings/class-import-sources.php:1749
+#: includes/settings/class-import-sources.php:1750
 msgid "Nashenski Commerce makes no invoices or other documents yet: the old N-18 plugin left its document numbers on this site. Run its import from the Help page first; numbering then continues after its numbers. Then use \"Rebuild PDFs\" for orders without documents."
 msgstr "Нашенски Комерс още не създава фактури и други документи: старият плъгин за Н-18 е оставил номерата на документите си на сайта. Първо пуснете внасянето му от страницата Помощ; номерацията ще продължи след неговите номера. После използвайте „Нови PDF файлове“ за поръчките без документи."
 
-#: includes/settings/class-import-sources.php:1753
+#: includes/settings/class-import-sources.php:1754
 msgid "The old N-18 plugin is active again and can reuse numbers Nashenski Commerce already gave out, so invoices and other documents are paused. Deactivate it at once, run its import again from the Help page and correct the orders it lists. Then use \"Rebuild PDFs\" for orders without documents."
 msgstr "Старият плъгин за Н-18 отново е активен и може да използва повторно номера, които Нашенски Комерс вече е дал, затова фактурите и другите документи са на пауза. Веднага го деактивирайте, пуснете отново внасянето му от страницата Помощ и поправете поръчките, които то изброи. После използвайте „Нови PDF файлове“ за поръчките без документи."
 
-#: includes/settings/class-import-sources.php:1754
+#: includes/settings/class-import-sources.php:1755
 msgid "Invoices and other documents are paused until the import of the old N-18 plugin is run again from the Help page, because it was active again after its import. Then correct the orders the import lists and use \"Rebuild PDFs\" for orders without documents."
 msgstr "Фактурите и другите документи са на пауза, докато внасянето на стария плъгин за Н-18 не бъде пуснато отново от страницата Помощ, защото той беше активен отново след внасянето. После поправете поръчките, които внасянето изброи, и използвайте „Нови PDF файлове“ за поръчките без документи."
 
-#: includes/settings/class-import-sources.php:1765
+#: includes/settings/class-import-sources.php:1766
 msgid "Deactivate BulCommerce first, then import."
 msgstr "Първо деактивирайте BulCommerce, след това внесете."
 
-#: includes/settings/class-import-sources.php:1766
+#: includes/settings/class-import-sources.php:1767
 msgid "Deactivate the N-18 plugin first, then import."
 msgstr "Първо деактивирайте плъгина за Н-18, след това внесете."
 
-#: includes/settings/class-import-sources.php:1955
+#: includes/settings/class-import-sources.php:1956
 msgid "From earlier plugins"
 msgstr "От предишни плъгини"
 
-#: includes/settings/class-import-sources.php:1968
+#: includes/settings/class-import-sources.php:1969
 msgid "What the earlier plugins saved on this order, kept when their data was imported."
 msgstr "Това, което предишните плъгини са записали в тази поръчка, запазено при внасянето на данните им."
 
-#: includes/settings/class-import-sources.php:2014
+#: includes/settings/class-import-sources.php:2015
 msgid "Cancelled order document"
 msgstr "Документ за отказана поръчка"
 
@@ -7630,233 +7642,233 @@ msgstr "В България цените се показват и въвежда
 msgid "(not set)"
 msgstr "(не е зададено)"
 
-#: includes/settings/class-screen.php:275 includes/settings/class-screen.php:785 includes/settings/class-setup-wizard.php:671
+#: includes/settings/class-screen.php:275 includes/settings/class-screen.php:805 includes/settings/class-setup-wizard.php:671
 msgid "Help and tips"
 msgstr "Помощ и съвети"
 
-#: includes/settings/class-screen.php:380
+#: includes/settings/class-screen.php:400
 msgid "Turn on the couriers you work with and the documents you need. Each one adds its own settings: couriers in the Couriers section, documents in the Documents section. Abandoned carts and Extended Coupons each have their own section, with the on/off switch."
 msgstr "Включете куриерите, с които работите, и документите, които ви трябват. Всеки добавя свои настройки: куриерите в раздел „Куриери“, документите в раздел „Документи“. Изоставените колички и Разширените купони имат свой раздел с превключвател."
 
-#: includes/settings/class-screen.php:384
+#: includes/settings/class-screen.php:404
 msgid "Customers see how much more they need to add, in the cart and at checkout."
 msgstr "Клиентите виждат колко още трябва да добавят в количката и при плащане."
 
-#: includes/settings/class-screen.php:432
+#: includes/settings/class-screen.php:452
 msgid "Available once the courier login works."
 msgstr "Достъпно, след като входът в куриера проработи."
 
-#: includes/settings/class-screen.php:526
+#: includes/settings/class-screen.php:546
 msgid "Colours and sizes"
 msgstr "Цветове и размери"
 
-#: includes/settings/class-screen.php:607
+#: includes/settings/class-screen.php:627
 msgid "Set up"
 msgstr "Настройте"
 
-#: includes/settings/class-screen.php:631
+#: includes/settings/class-screen.php:651
 msgid "Available once the courier login works"
 msgstr "Достъпно, след като входът в куриера проработи"
 
-#: includes/settings/class-screen.php:710
+#: includes/settings/class-screen.php:730
 msgid "More options"
 msgstr "Още опции"
 
-#: includes/settings/class-screen.php:744 includes/settings/class-screen.php:887
+#: includes/settings/class-screen.php:764 includes/settings/class-screen.php:912
 msgid "Connected"
 msgstr "Свързано"
 
-#: includes/settings/class-screen.php:744 includes/settings/class-screen.php:887
+#: includes/settings/class-screen.php:764 includes/settings/class-screen.php:912
 msgid "Not connected"
 msgstr "Няма връзка"
 
-#: includes/settings/class-screen.php:828
+#: includes/settings/class-screen.php:853
 msgid "Turn on documents in the Overview to also get the NRA audit file, the invoice archive and the Microinvest Delta file here."
 msgstr "Включете документите в Общ преглед, за да имате тук и одиторския файл за НАП, архива с фактури и файла за Microinvest Delta."
 
-#: includes/settings/class-screen.php:944
+#: includes/settings/class-screen.php:969
 msgid "BOX NOW delivery is off. Click Save to choose how prices are set. After you save, BOX NOW delivery will work."
 msgstr "Доставката с BOX NOW е спряна. Цъкни бутона Запази за да изберете ценообразуването. Запази след това и доставката ще заработи."
 
-#: includes/settings/class-screen.php:956
+#: includes/settings/class-screen.php:981
 msgid "Reload offices and cities"
 msgstr "Презареждане на офиси и населени места"
 
-#: includes/settings/class-screen.php:957
+#: includes/settings/class-screen.php:982
 msgid "Downloads the latest cities, offices and lockers (and your profile) from the courier. They also update by themselves once a week."
 msgstr "Изтегля най-новите населени места, офиси и автомати (и вашия профил) от куриера. Те се обновяват и сами веднъж седмично."
 
-#: includes/settings/class-screen.php:984
+#: includes/settings/class-screen.php:1009
 msgid "Offices and cities will be downloaded again the next time they are needed."
 msgstr "Офисите и населените места ще бъдат изтеглени отново, когато потрябват."
 
 #. translators: %s: courier names with links
-#: includes/settings/class-screen.php:1048
+#: includes/settings/class-screen.php:1081
 #, php-format
 msgid "New published prices were found for %s. Open the courier, press \"Check the courier website\" and decide whether to use them."
 msgstr "Открити са нови публикувани цени за %s. Отворете куриера, натиснете „Проверка в сайта на куриера“ и решете дали да ги използвате."
 
 #. translators: 1: link to the courier price list, 2: date
-#: includes/settings/class-screen.php:1070
+#: includes/settings/class-screen.php:1103
 #, php-format
 msgid "Always used in Bulgaria when this courier is not connected, does not answer or answers with an error, so customers can always order. The customer then reads that the courier connection is unavailable and the price may differ, and the order gets a note. The starting prices are the %1$s from %2$s and may be out of date. Check the courier website for newer prices, or enter your own prices instead, for example from a contract price sheet the courier gave you."
 msgstr "Използват се винаги в България, когато куриерът не е свързан, не отговаря или връща грешка, за да могат клиентите винаги да поръчат. Тогава клиентът вижда, че връзката с куриера не е налична и цената може да се различава, а поръчката получава бележка. Началните цени са от %1$s от %2$s и може да са остарели. Проверете сайта на куриера за по-нови цени или въведете свои цени, например от договорната ценова листа, която куриерът Ви е дал."
 
 #. translators: 1: link to the courier price list, 2: date
-#: includes/settings/class-screen.php:1072
+#: includes/settings/class-screen.php:1105
 #, php-format
 msgid "The delivery prices at the FluentCart checkout in Bulgaria, by weight. The starting prices are the %1$s from %2$s and may be out of date. Check the courier website for newer prices, or enter your own prices instead, for example from a contract price sheet the courier gave you."
 msgstr "Цените за доставка в България при поръчка във FluentCart, по тегло. Началните цени са от %1$s от %2$s и може да са остарели. Проверете сайта на куриера за по-нови цени или въведете свои цени, например от договорната ценова листа, която куриерът Ви е дал."
 
-#: includes/settings/class-screen.php:1076
+#: includes/settings/class-screen.php:1109
 msgid "courier's published price list"
 msgstr "публикувания ценоразпис на куриера"
 
 #. translators: %s: date and time
-#: includes/settings/class-screen.php:1085
+#: includes/settings/class-screen.php:1118
 #, php-format
 msgid "Last used at checkout: %s."
 msgstr "Последно използвани при поръчка: %s."
 
-#: includes/settings/class-screen.php:1086
+#: includes/settings/class-screen.php:1119
 msgid "Not used at checkout so far."
 msgstr "Досега не са използвани при поръчка."
 
-#: includes/settings/class-screen.php:1095 includes/settings/class-setup-wizard.php:741
+#: includes/settings/class-screen.php:1128 includes/settings/class-setup-wizard.php:741
 msgid "Public prices"
 msgstr "Публични цени"
 
-#: includes/settings/class-screen.php:1101
+#: includes/settings/class-screen.php:1134
 msgid "Price list"
 msgstr "Ценоразпис"
 
-#: includes/settings/class-screen.php:1129
+#: includes/settings/class-screen.php:1162
 msgid "For the FluentCart checkout. The WooCommerce shipping methods have their own."
 msgstr "За плащането във FluentCart. Методите за доставка на WooCommerce имат свои."
 
-#: includes/settings/class-screen.php:1135
+#: includes/settings/class-screen.php:1168
 msgid "Orders at or above this total ship for free with this courier. Leave empty for no free shipping."
 msgstr "Поръчките на тази стойност или над нея се доставят безплатно с този куриер. Оставете празно, ако не предлагате безплатна доставка."
 
-#: includes/settings/class-screen.php:1168
+#: includes/settings/class-screen.php:1201
 msgid "To a locker"
 msgstr "До автомат"
 
-#: includes/settings/class-screen.php:1185
+#: includes/settings/class-screen.php:1218
 msgid "Up to (kg)"
 msgstr "До (кг)"
 
-#: includes/settings/class-screen.php:1205
+#: includes/settings/class-screen.php:1238
 msgid "Heavier: base"
 msgstr "По-тежки: основна цена"
 
-#: includes/settings/class-screen.php:1212
+#: includes/settings/class-screen.php:1245
 msgid "+ per kg above the last row"
 msgstr "+ за кг над последния ред"
 
-#: includes/settings/class-screen.php:1220 includes/settings/class-screen.php:1380
+#: includes/settings/class-screen.php:1253 includes/settings/class-screen.php:1413
 msgid "Add row"
 msgstr "Добавяне на ред"
 
-#: includes/settings/class-screen.php:1223
+#: includes/settings/class-screen.php:1256
 msgid "Prices include VAT"
 msgstr "Цените са с ДДС"
 
-#: includes/settings/class-screen.php:1224
+#: includes/settings/class-screen.php:1257
 msgid "Extra surcharge (fuel, toll) %"
 msgstr "Допълнителна такса (гориво, пътна такса) %"
 
-#: includes/settings/class-screen.php:1225
+#: includes/settings/class-screen.php:1258
 msgid "Cash on delivery fee %"
 msgstr "Такса за наложен платеж %"
 
-#: includes/settings/class-screen.php:1226
+#: includes/settings/class-screen.php:1259
 msgid "at least"
 msgstr "най-малко"
 
-#: includes/settings/class-screen.php:1233 includes/settings/class-setup-wizard.php:915
+#: includes/settings/class-screen.php:1266 includes/settings/class-setup-wizard.php:915
 msgid "Check the courier website"
 msgstr "Проверка в сайта на куриера"
 
 #. translators: %s: date
-#: includes/settings/class-screen.php:1238
+#: includes/settings/class-screen.php:1271
 #, php-format
 msgid "Reset to the published prices from %s"
 msgstr "Връщане към публикуваните цени от %s"
 
-#: includes/settings/class-screen.php:1244
+#: includes/settings/class-screen.php:1277
 msgid "Prices are for parcels you hand in at a courier office. Changes take effect after you save."
 msgstr "Цените са за пратки, предадени в офис на куриера. Промените влизат в сила след запазване."
 
 #. translators: %s: name of the setting
-#: includes/settings/class-screen.php:1292
+#: includes/settings/class-screen.php:1325
 #, php-format
 msgid "\"%s\" was not saved: the value is not valid, so the earlier one stays."
 msgstr "„%s“ не е запазено, защото стойността не е валидна. Остава предишната."
 
-#: includes/settings/class-screen.php:1350 includes/settings/class-screen.php:1350 includes/settings/class-screen.php:1351
+#: includes/settings/class-screen.php:1383 includes/settings/class-screen.php:1383 includes/settings/class-screen.php:1384
 msgid "Under"
 msgstr "Под"
 
 #. translators: %s: name of the setting
-#: includes/settings/class-screen.php:1428
+#: includes/settings/class-screen.php:1461
 #, php-format
 msgid "\"%s\" was not saved: a weight or price must be a number from zero up, and every band needs a price, so the earlier list stays."
 msgstr "„%s“ не е запазено: теглото и цената трябва да са числа от нула нагоре, а всеки диапазон трябва да има цена. Остава предишният списък."
 
-#: includes/settings/class-screen.php:1457
+#: includes/settings/class-screen.php:1490
 msgid "No payment method is turned on in WooCommerce yet."
 msgstr "В WooCommerce още няма включен начин на плащане."
 
-#: includes/settings/class-screen.php:1505
+#: includes/settings/class-screen.php:1538
 msgid "Choose image"
 msgstr "Избор на изображение"
 
-#: includes/settings/class-screen.php:1545
+#: includes/settings/class-screen.php:1578
 msgid "Standardised audit file (Annex 38)"
 msgstr "Стандартизиран одиторски файл (Приложение 38)"
 
-#: includes/settings/class-screen.php:1546
+#: includes/settings/class-screen.php:1579
 msgid "The monthly XML file for the NRA under Ordinance N-18. There is no limit on the number of orders."
 msgstr "Месечният XML файл за НАП по Наредба Н-18. Няма ограничение за броя поръчки."
 
-#: includes/settings/class-screen.php:1547
+#: includes/settings/class-screen.php:1580
 msgid "Create XML file"
 msgstr "Създаване на XML файл"
 
-#: includes/settings/class-screen.php:1554
+#: includes/settings/class-screen.php:1587
 msgid "Invoice archive"
 msgstr "Архив с фактури"
 
-#: includes/settings/class-screen.php:1555
+#: includes/settings/class-screen.php:1588
 msgid "A ZIP file with all invoices and credit notes of the month."
 msgstr "ZIP файл с всички фактури и кредитни известия за месеца."
 
-#: includes/settings/class-screen.php:1556
+#: includes/settings/class-screen.php:1589
 msgid "Download archive"
 msgstr "Изтегляне на архива"
 
-#: includes/settings/class-screen.php:1561
+#: includes/settings/class-screen.php:1594
 msgid "Microinvest Delta"
 msgstr "Microinvest Delta"
 
-#: includes/settings/class-screen.php:1562
+#: includes/settings/class-screen.php:1595
 msgid "The documents of the month in the import format of Microinvest Delta."
 msgstr "Документите за месеца във формата за импорт на Microinvest Delta."
 
-#: includes/settings/class-screen.php:1563
+#: includes/settings/class-screen.php:1596
 msgid "Create file"
 msgstr "Създаване на файл"
 
-#: includes/settings/class-screen.php:1567
+#: includes/settings/class-screen.php:1600
 msgid "Ready-made files"
 msgstr "Готови файлове"
 
-#: includes/settings/class-screen.php:1575
+#: includes/settings/class-screen.php:1608
 msgid "Month"
 msgstr "Месец"
 
-#: includes/settings/class-screen.php:1581
+#: includes/settings/class-screen.php:1614
 msgid "Create missing documents for orders placed before the plugin was installed"
 msgstr "Създаване на липсващите документи за поръчки отпреди инсталирането на разширението"
 
@@ -7900,23 +7912,23 @@ msgstr "Добавена данъчна ставка: %s%% ДДС за Бълг�
 msgid "Set up Nashenski Commerce"
 msgstr "Настройка на Нашенски Комерс"
 
-#: includes/settings/class-setup-wizard.php:122 includes/settings/schema/class-documents-schema.php:93
+#: includes/settings/class-setup-wizard.php:122 includes/settings/schema/class-documents-schema.php:98
 msgid "Company Name"
 msgstr "Име на фирмата"
 
-#: includes/settings/class-setup-wizard.php:125 includes/settings/schema/class-documents-schema.php:109
+#: includes/settings/class-setup-wizard.php:125 includes/settings/schema/class-documents-schema.php:114
 msgid "VAT Number"
 msgstr "ДДС номер"
 
-#: includes/settings/class-setup-wizard.php:126 includes/settings/schema/class-documents-schema.php:114
+#: includes/settings/class-setup-wizard.php:126 includes/settings/schema/class-documents-schema.php:119
 msgid "Company phone Number"
 msgstr "Телефон на фирмата"
 
-#: includes/settings/class-setup-wizard.php:129 includes/settings/schema/class-documents-schema.php:128
+#: includes/settings/class-setup-wizard.php:129 includes/settings/schema/class-documents-schema.php:133
 msgid "Shop contact email"
 msgstr "Имейл за връзка"
 
-#: includes/settings/class-setup-wizard.php:130 includes/settings/schema/class-documents-schema.php:136
+#: includes/settings/class-setup-wizard.php:130 includes/settings/schema/class-documents-schema.php:141
 msgid "Shop website"
 msgstr "Сайт на магазина"
 
@@ -8070,7 +8082,7 @@ msgstr "Минавате от друг плъгин (%s)? Първо импор�
 msgid "Setup steps"
 msgstr "Стъпки на настройката"
 
-#: includes/settings/class-setup-wizard.php:793 includes/settings/schema/class-documents-schema.php:411
+#: includes/settings/class-setup-wizard.php:793 includes/settings/schema/class-documents-schema.php:416
 msgid "Printed on invoices and used in the NRA audit file."
 msgstr "Отпечатват се във фактурите и се използват в одиторския файл за НАП."
 
@@ -8601,19 +8613,19 @@ msgstr "Фиксиран купон, по-голям от поръчката"
 msgid "Vouchers valid for (months)"
 msgstr "Ваучерите са валидни (месеци)"
 
-#: includes/settings/schema/class-coupons-schema.php:79 includes/settings/schema/class-documents-schema.php:265
+#: includes/settings/schema/class-coupons-schema.php:79 includes/settings/schema/class-documents-schema.php:270
 msgid "Small"
 msgstr "Малко"
 
-#: includes/settings/schema/class-coupons-schema.php:80 includes/settings/schema/class-documents-schema.php:266
+#: includes/settings/schema/class-coupons-schema.php:80 includes/settings/schema/class-documents-schema.php:271
 msgid "Mid-size"
 msgstr "Средно голямо"
 
-#: includes/settings/schema/class-coupons-schema.php:81 includes/settings/schema/class-documents-schema.php:267
+#: includes/settings/schema/class-coupons-schema.php:81 includes/settings/schema/class-documents-schema.php:272
 msgid "Large"
 msgstr "Голямо"
 
-#: includes/settings/schema/class-coupons-schema.php:84 includes/settings/schema/class-documents-schema.php:299
+#: includes/settings/schema/class-coupons-schema.php:84 includes/settings/schema/class-documents-schema.php:304
 msgid "Title colour"
 msgstr "Цвят на заглавието"
 
@@ -8625,11 +8637,11 @@ msgstr "Името на магазина и сумата."
 msgid "Frame of the page, the line under the shop name and the box round the code."
 msgstr "Рамката на страницата, линията под името на магазина и кутията около кода."
 
-#: includes/settings/schema/class-coupons-schema.php:86 includes/settings/schema/class-documents-schema.php:301
+#: includes/settings/schema/class-coupons-schema.php:86 includes/settings/schema/class-documents-schema.php:306
 msgid "Text colour"
 msgstr "Цвят на текста"
 
-#: includes/settings/schema/class-coupons-schema.php:91 includes/settings/schema/class-documents-schema.php:272
+#: includes/settings/schema/class-coupons-schema.php:91 includes/settings/schema/class-documents-schema.php:277
 msgid "Logo"
 msgstr "Лого"
 
@@ -8637,7 +8649,7 @@ msgstr "Лого"
 msgid "Shown at the top of each voucher. Without one, the site logo from the theme or the site icon is used. The logo of your invoices is not used."
 msgstr "Показва се най-горе на всеки ваучер. Без лого се използва логото на сайта от темата или иконата на сайта. Логото на фактурите не се използва."
 
-#: includes/settings/schema/class-coupons-schema.php:96 includes/settings/schema/class-documents-schema.php:277
+#: includes/settings/schema/class-coupons-schema.php:96 includes/settings/schema/class-documents-schema.php:282
 msgid "Logo size"
 msgstr "Размер на логото"
 
@@ -8649,43 +8661,43 @@ msgstr "Печата се под името на магазина. Оставе�
 msgid "One line printed in place of the two standard lines (\"Enter the code at checkout...\" and \"The voucher cannot be exchanged for cash.\"). Leave empty to keep them."
 msgstr "Един ред, който се печата вместо двата стандартни реда („Въведете кода при плащане...“ и „Ваучерът не може да се обменя за пари.“). Оставете празно, за да останат."
 
-#: includes/settings/schema/class-coupons-schema.php:122 includes/settings/schema/class-documents-schema.php:317
+#: includes/settings/schema/class-coupons-schema.php:122 includes/settings/schema/class-documents-schema.php:322
 msgid "Font"
 msgstr "Шрифт"
 
-#: includes/settings/schema/class-coupons-schema.php:123 includes/settings/schema/class-documents-schema.php:318
+#: includes/settings/schema/class-coupons-schema.php:123 includes/settings/schema/class-documents-schema.php:323
 msgid "Both fonts print Cyrillic and Latin."
 msgstr "И двата шрифта поддържат кирилица и латиница."
 
-#: includes/settings/schema/class-coupons-schema.php:125 includes/settings/schema/class-documents-schema.php:320
+#: includes/settings/schema/class-coupons-schema.php:125 includes/settings/schema/class-documents-schema.php:325
 msgid "Sans serif (DejaVu Sans)"
 msgstr "Безсерифен (DejaVu Sans)"
 
-#: includes/settings/schema/class-coupons-schema.php:126 includes/settings/schema/class-documents-schema.php:321
+#: includes/settings/schema/class-coupons-schema.php:126 includes/settings/schema/class-documents-schema.php:326
 msgid "Serif (DejaVu Serif)"
 msgstr "Серифен (DejaVu Serif)"
 
-#: includes/settings/schema/class-coupons-schema.php:132 includes/settings/schema/class-documents-schema.php:326
+#: includes/settings/schema/class-coupons-schema.php:132 includes/settings/schema/class-documents-schema.php:331
 msgid "Text size"
 msgstr "Размер на текста"
 
-#: includes/settings/schema/class-coupons-schema.php:135 includes/settings/schema/class-documents-schema.php:329 includes/settings/schema/class-documents-schema.php:348
+#: includes/settings/schema/class-coupons-schema.php:135 includes/settings/schema/class-documents-schema.php:334 includes/settings/schema/class-documents-schema.php:353
 msgid "Normal"
 msgstr "Нормален"
 
-#: includes/settings/schema/class-coupons-schema.php:142 includes/settings/schema/class-documents-schema.php:336
+#: includes/settings/schema/class-coupons-schema.php:142 includes/settings/schema/class-documents-schema.php:341
 msgid "Paper size"
 msgstr "Размер на хартията"
 
-#: includes/settings/schema/class-coupons-schema.php:144 includes/settings/schema/class-documents-schema.php:338
+#: includes/settings/schema/class-coupons-schema.php:144 includes/settings/schema/class-documents-schema.php:343
 msgid "A4"
 msgstr "A4"
 
-#: includes/settings/schema/class-coupons-schema.php:145 includes/settings/schema/class-documents-schema.php:339
+#: includes/settings/schema/class-coupons-schema.php:145 includes/settings/schema/class-documents-schema.php:344
 msgid "Letter"
 msgstr "Letter"
 
-#: includes/settings/schema/class-coupons-schema.php:151 includes/settings/schema/class-documents-schema.php:355
+#: includes/settings/schema/class-coupons-schema.php:151 includes/settings/schema/class-documents-schema.php:360
 msgid "Date format"
 msgstr "Формат на датата"
 
@@ -8773,308 +8785,312 @@ msgstr "Номер на виртуалния ПОС терминал"
 msgid "Payment provider ID"
 msgstr "Идентификатор на доставчика на плащания"
 
-#: includes/settings/schema/class-documents-schema.php:94
-msgid "As written in the company register."
-msgstr "Както е в търговския регистър."
-
-#: includes/settings/schema/class-documents-schema.php:99
-msgid "The materially responsible person of the company."
-msgstr "Материално отговорното лице на фирмата."
-
-#: includes/settings/schema/class-documents-schema.php:104
-msgid "The company's EIK from the register."
-msgstr "ЕИК на фирмата от търговския регистър."
-
-#: includes/settings/schema/class-documents-schema.php:107
-msgid "The company is registered under Art. 113(9) of the VAT Act"
-msgstr "Фирмата е регистрирана по чл. 113, ал. 9 от ЗДДС"
-
-#: includes/settings/schema/class-documents-schema.php:110
-msgid "Fill in only if the company is registered for VAT."
-msgstr "Попълнете само ако фирмата е регистрирана по ДДС."
-
-#: includes/settings/schema/class-documents-schema.php:112
-msgid "Make the VAT number a required checkout field"
-msgstr "ДДС номерът е задължително поле в касата"
-
-#: includes/settings/schema/class-documents-schema.php:115
-msgid "A phone number to reach the company."
-msgstr "Телефон за връзка с фирмата."
-
-#: includes/settings/schema/class-documents-schema.php:120
-msgid "Town or village in the company register."
-msgstr "Населеното място по регистрация на фирмата."
-
-#: includes/settings/schema/class-documents-schema.php:124
-msgid "The address in the company register."
-msgstr "Адресът от търговския регистър."
-
-#: includes/settings/schema/class-documents-schema.php:132
-msgid "NRA shop registration number"
-msgstr "Регистрационен номер на магазина в НАП"
-
-#: includes/settings/schema/class-documents-schema.php:133
-msgid "The NRA gives it when you register the shop under Art. 52p, Annex 33."
-msgstr "НАП го дава при регистрацията на магазина по чл. 52р, Приложение № 33."
-
-#: includes/settings/schema/class-documents-schema.php:137
-msgid "The shop's web address, written exactly as in your Art. 52p, Annex 33 notice to the NRA."
-msgstr "Уеб адресът на магазина, точно както е в уведомлението ви до НАП по чл. 52р, Приложение № 33."
-
-#: includes/settings/schema/class-documents-schema.php:150
-msgid "Delete all order documents now"
-msgstr "Изтрий всички документи за продажба сега"
-
-#: includes/settings/schema/class-documents-schema.php:151
-msgid "The order document PDFs of all orders are deleted. Invoices stay."
-msgstr "PDF файловете на документите за продажба на всички поръчки се изтриват. Фактурите остават."
-
-#: includes/settings/schema/class-documents-schema.php:153
-msgid "Yes, delete them"
-msgstr "Да, изтрий ги"
-
-#: includes/settings/schema/class-documents-schema.php:160
-msgid "N-18 audit file"
-msgstr "Одиторски файл по Н-18"
-
-#: includes/settings/schema/class-documents-schema.php:161
-msgid "Turn on the NRA audit file (XML) in Data exports. The order document is made for every order either way."
-msgstr "Включва одиторския файл за НАП (XML) в „Експорт на данни“. Документът за поръчка се създава за всяка поръчка и без тази настройка."
-
-#: includes/settings/schema/class-documents-schema.php:163
-msgid "Enable invoices"
-msgstr "Включване на фактурите"
-
-#: includes/settings/schema/class-documents-schema.php:163
-msgid "Add \"I want an invoice for a company\" to the checkout and make an invoice for every order where it is ticked."
-msgstr "Добавя „Искам фактура на фирма“ при плащане и издава фактура за всяка поръчка, в която е отметнато."
-
-#: includes/settings/schema/class-documents-schema.php:167
-msgid "How to issue invoices"
-msgstr "Как се издават фактурите"
-
-#: includes/settings/schema/class-documents-schema.php:168
-msgid "Not in the NRA audit file: orders with an invoice are left out of the file and the monthly audit email. In the NRA audit file: they stay in it. That choice needs \"N-18 audit file\" on."
-msgstr "Извън одитния файл на НАП: поръчките с фактура не влизат във файла и в месечния одитен имейл. В одитния файл на НАП: остават в него. Този избор изисква включен „Одиторски файл по Н-18“."
-
-#: includes/settings/schema/class-documents-schema.php:170
-msgid "On request, not in the NRA audit file"
-msgstr "При поискване, извън одитния файл на НАП"
-
-#: includes/settings/schema/class-documents-schema.php:171
-msgid "On request, in the NRA audit file"
-msgstr "При поискване, в одитния файл на НАП"
-
-#: includes/settings/schema/class-documents-schema.php:176
-msgid "Create documents"
-msgstr "Създаване на документи"
-
-#: includes/settings/schema/class-documents-schema.php:178
-msgid "When the order is placed"
-msgstr "При създаване на поръчката"
-
-#: includes/settings/schema/class-documents-schema.php:179
-msgid "When the order is completed"
-msgstr "При изпълнение на поръчката"
-
-#: includes/settings/schema/class-documents-schema.php:184
-msgid "Number of the next NRA document"
-msgstr "Следващ номер на документ за НАП"
-
-#: includes/settings/schema/class-documents-schema.php:185
-msgid "The next order gets this number."
-msgstr "Следващата поръчка получава този номер."
-
-#: includes/settings/schema/class-documents-schema.php:190
-msgid "Number of the next invoice or credit note"
-msgstr "Номер на следващата фактура или кредитно известие"
-
-#: includes/settings/schema/class-documents-schema.php:191
-msgid "When filled, invoices get their own numbers, apart from the NRA documents."
-msgstr "Ако е попълнено, фактурите имат собствена номерация, отделна от документите за НАП."
-
-#: includes/settings/schema/class-documents-schema.php:195
-msgid "Days to pay"
-msgstr "Срок за плащане в дни"
-
-#: includes/settings/schema/class-documents-schema.php:196
-msgid "The due date is the document date plus these days."
-msgstr "Падежът е датата на документа плюс тези дни."
-
-#: includes/settings/schema/class-documents-schema.php:200
-msgid "Document author"
-msgstr "Съставител на документите"
-
-#: includes/settings/schema/class-documents-schema.php:201
-msgid "This name is printed on every document the plugin makes."
-msgstr "Това име се отпечатва на всеки документ, който разширението създава."
-
-#: includes/settings/schema/class-documents-schema.php:204
-msgid "Signature code"
-msgstr "Код вместо подпис"
-
-#: includes/settings/schema/class-documents-schema.php:205
-msgid "A code printed on invoices and credit notes in place of a signature."
-msgstr "Код, който се отпечатва във фактурите и кредитните известия вместо подпис."
-
-#: includes/settings/schema/class-documents-schema.php:207
-msgid "Document footer"
-msgstr "Долен колонтитул на документа"
-
-#: includes/settings/schema/class-documents-schema.php:208
-msgid "Total in words"
-msgstr "Сума словом"
-
-#: includes/settings/schema/class-documents-schema.php:208
-msgid "Print the total in Bulgarian words under the table, in euro. Older orders in leva stay in leva."
-msgstr "Отпечатва сумата словом под таблицата, в евро. По-старите поръчки в лева остават в лева."
-
-#: includes/settings/schema/class-documents-schema.php:209
-msgid "Copies as separate documents"
-msgstr "Отделни документи за копията"
-
-#: includes/settings/schema/class-documents-schema.php:209
-msgid "Invoice and credit note copies become separate documents, not pages of the original. You can send them to your accountant."
-msgstr "Копията на фактурите и кредитните известия стават отделни документи, а не страници от оригинала. Може да ги изпращате на счетоводителя."
-
-#: includes/settings/schema/class-documents-schema.php:211
-msgid "Your accountant's email"
-msgstr "Имейлът на вашия счетоводител"
-
-#: includes/settings/schema/class-documents-schema.php:212
-msgid "Separate several addresses with commas. Gets the invoice and credit notice copies when separate copy documents are on, and the monthly audit file when that is on."
-msgstr "Разделете няколко адреса със запетая. Получава копията на фактурите и кредитните известия, когато отделните копия са включени, и месечния одиторски файл, когато той е включен."
-
-#: includes/settings/schema/class-documents-schema.php:217
-msgid "Email the audit file every month"
-msgstr "Одиторски файл по имейл всеки месец"
-
-#: includes/settings/schema/class-documents-schema.php:218
-msgid "On the 1st of each month, the NRA audit file (XML, Ordinance N-18) of the month before goes to the accountant email."
-msgstr "На 1-во число всеки месец одиторският файл за НАП (XML, Наредба Н-18) за предходния месец се изпраща на имейла на счетоводителя."
-
-#: includes/settings/schema/class-documents-schema.php:222
-msgid "Delete order documents after (days)"
-msgstr "Изтриване на документите за продажба след (дни)"
-
-#: includes/settings/schema/class-documents-schema.php:223
-msgid "Saves disk space: the order document PDFs (Bulgarian and English) of older orders are deleted once a day. Invoices, credit notes and refund documents are kept. The document number stays on the order, so the document can be made again. Leave 0 to keep them all."
-msgstr "Пести място на диска: PDF файловете на документите за продажба (на български и английски) на по-старите поръчки се изтриват веднъж дневно. Фактурите, кредитните известия и документите за връщане се пазят. Номерът на документа остава в поръчката, така че документът може да се създаде отново. Оставете 0, за да се пазят всички."
-
-#: includes/settings/schema/class-documents-schema.php:239
-msgid "Tax group"
-msgstr "Данъчна група"
-
-#: includes/settings/schema/class-documents-schema.php:240
-msgid "A: sales exempt from VAT, taxed at 0% or with no VAT charged. B: sales taxed at 20%. G: sales taxed at 9%. Combined: each product gets its own group."
-msgstr "А: продажби, освободени от ДДС, облагани с 0% или без начислен ДДС. Б: продажби, облагани с 20%. Г: продажби, облагани с 9%. Комбинирана: всеки продукт получава своя група."
-
-#: includes/settings/schema/class-documents-schema.php:242
-msgid "Tax group A"
-msgstr "Данъчна група А"
-
-#: includes/settings/schema/class-documents-schema.php:243
-msgid "Tax group B"
-msgstr "Данъчна група Б"
-
-#: includes/settings/schema/class-documents-schema.php:244
-msgid "Tax group G"
-msgstr "Данъчна група Г"
-
-#: includes/settings/schema/class-documents-schema.php:249
+#: includes/settings/schema/class-documents-schema.php:80 includes/settings/schema/class-documents-schema.php:254
 msgid "Refund method"
 msgstr "Начин на възстановяване на сумата"
 
-#: includes/settings/schema/class-documents-schema.php:250
+#: includes/settings/schema/class-documents-schema.php:81
+msgid "Use the store default"
+msgstr "Както за целия магазин"
+
+#: includes/settings/schema/class-documents-schema.php:99
+msgid "As written in the company register."
+msgstr "Както е в търговския регистър."
+
+#: includes/settings/schema/class-documents-schema.php:104
+msgid "The materially responsible person of the company."
+msgstr "Материално отговорното лице на фирмата."
+
+#: includes/settings/schema/class-documents-schema.php:109
+msgid "The company's EIK from the register."
+msgstr "ЕИК на фирмата от търговския регистър."
+
+#: includes/settings/schema/class-documents-schema.php:112
+msgid "The company is registered under Art. 113(9) of the VAT Act"
+msgstr "Фирмата е регистрирана по чл. 113, ал. 9 от ЗДДС"
+
+#: includes/settings/schema/class-documents-schema.php:115
+msgid "Fill in only if the company is registered for VAT."
+msgstr "Попълнете само ако фирмата е регистрирана по ДДС."
+
+#: includes/settings/schema/class-documents-schema.php:117
+msgid "Make the VAT number a required checkout field"
+msgstr "ДДС номерът е задължително поле в касата"
+
+#: includes/settings/schema/class-documents-schema.php:120
+msgid "A phone number to reach the company."
+msgstr "Телефон за връзка с фирмата."
+
+#: includes/settings/schema/class-documents-schema.php:125
+msgid "Town or village in the company register."
+msgstr "Населеното място по регистрация на фирмата."
+
+#: includes/settings/schema/class-documents-schema.php:129
+msgid "The address in the company register."
+msgstr "Адресът от търговския регистър."
+
+#: includes/settings/schema/class-documents-schema.php:137
+msgid "NRA shop registration number"
+msgstr "Регистрационен номер на магазина в НАП"
+
+#: includes/settings/schema/class-documents-schema.php:138
+msgid "The NRA gives it when you register the shop under Art. 52p, Annex 33."
+msgstr "НАП го дава при регистрацията на магазина по чл. 52р, Приложение № 33."
+
+#: includes/settings/schema/class-documents-schema.php:142
+msgid "The shop's web address, written exactly as in your Art. 52p, Annex 33 notice to the NRA."
+msgstr "Уеб адресът на магазина, точно както е в уведомлението ви до НАП по чл. 52р, Приложение № 33."
+
+#: includes/settings/schema/class-documents-schema.php:155
+msgid "Delete all order documents now"
+msgstr "Изтрий всички документи за продажба сега"
+
+#: includes/settings/schema/class-documents-schema.php:156
+msgid "The order document PDFs of all orders are deleted. Invoices stay."
+msgstr "PDF файловете на документите за продажба на всички поръчки се изтриват. Фактурите остават."
+
+#: includes/settings/schema/class-documents-schema.php:158
+msgid "Yes, delete them"
+msgstr "Да, изтрий ги"
+
+#: includes/settings/schema/class-documents-schema.php:165
+msgid "N-18 audit file"
+msgstr "Одиторски файл по Н-18"
+
+#: includes/settings/schema/class-documents-schema.php:166
+msgid "Turn on the NRA audit file (XML) in Data exports. The order document is made for every order either way."
+msgstr "Включва одиторския файл за НАП (XML) в „Експорт на данни“. Документът за поръчка се създава за всяка поръчка и без тази настройка."
+
+#: includes/settings/schema/class-documents-schema.php:168
+msgid "Enable invoices"
+msgstr "Включване на фактурите"
+
+#: includes/settings/schema/class-documents-schema.php:168
+msgid "Add \"I want an invoice for a company\" to the checkout and make an invoice for every order where it is ticked."
+msgstr "Добавя „Искам фактура на фирма“ при плащане и издава фактура за всяка поръчка, в която е отметнато."
+
+#: includes/settings/schema/class-documents-schema.php:172
+msgid "How to issue invoices"
+msgstr "Как се издават фактурите"
+
+#: includes/settings/schema/class-documents-schema.php:173
+msgid "Not in the NRA audit file: orders with an invoice are left out of the file and the monthly audit email. In the NRA audit file: they stay in it. That choice needs \"N-18 audit file\" on."
+msgstr "Извън одитния файл на НАП: поръчките с фактура не влизат във файла и в месечния одитен имейл. В одитния файл на НАП: остават в него. Този избор изисква включен „Одиторски файл по Н-18“."
+
+#: includes/settings/schema/class-documents-schema.php:175
+msgid "On request, not in the NRA audit file"
+msgstr "При поискване, извън одитния файл на НАП"
+
+#: includes/settings/schema/class-documents-schema.php:176
+msgid "On request, in the NRA audit file"
+msgstr "При поискване, в одитния файл на НАП"
+
+#: includes/settings/schema/class-documents-schema.php:181
+msgid "Create documents"
+msgstr "Създаване на документи"
+
+#: includes/settings/schema/class-documents-schema.php:183
+msgid "When the order is placed"
+msgstr "При създаване на поръчката"
+
+#: includes/settings/schema/class-documents-schema.php:184
+msgid "When the order is completed"
+msgstr "При изпълнение на поръчката"
+
+#: includes/settings/schema/class-documents-schema.php:189
+msgid "Number of the next NRA document"
+msgstr "Следващ номер на документ за НАП"
+
+#: includes/settings/schema/class-documents-schema.php:190
+msgid "The next order gets this number."
+msgstr "Следващата поръчка получава този номер."
+
+#: includes/settings/schema/class-documents-schema.php:195
+msgid "Number of the next invoice or credit note"
+msgstr "Номер на следващата фактура или кредитно известие"
+
+#: includes/settings/schema/class-documents-schema.php:196
+msgid "When filled, invoices get their own numbers, apart from the NRA documents."
+msgstr "Ако е попълнено, фактурите имат собствена номерация, отделна от документите за НАП."
+
+#: includes/settings/schema/class-documents-schema.php:200
+msgid "Days to pay"
+msgstr "Срок за плащане в дни"
+
+#: includes/settings/schema/class-documents-schema.php:201
+msgid "The due date is the document date plus these days."
+msgstr "Падежът е датата на документа плюс тези дни."
+
+#: includes/settings/schema/class-documents-schema.php:205
+msgid "Document author"
+msgstr "Съставител на документите"
+
+#: includes/settings/schema/class-documents-schema.php:206
+msgid "This name is printed on every document the plugin makes."
+msgstr "Това име се отпечатва на всеки документ, който разширението създава."
+
+#: includes/settings/schema/class-documents-schema.php:209
+msgid "Signature code"
+msgstr "Код вместо подпис"
+
+#: includes/settings/schema/class-documents-schema.php:210
+msgid "A code printed on invoices and credit notes in place of a signature."
+msgstr "Код, който се отпечатва във фактурите и кредитните известия вместо подпис."
+
+#: includes/settings/schema/class-documents-schema.php:212
+msgid "Document footer"
+msgstr "Долен колонтитул на документа"
+
+#: includes/settings/schema/class-documents-schema.php:213
+msgid "Total in words"
+msgstr "Сума словом"
+
+#: includes/settings/schema/class-documents-schema.php:213
+msgid "Print the total in Bulgarian words under the table, in euro. Older orders in leva stay in leva."
+msgstr "Отпечатва сумата словом под таблицата, в евро. По-старите поръчки в лева остават в лева."
+
+#: includes/settings/schema/class-documents-schema.php:214
+msgid "Copies as separate documents"
+msgstr "Отделни документи за копията"
+
+#: includes/settings/schema/class-documents-schema.php:214
+msgid "Invoice and credit note copies become separate documents, not pages of the original. You can send them to your accountant."
+msgstr "Копията на фактурите и кредитните известия стават отделни документи, а не страници от оригинала. Може да ги изпращате на счетоводителя."
+
+#: includes/settings/schema/class-documents-schema.php:216
+msgid "Your accountant's email"
+msgstr "Имейлът на вашия счетоводител"
+
+#: includes/settings/schema/class-documents-schema.php:217
+msgid "Separate several addresses with commas. Gets the invoice and credit notice copies when separate copy documents are on, and the monthly audit file when that is on."
+msgstr "Разделете няколко адреса със запетая. Получава копията на фактурите и кредитните известия, когато отделните копия са включени, и месечния одиторски файл, когато той е включен."
+
+#: includes/settings/schema/class-documents-schema.php:222
+msgid "Email the audit file every month"
+msgstr "Одиторски файл по имейл всеки месец"
+
+#: includes/settings/schema/class-documents-schema.php:223
+msgid "On the 1st of each month, the NRA audit file (XML, Ordinance N-18) of the month before goes to the accountant email."
+msgstr "На 1-во число всеки месец одиторският файл за НАП (XML, Наредба Н-18) за предходния месец се изпраща на имейла на счетоводителя."
+
+#: includes/settings/schema/class-documents-schema.php:227
+msgid "Delete order documents after (days)"
+msgstr "Изтриване на документите за продажба след (дни)"
+
+#: includes/settings/schema/class-documents-schema.php:228
+msgid "Saves disk space: the order document PDFs (Bulgarian and English) of older orders are deleted once a day. Invoices, credit notes and refund documents are kept. The document number stays on the order, so the document can be made again. Leave 0 to keep them all."
+msgstr "Пести място на диска: PDF файловете на документите за продажба (на български и английски) на по-старите поръчки се изтриват веднъж дневно. Фактурите, кредитните известия и документите за връщане се пазят. Номерът на документа остава в поръчката, така че документът може да се създаде отново. Оставете 0, за да се пазят всички."
+
+#: includes/settings/schema/class-documents-schema.php:244
+msgid "Tax group"
+msgstr "Данъчна група"
+
+#: includes/settings/schema/class-documents-schema.php:245
+msgid "A: sales exempt from VAT, taxed at 0% or with no VAT charged. B: sales taxed at 20%. G: sales taxed at 9%. Combined: each product gets its own group."
+msgstr "А: продажби, освободени от ДДС, облагани с 0% или без начислен ДДС. Б: продажби, облагани с 20%. Г: продажби, облагани с 9%. Комбинирана: всеки продукт получава своя група."
+
+#: includes/settings/schema/class-documents-schema.php:247
+msgid "Tax group A"
+msgstr "Данъчна група А"
+
+#: includes/settings/schema/class-documents-schema.php:248
+msgid "Tax group B"
+msgstr "Данъчна група Б"
+
+#: includes/settings/schema/class-documents-schema.php:249
+msgid "Tax group G"
+msgstr "Данъчна група Г"
+
+#: includes/settings/schema/class-documents-schema.php:255
 msgid "How the customer gets the money back after a cancelled order."
 msgstr "Как клиентът получава парите си при отказана поръчка."
 
-#: includes/settings/schema/class-documents-schema.php:273
+#: includes/settings/schema/class-documents-schema.php:278
 msgid "Shown at the top of every document. Without one, the site logo from the theme or the site icon is used."
 msgstr "Показва се най-горе във всеки документ. Ако няма, се използва логото на сайта от темата или иконата на сайта."
 
-#: includes/settings/schema/class-documents-schema.php:283
+#: includes/settings/schema/class-documents-schema.php:288
 msgid "Website details"
 msgstr "Данни за сайта"
 
-#: includes/settings/schema/class-documents-schema.php:284
+#: includes/settings/schema/class-documents-schema.php:289
 msgid "Show the website name, address, email and phone under the logo"
 msgstr "Показване на името, адреса, имейла и телефона на сайта под логото"
 
-#: includes/settings/schema/class-documents-schema.php:292
+#: includes/settings/schema/class-documents-schema.php:297
 msgid "Follow TokenForge colours"
 msgstr "Цветове от TokenForge"
 
-#: includes/settings/schema/class-documents-schema.php:293
+#: includes/settings/schema/class-documents-schema.php:298
 msgid "Use the TokenForge palette for the colours below, now and after you change it"
 msgstr "Използване на палитрата на TokenForge за цветовете по-долу, сега и след като я промените"
 
-#: includes/settings/schema/class-documents-schema.php:299
+#: includes/settings/schema/class-documents-schema.php:304
 msgid "Document title and website name."
 msgstr "Заглавието на документа и името на сайта."
 
-#: includes/settings/schema/class-documents-schema.php:300
+#: includes/settings/schema/class-documents-schema.php:305
 msgid "Lines under the header and above the footer."
 msgstr "Линиите под горния и над долния колонтитул."
 
-#: includes/settings/schema/class-documents-schema.php:302
+#: includes/settings/schema/class-documents-schema.php:307
 msgid "Table header background"
 msgstr "Фон на заглавния ред на таблицата"
 
-#: includes/settings/schema/class-documents-schema.php:345
+#: includes/settings/schema/class-documents-schema.php:350
 msgid "Line spacing of the supplier and customer boxes and padding of the tables."
 msgstr "Разстояние между редовете в полетата на доставчика и получателя и отстъп в таблиците."
 
-#: includes/settings/schema/class-documents-schema.php:347
+#: includes/settings/schema/class-documents-schema.php:352
 msgid "Compact"
 msgstr "Сбито"
 
-#: includes/settings/schema/class-documents-schema.php:349
+#: includes/settings/schema/class-documents-schema.php:354
 msgid "Spacious"
 msgstr "Просторно"
 
-#: includes/settings/schema/class-documents-schema.php:361
+#: includes/settings/schema/class-documents-schema.php:366
 msgid "Phone and email"
 msgstr "Телефон и имейл"
 
-#: includes/settings/schema/class-documents-schema.php:362
+#: includes/settings/schema/class-documents-schema.php:367
 msgid "Show the phone and email of the supplier and the customer"
 msgstr "Показване на телефона и имейла на доставчика и получателя"
 
-#: includes/settings/schema/class-documents-schema.php:367
+#: includes/settings/schema/class-documents-schema.php:372
 msgid "Recipient signature box"
 msgstr "Поле за подпис на получателя"
 
-#: includes/settings/schema/class-documents-schema.php:368
+#: includes/settings/schema/class-documents-schema.php:373
 msgid "Show the \"Received\" box with the customer name"
 msgstr "Показване на полето „Получил“ с името на клиента"
 
-#: includes/settings/schema/class-documents-schema.php:410
+#: includes/settings/schema/class-documents-schema.php:415
 msgid "Company details"
 msgstr "Данни за фирмата"
 
-#: includes/settings/schema/class-documents-schema.php:414
+#: includes/settings/schema/class-documents-schema.php:419
 msgid "VAT and refunds"
 msgstr "ДДС и възстановявания"
 
-#: includes/settings/schema/class-documents-schema.php:415
+#: includes/settings/schema/class-documents-schema.php:420
 msgid "Shipping on documents"
 msgstr "Доставка в документите"
 
-#: includes/settings/schema/class-documents-schema.php:417
+#: includes/settings/schema/class-documents-schema.php:422
 msgid "PDF appearance"
 msgstr "Вид на PDF документите"
 
-#: includes/settings/schema/class-documents-schema.php:418
+#: includes/settings/schema/class-documents-schema.php:423
 msgid "TokenForge is active: its colours fill in the fields below, and with \"Follow TokenForge colours\" on, documents keep matching the website."
 msgstr "TokenForge е активен: цветовете му попълват полетата по-долу, а с „Цветове от TokenForge“ документите продължават да съвпадат със сайта."
 
-#: includes/settings/schema/class-documents-schema.php:418
+#: includes/settings/schema/class-documents-schema.php:423
 msgid "Logo, colours, font and paper of invoices, credit notes and order documents."
 msgstr "Лого, цветове, шрифт и хартия на фактурите, кредитните известия и документите за продажба."
 
 #. translators: %s: payment method name
-#: includes/settings/schema/class-documents-schema.php:424
+#: includes/settings/schema/class-documents-schema.php:429
 #, php-format
 msgid "Payment by %s"
 msgstr "Плащане чрез %s"
