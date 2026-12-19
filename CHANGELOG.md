@@ -2,6 +2,11 @@
 
 Manual: https://nashenski.com/manual/
 
+## 0.26.7 (2026-12-19)
+
+### Changed
+- Tested with WooCommerce 11.4 (the "WC tested up to" header). No code change.
+
 ## 0.26.6 (2026-12-11)
 
 ### Changed

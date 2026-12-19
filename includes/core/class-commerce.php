@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Commerce {
 
-	const RELEASE = '0.26.6';
+	const RELEASE = '0.26.7';
 
 	/**
 	 * WP-Cron job of the 0.21.8 step that reads the order lines.

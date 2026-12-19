@@ -11,11 +11,11 @@ Plugin URI:   https://nashenski.com/manual/
 Description:  WooCommerce and FluentCart for Bulgaria: Econt, Speedy, BOX NOW and Pigeon shipping, invoices and Ordinance N-18 documents.
 Author:       PristaDigital
 Author URI:   https://pristadigital.com/
-Version:      0.26.6
+Version:      0.26.7
 Requires at least: 6.5
 Requires PHP: 8.2
 WC requires at least: 9.4.0
-WC tested up to: 11.3
+WC tested up to: 11.4
 Text Domain:  nashenski-commerce
 Domain Path:  /languages
 License:      GPLv3 or later
